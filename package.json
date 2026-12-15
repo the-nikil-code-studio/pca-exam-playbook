@@ -1,0 +1,11 @@
+{
+  "name": "pca-exam-playbook",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fast, lightweight static review site for Google Cloud Professional Cloud Architect (PCA) exam preparation.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-manifest.mjs",
+    "dev": "node scripts/build-manifest.mjs && node scripts/dev-server.mjs"
+  }
+}

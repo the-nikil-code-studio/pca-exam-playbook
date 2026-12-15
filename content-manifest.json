@@ -1,0 +1,218 @@
+{
+  "generatedAt": "2026-12-15T09:20:22.421Z",
+  "collections": [
+    {
+      "id": "topics",
+      "label": "Topics"
+    },
+    {
+      "id": "case-studies",
+      "label": "Case Studies"
+    },
+    {
+      "id": "mistakes-log",
+      "label": "Mistakes Log"
+    }
+  ],
+  "notes": [
+    {
+      "path": "notes/storage-and-databases.md",
+      "collection": "topics",
+      "collectionLabel": "Topics",
+      "domain": "Data & Storage",
+      "title": "Storage & Databases Selection",
+      "summary": "Decision matrix, Mermaid routing tree, and distractor traps for choosing GCP storage and database services on the PCA exam.",
+      "tags": [
+        "spanner",
+        "cloud-sql",
+        "bigtable",
+        "firestore",
+        "bigquery",
+        "gcs"
+      ],
+      "order": 1,
+      "examWeight": "High",
+      "updatedAt": "2026-12-15",
+      "readingMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "text": "1. TL;DR & Exam Signals",
+          "id": "1-tldr-exam-signals"
+        },
+        {
+          "level": 2,
+          "text": "2. Decision Matrix / Comparison Table",
+          "id": "2-decision-matrix-comparison-table"
+        },
+        {
+          "level": 2,
+          "text": "3. Architecture & Flow Diagrams",
+          "id": "3-architecture-flow-diagrams"
+        },
+        {
+          "level": 3,
+          "text": "Multi-Tier Data & Caching Pattern",
+          "id": "multi-tier-data-caching-pattern"
+        },
+        {
+          "level": 2,
+          "text": "4. When NOT to Use (Anti-Patterns & Distractor Traps)",
+          "id": "4-when-not-to-use-anti-patterns-distractor-traps"
+        },
+        {
+          "level": 2,
+          "text": "5. Case Study & Real-World Links",
+          "id": "5-case-study-real-world-links"
+        }
+      ],
+      "searchText": "Storage & Databases Selection 1. TL;DR & Exam Signals Choose the right Google Cloud data store by matching access pattern (OLTP vs OLAP) , consistency & scale , and ops overhead : Global strong consistency + relational SQL + horizontal writes ( 5–10 TB) → Cloud Spanner Regional relational OLTP (lift and shift MySQL/PostgreSQL/SQL Server) → Cloud SQL (or AlloyDB for high throughput PostgreSQL + HTAP) Sub 10ms, petabyte scale time series / IoT / telemetry / single key wide column → Cloud Bigtable Mobile/web app state, offline sync, real time listeners, serverless document DB → Firestore Petabyte scale analytical warehouse, SQL BI, ML (BQML), serverless OLAP → BigQuery Unstructured blobs, media assets, data lake landing zone, immutable backups → Cloud Storage (GCS) Sub millisecond session cache, leaderboards, hot read caching → Memorystore (Redis/Valkey) [!TIP] PCA Shortcut: If a prompt mentions \"global active active writes with strong ACID consistency\" , the answer is almost always Cloud Spanner . If it mentions \"time series telemetry, IoT ingestion, HBase compatible, <10ms latency\" , pick Cloud Bigtable . 2. Decision Matrix / Comparison Table Service Data Model Workload Scale & Latency Consistency & HA/DR Cost & Ops Profile Cloud Spanner Relational (SQL, PostgreSQL interface) Global OLTP Petabytes, horizontal read/write scaling, single digit ms External (strong) consistency; 99.999% multi region SLA Highest baseline cost (nodes/processing units); very low ops Cloud SQL Relational (MySQL, Postgres, SQL Server) Regional OLTP Up to 64 TB, vertical scaling + read replicas Regional HA (synchronous standby), cross region read replicas Low–medium cost; managed backups & patching AlloyDB Relational (PostgreSQL compatible) High perf Postgres + HTAP 4× faster OLTP than standard Postgres, 100× analytical 99.99% SLA incl. maintenance; storage layer replication Higher than Cloud SQL, lower than Spanner Cloud Bigtable Wide column NoSQL (single row key) High throughput IoT, telemetry, AdTech Petabytes, millions of ops/sec, <10ms Eventual (multi cluster) or strong (single cluster routing) Node based pricing; no SQL joins , key design critical Firestore Document NoSQL (Native / Datastore mode) Web/mobile apps, catalogs, user profiles Auto scales to millions of concurrent clients Strong consistency, multi region 99.999% SLA Serverless pay per op; zero capacity planning BigQuery Columnar SQL Data Warehouse OLAP, BI, log analytics, BQML Petabytes, seconds level analytical scans Multi region durability, decoupled compute & storage Pay per TB scanned or slots; serverless Cloud Storage Object / Blob Media, data lake, archives, static assets Virtually unlimited, 11 9s durability Strong read after write; lifecycle policies (Standard → Archive) Lowest $/GB; watch early deletion & retrieval fees on Coldline/Archive 3. Architecture & Flow Diagrams Multi Tier Data & Caching Pattern 4. When NOT to Use (Anti Patterns & Distractor Traps) [!CAUTION] Watch out for these classic PCA exam distractors: Do NOT use BigQuery for OLTP (high frequency single row updates, user login lookups, or sub 100ms app serving). BigQuery is an append optimized columnar warehouse, not a transactional database. Do NOT use Cloud Bigtable for small datasets (< 1 TB) or complex multi column SQL queries / joins. Bigtable has a minimum node cost and only indexes on a single row key. Do NOT use Cloud Spanner when a regional Cloud SQL instance meets SLA and scale. Spanner is a frequent \"over engineering\" distractor when the prompt specifies \"minimize cost\" for a regional app. Do NOT store frequently accessed or short lived files in Coldline/Archive Cloud Storage. Early deletion charges (30/90/365 days) and retrieval fees will blow up the bill. Use Autoclass if access patterns are unpredictable. Do NOT use Firestore for heavy analytical aggregations across millions of documents — export to BigQuery instead. 5. Case Study & Real World Links Altostrat Media: Uses Cloud Storage + Cloud CDN for global media delivery and archival lifecycle rules, BigQuery for audience analytics, and Cloud Spanner / Firestore for global content metadata & user state. Cymbal Retail: Global e commerce inventory and checkout consistency point toward Cloud Spanner (or Cloud SQL + Memorystore for regional catalogs), with BigQuery powering real time sales analytics. EHR Healthcare: Strict HIPAA compliance, audit logging, and relational patient records map to Cloud SQL / Cloud Spanner with CMEK, VPC Service Controls, and Cloud Healthcare API . KnightMotives Automotive: High volume vehicle telemetry and sensor streams map directly to Pub/Sub → Dataflow → Cloud Bigtable (real time serving) + BigQuery (fleet analytics). Related Compute Note: Pair these data stores with Compute & Kubernetes Architecture."
+    },
+    {
+      "path": "notes/compute-and-gke.md",
+      "collection": "topics",
+      "collectionLabel": "Topics",
+      "domain": "Compute & Containers",
+      "title": "Compute & Kubernetes Architecture",
+      "summary": "Choosing between Cloud Run, GKE Autopilot, GKE Standard, and Compute Engine MIGs with traffic/scaling diagrams and PCA exam traps.",
+      "tags": [
+        "gke",
+        "cloud-run",
+        "compute-engine",
+        "mig",
+        "serverless"
+      ],
+      "order": 2,
+      "examWeight": "High",
+      "updatedAt": "2026-12-15",
+      "readingMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "text": "1. TL;DR & Exam Signals",
+          "id": "1-tldr-exam-signals"
+        },
+        {
+          "level": 2,
+          "text": "2. Decision Matrix / Comparison Table",
+          "id": "2-decision-matrix-comparison-table"
+        },
+        {
+          "level": 2,
+          "text": "3. Architecture & Flow Diagrams",
+          "id": "3-architecture-flow-diagrams"
+        },
+        {
+          "level": 3,
+          "text": "Global HTTPS Traffic & Multi-Region Compute Failover",
+          "id": "global-https-traffic-multi-region-compute-failover"
+        },
+        {
+          "level": 3,
+          "text": "GKE Security & Workload Identity Flow",
+          "id": "gke-security-workload-identity-flow"
+        },
+        {
+          "level": 2,
+          "text": "4. When NOT to Use (Anti-Patterns & Distractor Traps)",
+          "id": "4-when-not-to-use-anti-patterns-distractor-traps"
+        },
+        {
+          "level": 2,
+          "text": "5. Case Study & Real-World Links",
+          "id": "5-case-study-real-world-links"
+        }
+      ],
+      "searchText": "Compute & Kubernetes Architecture 1. TL;DR & Exam Signals Always bias toward the highest level of managed abstraction that satisfies the technical and compliance constraints: Stateless HTTP/event containers, scale to zero, minimal ops, spiky traffic → Cloud Run Kubernetes APIs required, microservices, multi container pods, minimal cluster ops → GKE Autopilot Custom node kernels, GPUs/TPUs with custom DaemonSets, specialized node pools → GKE Standard Lift and shift VMs, legacy OS/licensing (Windows/Oracle), full OS control → Compute Engine (GCE) + Managed Instance Groups (MIGs) Simple single purpose event glue (GCS upload, Pub/Sub trigger) → Cloud Run Functions [!IMPORTANT] PCA Default Rule: When a question asks to \"minimize operational overhead\" for containerized HTTP services and does not require Kubernetes specific features (CRDs, sidecar service mesh, stateful sets), Cloud Run beats GKE. 2. Decision Matrix / Comparison Table Option Abstraction Scaling & Cold Starts Networking & Security Cost Model Best PCA Fit Cloud Run Serverless Containers Scale to 0 (or min instances = 1 to eliminate cold starts); fast scale out Built in HTTPS, IAM invoker, Direct VPC Egress, Serverless NEG Pay per vCPU/RAM per 100ms request Stateless APIs, webhooks, bursty web apps, microservices without K8s ops GKE Autopilot Managed Kubernetes (pod level) Auto provisions nodes & right sizes pods; no node management Hardened by default, Workload Identity enabled, Private Cluster Pay per requested pod vCPU/RAM/ephemeral storage Standard production K8s workloads where team wants K8s without node ops GKE Standard Managed Control Plane, User Node Pools Cluster Autoscaler + HPA + VPA; Spot VMs for batch Full control over node OS, network policies, Binary Authorization Pay per VM node (even if idle) Custom DaemonSets, privileged containers, strict node level tuning Compute Engine (MIG) IaaS Virtual Machines Regional MIG autoscaling (CPU, LB utilization, custom metrics) Full VPC/firewall control, Shielded VMs, Sole Tenant Nodes Per second VM billing; CUDs & Spot VMs Legacy apps, BYOL licensing (Sole Tenant), stateful VM appliances 3. Architecture & Flow Diagrams Global HTTPS Traffic & Multi Region Compute Failover GKE Security & Workload Identity Flow 4. When NOT to Use (Anti Patterns & Distractor Traps) [!WARNING] Common exam pitfalls that eliminate wrong options immediately: Do NOT use exported Service Account JSON keys inside GKE pods or GCE VMs. Always use Workload Identity Federation for GKE or attached VM Service Accounts. Do NOT use GKE Standard when GKE Autopilot or Cloud Run meets all requirements and the prompt emphasizes \"reduce operational overhead\" . Do NOT use Spot VMs for stateful, latency sensitive production databases or single instance services — Spot VMs can be preempted at any time with 30 seconds notice. Use them for fault tolerant batch/stateless workers. Do NOT leave Cloud Run min instances = 0 when the prompt requires strict zero cold start tail latency. Set min instances to keep warm instances ready. Do NOT pick a Regional Load Balancer when global Anycast failover across multiple regions is required. Always use the Global External Application Load Balancer . 5. Case Study & Real World Links Altostrat Media: Migrates monolithic media pipelines to GKE Autopilot / Cloud Run for bursty transcoding and streaming APIs, backed by Global External ALB + Cloud CDN . KnightMotives Automotive: Uses GKE for autonomous driving simulation clusters (with GPU/Spot node pools) and Cloud Run for lightweight customer facing APIs. EHR Healthcare: Uses GKE Private Clusters + Binary Authorization + Workload Identity to enforce strict container supply chain security. Related Data Note: See Storage & Databases Selection for choosing the backing database for these compute tiers."
+    },
+    {
+      "path": "case-studies/altostrat-media.md",
+      "collection": "case-studies",
+      "collectionLabel": "Case Studies",
+      "domain": "Official PCA Case Study",
+      "title": "Altostrat Media",
+      "summary": "Architectural breakdown, GCP service mapping, target architecture diagram, and exam traps for the Altostrat Media PCA case study.",
+      "tags": [
+        "case-study",
+        "media",
+        "cdn",
+        "gke",
+        "bigquery",
+        "hybrid"
+      ],
+      "order": 1,
+      "examWeight": "High",
+      "updatedAt": "2026-12-15",
+      "readingMinutes": 2,
+      "headings": [
+        {
+          "level": 2,
+          "text": "1. TL;DR & Exam Signals",
+          "id": "1-tldr-exam-signals"
+        },
+        {
+          "level": 2,
+          "text": "2. Decision Matrix / Service Mapping",
+          "id": "2-decision-matrix-service-mapping"
+        },
+        {
+          "level": 2,
+          "text": "3. Architecture & Flow Diagrams",
+          "id": "3-architecture-flow-diagrams"
+        },
+        {
+          "level": 2,
+          "text": "4. When NOT to Use (Anti-Patterns & Distractor Traps)",
+          "id": "4-when-not-to-use-anti-patterns-distractor-traps"
+        },
+        {
+          "level": 2,
+          "text": "5. Case Study & Real-World Links",
+          "id": "5-case-study-real-world-links"
+        }
+      ],
+      "searchText": "Case Study: Altostrat Media 1. TL;DR & Exam Signals Altostrat Media is a global media and entertainment company modernizing legacy on premises broadcast/streaming systems onto Google Cloud to handle massive, unpredictable viewer spikes during live events while controlling storage and egress costs. Key Business Drivers: Global low latency streaming, rapid scaling for live events, content monetization via analytics, and lowering on prem capex. Key Technical Signals: Global media distribution & caching → Cloud Storage + Global External ALB + Cloud CDN Spiky transcoding / streaming microservices → Cloud Run / GKE Autopilot (+ Spot VMs for batch transcoding) Real time viewer analytics & recommendations → Pub/Sub → Dataflow → BigQuery Hybrid migration from on prem data centers → Cloud Interconnect + Storage Transfer Service / Transfer Appliance Content protection & DDoS defense → Cloud Armor + Signed URLs / Signed Cookies [!TIP] Exam Signal: Whenever a question references Altostrat Media experiencing sudden live event traffic surges, immediately look for Cloud CDN (offload origin), Global External ALB , and auto scaling serverless/GKE compute . 2. Decision Matrix / Service Mapping Altostrat Requirement Recommended GCP Service Why (Trade off) Common Distractor Global video asset storage & archive Cloud Storage (Multi region + Lifecycle to Coldline/Archive) 11 9s durability, native CDN origin, automatic tiering reduces cost Filestore (expensive, regional NFS) Live event viewer spike delivery Global External ALB + Cloud CDN + Cloud Armor Edge caching absorbs spikes, Anycast IP, built in WAF/DDoS protection Regional LB + GCE MIG scaling alone On demand & batch video transcoding Transcoder API or GKE Autopilot / Cloud Batch (Spot VMs) Managed or fault tolerant Spot compute cuts transcoding cost by 60–91% Always on on demand GCE VMs Clickstream & viewer engagement analytics Pub/Sub → Dataflow → BigQuery Serverless streaming ingestion + SQL analytics + BQML Self managed Kafka + Hadoop on GCE Content metadata & user watch state Cloud Spanner (global) or Firestore (serverless docs) Multi region strong consistency with minimal ops Single zone Cloud SQL Large on prem media archive migration Dedicated Interconnect + Storage Transfer Service (or Transfer Appliance if bandwidth constrained) Predictable throughput and offline bulk option for petabytes gsutil cp over public internet 3. Architecture & Flow Diagrams 4. When NOT to Use (Anti Patterns & Distractor Traps) [!CAUTION] Avoid these Altostrat Media exam traps: Do NOT serve static/HLS video segments directly from GCE VMs or GKE pods without Cloud CDN — it wastes compute and increases origin egress latency. Do NOT make Cloud Storage buckets publicly readable (allUsers) for premium/licensed media. Use Cloud CDN Signed URLs / Signed Cookies with private GCS buckets. Do NOT use Transfer Appliance for continuous live streaming ingest. Transfer Appliance is strictly for offline one time bulk archival migration; use Cloud Interconnect for ongoing/live feeds. Do NOT put raw analytics queries directly on the transactional user/metadata database. Decouple via Pub/Sub → BigQuery . 5. Case Study & Real World Links Deep dive on the storage & database trade offs used here: Storage & Databases Selection Deep dive on the compute, GKE, and Cloud Run choices: Compute & Kubernetes Architecture Log any missed Altostrat practice questions in the Mistakes Log."
+    },
+    {
+      "path": "mistakes-log.md",
+      "collection": "mistakes-log",
+      "collectionLabel": "Mistakes Log",
+      "domain": "Exam Retrospectives",
+      "title": "PCA Mistakes Log",
+      "summary": "High-yield log of missed practice exam questions, why the distractor looked tempting, and the exact GCP signal to remember.",
+      "tags": [
+        "mistakes",
+        "practice-exams",
+        "traps",
+        "review"
+      ],
+      "order": 1,
+      "examWeight": "",
+      "updatedAt": "2026-12-15",
+      "readingMinutes": 2,
+      "headings": [
+        {
+          "level": 2,
+          "text": "1. TL;DR & Exam Signals",
+          "id": "1-tldr-exam-signals"
+        },
+        {
+          "level": 2,
+          "text": "2. Decision Matrix / Logged Mistakes",
+          "id": "2-decision-matrix-logged-mistakes"
+        },
+        {
+          "level": 2,
+          "text": "3. When NOT to Use (Personal Trap Checklist)",
+          "id": "3-when-not-to-use-personal-trap-checklist"
+        },
+        {
+          "level": 2,
+          "text": "4. Quick Entry Template",
+          "id": "4-quick-entry-template"
+        }
+      ],
+      "searchText": "PCA Practice Exam Mistakes Log Use this log during your 15 day sprint to turn every missed practice question into a permanent exam reflex. Review this page in Exam Mode (E) the morning of the exam. 1. TL;DR & Exam Signals Log the decision rule , not the full question text. Focus on the 1–2 keywords that separated the right answer from the distractor. Tag every entry with the domain and link back to the corresponding topic note so you strengthen the underlying mental model. Pattern check: If you miss the same domain twice (e.g., Hybrid Networking or IAM), schedule a 20 minute deep review of that note. 2. Decision Matrix / Logged Mistakes Date Domain Missed Topic My Wrong Choice (Distractor) Correct GCP Answer Decisive Exam Signal Related Note 2026 12 15 Data & Storage IoT Telemetry Ingestion Cloud SQL with Read Replicas Cloud Bigtable \"Millions of sensor writes/sec, <10ms latency, time series, no SQL joins\" Storage & Databases 2026 12 15 Compute & Security GKE Auth to GCS Mount SA JSON key as K8s Secret Workload Identity Federation for GKE \"Google recommended, no long lived credentials, least privilege\" Compute & GKE 2026 12 15 Case Study Altostrat Media Premium Video Public GCS bucket + Cloud CDN Private GCS + Cloud CDN Signed URLs \"Prevent unauthorized hotlinking / time bound access to licensed content\" Altostrat Media 3. When NOT to Use (Personal Trap Checklist) [!WARNING] Top 3 habits that cost points on PCA: 1. Over engineering for cost sensitive prompts: Picking Cloud Spanner or GKE Standard when Cloud SQL or Cloud Run satisfies all stated requirements at lower cost and ops overhead. 2. Ignoring compliance/security constraints: Missing a single word like \"CMEK\" , \"VPC Service Controls\" , or \"no public IPs\" that eliminates 2–3 otherwise valid options. 3. Forgetting operational simplicity: Choosing self managed open source tools on Compute Engine when a fully managed GCP equivalent exists (e.g., Pub/Sub vs self managed Kafka, Dataflow vs self managed Spark). 4. Quick Entry Template Copy a new row into the table above after each practice test:"
+    }
+  ]
+}
