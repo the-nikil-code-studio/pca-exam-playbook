@@ -873,6 +873,15 @@ body {
   margin: 2rem 0;
 }
 
+.markdown-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.15rem auto 1.35rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
 .markdown-body code {
   font-family: var(--font-mono);
   font-size: 0.86em;

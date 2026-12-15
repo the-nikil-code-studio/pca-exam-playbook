@@ -30,7 +30,8 @@ A fast, zero-bloat static review site for Google Cloud **Professional Cloud Arch
 │   ├── build-manifest.mjs         # Scans .md folders -> content-manifest.json
 │   └── dev-server.mjs             # Zero-dependency local preview server
 ├── templates/
-│   └── topic-note-template.md     # Standard 5-section note template
+│   ├── topic-note-template.md     # Standard 5-section visual note template
+│   └── note-generation-prompt.md  # Reusable prompt for NotebookLM-grounded notes + .png visuals
 ├── index.html                     # Static entry point
 ├── mistakes-log.md                # Practice exam mistakes log
 ├── site-config.json               # Site title, default note, optional GitHub repo

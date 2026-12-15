@@ -444,6 +444,15 @@ function postProcessNoteDOM(container, notePath) {
     }
   }
 
+  // 5b. Rewrite relative image src paths relative to the current Markdown file
+  for (const img of container.querySelectorAll('img[src]')) {
+    const src = img.getAttribute('src') || '';
+    if (/^(https?:|data:|\/)/i.test(src)) continue;
+    const resolved = resolveRelativePath(notePath, src);
+    img.setAttribute('src', `./${resolved.path.split('/').map(encodeURIComponent).join('/')}`);
+    img.loading = 'lazy';
+  }
+
   // 6. Group H2 sections into <section class="note-section" data-section-type="...">
   const children = Array.from(container.childNodes);
   const grouped = document.createDocumentFragment();
