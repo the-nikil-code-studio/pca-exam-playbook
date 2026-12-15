@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T11:05:30.433Z",
+  "generatedAt": "2026-12-15T11:37:09.044Z",
   "collections": [
     {
       "id": "topics",
@@ -282,6 +282,39 @@
     },
     {
       "type": "markdown",
+      "path": "learning-plan/day-wise-study-plan.md",
+      "pdf": null,
+      "collection": "learning-plan",
+      "collectionLabel": "Learning Plan",
+      "domain": "Google Skills Path",
+      "title": "Day-Wise Sprint Plan (Dec 15 – Jan 2)",
+      "summary": "Tabular 18-day PCA study tracker (Dec 15, 2026 – Jan 2, 2027) covering all 336 topics, 4 case studies, mocks, and status tracking.",
+      "tags": [
+        "study-plan",
+        "schedule",
+        "tracker",
+        "case-studies"
+      ],
+      "order": 1,
+      "examWeight": "18-Day Sprint",
+      "updatedAt": "2026-12-15",
+      "readingMinutes": 5,
+      "headings": [
+        {
+          "level": 2,
+          "text": "Phase 1: Crash Course — All 336 Topics (Dec 15 – Dec 24 | 5 hrs/day)",
+          "id": "phase-1-crash-course-—-all-336-topics-dec-15-–-dec-24-5-hrsday"
+        },
+        {
+          "level": 2,
+          "text": "Phase 2: Case Studies, Diagnostic Mocks & Weak-Area Sprint (Dec 25 – Jan 2 | 7–8 hrs/day)",
+          "id": "phase-2-case-studies-diagnostic-mocks-weak-area-sprint-dec-25-–-jan-2-7–8-hrsday"
+        }
+      ],
+      "searchText": "Day Wise PCA Study Plan (Dec 15, 2026 – Jan 2, 2027) [!TIP] Status Legend (copy paste to update your progress): ⬜ Not Started · 🟡 In Progress · ✅ Completed Daily Pace: 5 hrs/day (Dec 15 – Dec 24, ACE fast track) → 7–8 hrs/day (Dec 25 – Jan 1) → Exam on Jan 2, 2027 Phase 1: Crash Course — All 336 Topics (Dec 15 – Dec 24 5 hrs/day) Day Date Course Content Link Status Notes Link : : : : : : Day 1 (5h) Tue, Dec 15 Sec 1: Google Cloud Fundamentals: Core Infrastructure (ACE fast track) S. No. 1–12 (12 items) ⬜ Not Started Storage & DB Day 1 (5h) Tue, Dec 15 Sec 1: Networking in Google Cloud: Network Architecture S. No. 103–118 (16 items) ⬜ Not Started — Day 1 (5h) Tue, Dec 15 Sec 1: Google Cloud Architecture: Design Principles (Well Architected Intro) S. No. 127–133 (7 items) ⬜ Not Started — Day 2 (5h) Wed, Dec 16 Sec 1: Google Cloud Architecture: Design Principles (Reliability Pillar & Summary) S. No. 154–161, 193–196 (12 items) ⬜ Not Started — Day 2 (5h) Wed, Dec 16 Sec 1: Introduction to Data Engineering on Google Cloud (Modules 1–2: Storage & Migration) S. No. 207–225 (19 items) ⬜ Not Started Storage & DB Day 3 (5h) Thu, Dec 17 Sec 1: Introduction to AI and Machine Learning on Google Cloud (Modules 1–2: AI & GenAI) S. No. 252–272 (21 items) ⬜ Not Started — Day 3 (5h) Thu, Dec 17 Sec 1: AI Infrastructure: Introduction to AI Hypercomputer (Finishes Sec 1: 91/91) S. No. 297–300 (4 items) ⬜ Not Started — Day 4 (5h) Fri, Dec 18 Sec 2: Essential Google Cloud Infrastructure: Core Services (Storage & Databases) S. No. 29–47 (19 items) ⬜ Not Started Storage & DB Day 4 (5h) Fri, Dec 18 Sec 2: Networking in Google Cloud: Fundamentals (VPCs, Shared VPC & Peering) S. No. 75–92, 102 (19 items) ⬜ Not Started — Day 5 (5h) Sat, Dec 19 Sec 2: Elastic Google Cloud Infrastructure: Scaling and Automation & Manage Scalable Workloads in GKE S. No. 74, 197 (2 items) ⬜ Not Started Compute & GKE Day 5 (5h) Sat, Dec 19 Sec 2: Networking in Google Cloud: Hybrid and Multicloud S. No. 119–126 (8 items) ⬜ Not Started — Day 5 (5h) Sat, Dec 19 Sec 2: Introduction to AI and Machine Learning on Google Cloud (Modules 3–4: Agent Platform & MLOps) S. No. 273–296 (24 items) ⬜ Not Started — Day 5 (5h) Sat, Dec 19 Sec 2: Implementing Cloud Load Balancing & Manage Kubernetes in Google Cloud (Finishes Sec 2: 74/74) S. No. 311–312 (2 Skill Badges) ⬜ Not Started Compute & GKE Day 6 (5h) Sun, Dec 20 Sec 3: Essential Google Cloud Infrastructure: Core Services (IAM — ACE fast track) S. No. 13–28 (16 items) ⬜ Not Started — Day 6 (5h) Sun, Dec 20 Sec 3: Google Cloud Architecture: Design Principles (Security & Compliance Pillar) S. No. 143–153 (11 items) ⬜ Not Started — Day 6 (5h) Sun, Dec 20 Sec 3: Manage Security in Google Cloud (VPC Security & Cloud NGFW) S. No. 301–307 (7 items) ⬜ Not Started — Day 6 (5h) Sun, Dec 20 Sec 3: Build a Secure Google Cloud Network & Implement Cloud Security Fundamentals (Finishes Sec 3: 48/48) S. No. 313–318, 324–331 (14 Labs) ⬜ Not Started — Day 7 (5h) Mon, Dec 21 Sec 4: Essential Google Cloud Infrastructure: Core Services (Resource Mgmt, Quotas & Billing) S. No. 48–58 (11 items) ⬜ Not Started — Day 7 (5h) Mon, Dec 21 Sec 4: Google Cloud Architecture: Design Principles (Cost, Performance & Sustainability Pillars) S. No. 162–192 (31 items) ⬜ Not Started — Day 8 (5h) Tue, Dec 22 Sec 4: Introduction to Data Engineering on Google Cloud (Modules 3–5: Extract/Load, ELT, ETL — Finishes Sec 4: 68/68) S. No. 226–251 (26 items) ⬜ Not Started Storage & DB Day 9 (5h) Wed, Dec 23 Sec 5: Developing Applications with Cloud Run: Fundamentals & Develop Serverless Apps on Cloud Run S. No. 198–206, 319–323 (14 items) ⬜ Not Started Compute & GKE Day 9 (5h) Wed, Dec 23 Sec 5: Getting Started with Terraform & Build Infrastructure with Terraform (Finishes Sec 5: 20/20) S. No. 308, 332–336 (6 items) ⬜ Not Started — Day 9 (5h) Wed, Dec 23 Case Study 1: Altostrat Media (Official PDF Review) Open Altostrat Media PDF ⬜ Not Started Mistakes Log Day 10 (5h) Thu, Dec 24 Sec 6: Essential Google Cloud Infrastructure: Core Services (Resource Monitoring & Observability) S. No. 59–73 (15 items) ⬜ Not Started — Day 10 (5h) Thu, Dec 24 Sec 6: Networking in Google Cloud: Fundamentals (Network Monitoring & VPC Flow Logs) S. No. 93–101 (9 items) ⬜ Not Started — Day 10 (5h) Thu, Dec 24 Sec 6: Google Cloud Architecture: Design Principles (Operational Excellence) , Logging & Monitoring, Observability (Finishes All 336 Topics!) S. No. 134–142, 309–310 (11 items) ⬜ Not Started — Day 10 (5h) Thu, Dec 24 Case Study 2: Cymbal Retail (Official PDF Review) Open Cymbal Retail PDF ⬜ Not Started Mistakes Log Phase 2: Case Studies, Diagnostic Mocks & Weak Area Sprint (Dec 25 – Jan 2 7–8 hrs/day) Day Date Course Content Link Status Notes Link : : : : : : Day 11 (7–8h) Fri, Dec 25 Case Study 3: EHR Healthcare + Overflow Challenge Labs & Notes Consolidation Open EHR Healthcare PDF ⬜ Not Started Compute & GKE Day 12 (7–8h) Sat, Dec 26 Case Study 4: KnightMotives Automotive + All 4 Case Study Cross Map & Exam Guide Audit Open KnightMotives PDF · Exam Guide ⬜ Not Started Storage & DB Day 13 (7–8h) Sun, Dec 27 Diagnostic Practice Exams (Round 1): 2 Full Timed Mocks + Root Cause Analysis Log every miss & weak section ⬜ Not Started Mistakes Log Day 14 (7–8h) Mon, Dec 28 Weak Area Brush Up (Day 1): Sections 1 & 2 (Architecture, Networking, Storage, GenAI — 42.5%) Review Sec 1 & Sec 2 Syllabus ⬜ Not Started Storage & DB Day 15 (7–8h) Tue, Dec 29 Weak Area Brush Up (Day 2): Section 3 (IAM, KMS, VPC SC, IAP, Assured Workloads, Model Armor — 17.5%) Review Sec 3 Syllabus ⬜ Not Started Mistakes Log Day 16 (7–8h) Wed, Dec 30 Weak Area Brush Up (Day 3): Section 4 (Cost, Performance, Sustainability, Dataflow/BQ/Dataform — 15%) Review Sec 4 Syllabus ⬜ Not Started Storage & DB Day 17 (7–8h) Thu, Dec 31 Weak Area Brush Up (Day 4): Sections 5 & 6 (Terraform, Cloud Run, Cloud Deploy, Observability — 25%) + 4 Case Studies Rapid Scan Review Sec 5 & Sec 6 Syllabus ⬜ Not Started Compute & GKE Day 18 (7–8h) Fri, Jan 1 Final Practice Exams (Round 2): 2 Full Timed Mocks (Target 85%+) + Exam Mode (E) Polish PCA Mistakes Log · Exam Guide ⬜ Not Started Mistakes Log Exam Day Sat, Jan 2 Google Cloud Professional Cloud Architect Certification Exam 20 min Exam Mode (E) Skim ⬜ Not Started Mistakes Log"
+    },
+    {
+      "type": "markdown",
       "path": "learning-plan/pca-learning-plan.md",
       "pdf": null,
       "collection": "learning-plan",
@@ -295,7 +328,7 @@
         "exam-guide",
         "labs"
       ],
-      "order": 1,
+      "order": 2,
       "examWeight": "100%",
       "updatedAt": "2026-12-15",
       "readingMinutes": 21,

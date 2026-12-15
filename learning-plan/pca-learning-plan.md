@@ -1,7 +1,7 @@
 ---
 title: PCA Exam Learning Plan
 domain: Google Skills Path
-order: 1
+order: 2
 examWeight: 100%
 tags: [learning-plan, syllabus, exam-guide, labs]
 summary: All 336 Google Skills PCA learning path items (Courses, Lessons, Labs, Checks, Skill Badges) grouped into the 6 official Exam Guide sections in exam-weightage order.
