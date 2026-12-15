@@ -42,5 +42,5 @@ flowchart LR
 
 ## 5. Case Study & Real-World Links
 
-- **[Altostrat Media](../case-studies/altostrat-media.md):** How this topic applies.
-- **Cymbal Retail / EHR Healthcare / KnightMotives Automotive:** Relevant mapping.
+- **[Altostrat Media](../case-studies/pdfs/altostrat-media.pdf):** How this topic applies.
+- **[Cymbal Retail](../case-studies/pdfs/cymbal-retail.pdf) / [EHR Healthcare](../case-studies/pdfs/ehr-healthcare.pdf) / [KnightMotives Automotive](../case-studies/pdfs/knightmotives-automotive.pdf):** Relevant mapping.

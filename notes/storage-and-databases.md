@@ -88,8 +88,8 @@ sequenceDiagram
 
 ## 5. Case Study & Real-World Links
 
-- **[Altostrat Media](../case-studies/altostrat-media.md):** Uses **Cloud Storage** + Cloud CDN for global media delivery and archival lifecycle rules, **BigQuery** for audience analytics, and **Cloud Spanner / Firestore** for global content metadata & user state.
-- **Cymbal Retail:** Global e-commerce inventory and checkout consistency point toward **Cloud Spanner** (or Cloud SQL + Memorystore for regional catalogs), with **BigQuery** powering real-time sales analytics.
-- **EHR Healthcare:** Strict HIPAA compliance, audit logging, and relational patient records map to **Cloud SQL / Cloud Spanner** with CMEK, VPC Service Controls, and **Cloud Healthcare API**.
-- **KnightMotives Automotive:** High-volume vehicle telemetry and sensor streams map directly to **Pub/Sub → Dataflow → Cloud Bigtable** (real-time serving) + **BigQuery** (fleet analytics).
+- **[Altostrat Media](../case-studies/pdfs/altostrat-media.pdf):** Uses **Cloud Storage** + Cloud CDN for global media delivery and archival lifecycle rules, **BigQuery** for audience analytics, and **Cloud Spanner / Firestore** for global content metadata & user state.
+- **[Cymbal Retail](../case-studies/pdfs/cymbal-retail.pdf):** Global e-commerce inventory and checkout consistency point toward **Cloud Spanner** (or Cloud SQL + Memorystore for regional catalogs), with **BigQuery** powering real-time sales analytics.
+- **[EHR Healthcare](../case-studies/pdfs/ehr-healthcare.pdf):** Strict HIPAA compliance, audit logging, and relational patient records map to **Cloud SQL / Cloud Spanner** with CMEK, VPC Service Controls, and **Cloud Healthcare API**.
+- **[KnightMotives Automotive](../case-studies/pdfs/knightmotives-automotive.pdf):** High-volume vehicle telemetry and sensor streams map directly to **Pub/Sub → Dataflow → Cloud Bigtable** (real-time serving) + **BigQuery** (fleet analytics).
 - **Related Compute Note:** Pair these data stores with [Compute & Kubernetes Architecture](./compute-and-gke.md).

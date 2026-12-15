@@ -65,6 +65,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--topbar-height) + 1.25rem);
@@ -1315,3 +1319,162 @@ body {
   border-color: var(--red-border);
   background: var(--red-bg);
 }
+
+/* ==========================================================================
+   Embedded Case Study PDF Viewer & View Switcher
+   ========================================================================== */
+.nav-pdf-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.35rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  border-radius: 4px;
+  background: var(--red-bg);
+  color: var(--red);
+  border: 1px solid var(--red-border);
+  flex-shrink: 0;
+}
+
+.view-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.85rem;
+  padding: 0.2rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.view-tab {
+  padding: 0.32rem 0.75rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.view-tab:hover {
+  color: var(--text-primary);
+}
+
+.view-tab[aria-selected="true"] {
+  background: var(--bg-page);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.view-tab-desktop {
+  display: none;
+}
+
+@media (min-width: 1120px) {
+  .view-tab-desktop {
+    display: inline-flex;
+  }
+}
+
+.pdf-viewer-shell {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-subtle);
+}
+
+.pdf-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.55rem 0.85rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.pdf-filename {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.pdf-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pdf-frame {
+  width: 100%;
+  height: clamp(32rem, 76svh, 58rem);
+  border: 0;
+  background: #525659;
+}
+
+.pdf-fallback-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border);
+}
+
+.pdf-fallback-bar a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Give PDF & Split modes full reading width and hide right TOC */
+:root[data-view-mode="pdf"] .app-layout,
+:root[data-view-mode="split"] .app-layout {
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+}
+
+@media (max-width: 959px) {
+  :root[data-view-mode="pdf"] .app-layout,
+  :root[data-view-mode="split"] .app-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+:root[data-view-mode="pdf"] .toc-sidebar,
+:root[data-view-mode="split"] .toc-sidebar {
+  display: none;
+}
+
+:root[data-view-mode="pdf"] .reading-pane,
+:root[data-view-mode="split"] .reading-pane {
+  max-width: 100%;
+}
+
+:root[data-view-mode="split"] .content-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+:root[data-view-mode="split"] .pdf-viewer-shell {
+  position: sticky;
+  inset-block-start: calc(var(--topbar-height) + 1rem);
+}
+
+:root[data-view-mode="split"] .pdf-frame {
+  height: calc(100svh - var(--topbar-height) - 7.5rem);
+}
+

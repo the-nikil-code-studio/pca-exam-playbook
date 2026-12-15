@@ -22,7 +22,7 @@ Use this log during your 15-day sprint to turn every missed practice question in
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-15 | Data & Storage | IoT Telemetry Ingestion | Cloud SQL with Read Replicas | **Cloud Bigtable** | *"Millions of sensor writes/sec, <10ms latency, time-series, no SQL joins"* | [Storage & Databases](./notes/storage-and-databases.md) |
 | 2026-12-15 | Compute & Security | GKE Auth to GCS | Mount SA JSON key as K8s Secret | **Workload Identity Federation for GKE** | *"Google-recommended, no long-lived credentials, least privilege"* | [Compute & GKE](./notes/compute-and-gke.md) |
-| 2026-12-15 | Case Study | Altostrat Media Premium Video | Public GCS bucket + Cloud CDN | **Private GCS + Cloud CDN Signed URLs** | *"Prevent unauthorized hotlinking / time-bound access to licensed content"* | [Altostrat Media](./case-studies/altostrat-media.md) |
+| 2026-12-15 | Case Study | Altostrat Media Premium Video | Public GCS bucket + Cloud CDN | **Private GCS + Cloud CDN Signed URLs** | *"Prevent unauthorized hotlinking / time-bound access to licensed content"* | [Altostrat Media](./case-studies/pdfs/altostrat-media.pdf) |
 
 ## 3. When NOT to Use (Personal Trap Checklist)
 

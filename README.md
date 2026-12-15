@@ -4,7 +4,7 @@ A fast, zero-bloat static review site for Google Cloud **Professional Cloud Arch
 
 ## Features
 
-- **Direct `.md` Rendering:** Reads and renders Markdown files directly from `notes/`, `case-studies/`, and `mistakes-log.md` with zero build-framework bloat.
+- **Direct `.md` Rendering & Embedded PDF Viewer:** Reads and renders Markdown files directly from `notes/`, `case-studies/`, and `mistakes-log.md`, and opens official PCA Case Study PDFs in an embedded in-site PDF Viewer (with Study Notes and Split View tabs when a matching `.md` note also exists).
 - **Mermaid Diagrams & Callouts:** Renders ` ```mermaid ` blocks as live SVG diagrams (synced to light/dark theme) alongside GFM tables and `[!TIP]` / `[!WARNING]` / `[!CAUTION]` callouts.
 - **Standard 5-Section Structure:** Visual cues and quick-jump pills for *TL;DR & Exam Signals*, *Decision Matrix*, *Architecture Diagrams*, *When NOT to Use*, and *Case Study Links*.
 - **Quick Scan / Exam Mode (`E`):** High-density review mode that spotlights TL;DR signals, decision matrices, diagrams, and anti-patterns right before the exam.
@@ -19,8 +19,8 @@ A fast, zero-bloat static review site for Google Cloud **Professional Cloud Arch
 ├── assets/
 │   ├── css/styles.css             # Lightweight themeable styles & Exam Mode
 │   └── js/app.js                  # Direct .md renderer, Mermaid, search, TOC
-├── case-studies/                  # Official PCA case study breakdowns (.md)
-│   └── altostrat-media.md
+├── case-studies/                  # Official PCA case study PDFs (auto-discovered)
+│   └── pdfs/                      # Drop official PCA case study PDFs here
 ├── notes/                         # Topic notes (.md) — flat or grouped in subfolders
 │   ├── compute-and-gke.md
 │   └── storage-and-databases.md

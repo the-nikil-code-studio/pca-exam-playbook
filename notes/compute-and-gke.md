@@ -73,7 +73,7 @@ sequenceDiagram
 
 ## 5. Case Study & Real-World Links
 
-- **[Altostrat Media](../case-studies/altostrat-media.md):** Migrates monolithic media pipelines to **GKE Autopilot / Cloud Run** for bursty transcoding and streaming APIs, backed by **Global External ALB + Cloud CDN**.
-- **KnightMotives Automotive:** Uses **GKE** for autonomous driving simulation clusters (with GPU/Spot node pools) and **Cloud Run** for lightweight customer-facing APIs.
-- **EHR Healthcare:** Uses **GKE Private Clusters** + **Binary Authorization** + **Workload Identity** to enforce strict container supply-chain security.
+- **[Altostrat Media](../case-studies/pdfs/altostrat-media.pdf):** Migrates monolithic media pipelines to **GKE Autopilot / Cloud Run** for bursty transcoding and streaming APIs, backed by **Global External ALB + Cloud CDN**.
+- **[KnightMotives Automotive](../case-studies/pdfs/knightmotives-automotive.pdf):** Uses **GKE** for autonomous driving simulation clusters (with GPU/Spot node pools) and **Cloud Run** for lightweight customer-facing APIs.
+- **[EHR Healthcare](../case-studies/pdfs/ehr-healthcare.pdf):** Uses **GKE Private Clusters** + **Binary Authorization** + **Workload Identity** to enforce strict container supply-chain security.
 - **Related Data Note:** See [Storage & Databases Selection](./storage-and-databases.md) for choosing the backing database for these compute tiers.

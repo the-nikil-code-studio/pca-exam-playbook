@@ -22,7 +22,9 @@ const state = {
   },
   manifest: null,
   currentPath: null,
+  currentEntry: null,
   currentRawMd: '',
+  currentViewMode: 'notes',
   mermaidModule: null,
   domPurifyModule: null,
   tocObserver: null
@@ -37,7 +39,14 @@ const els = {
   noteHeader: document.getElementById('note-header'),
   noteBreadcrumb: document.getElementById('note-breadcrumb'),
   noteBadges: document.getElementById('note-badges'),
+  caseStudyTabs: document.getElementById('case-study-tabs'),
   quickJumpPills: document.getElementById('quick-jump-pills'),
+  pdfViewerSection: document.getElementById('pdf-viewer-section'),
+  pdfFilename: document.getElementById('pdf-filename'),
+  pdfOpenTab: document.getElementById('pdf-open-tab'),
+  pdfDownload: document.getElementById('pdf-download'),
+  pdfMobileLink: document.getElementById('pdf-mobile-link'),
+  pdfFrame: document.getElementById('pdf-frame'),
   noteContent: document.getElementById('note-content'),
   noteFooter: document.getElementById('note-footer'),
   prevNoteLink: document.getElementById('prev-note-link'),
@@ -426,7 +435,7 @@ function postProcessNoteDOM(container, notePath) {
       continue;
     }
     if (href.startsWith('#')) continue;
-    if (/\.md(#.*)?$/i.test(href)) {
+    if (/\.(md|pdf)(#.*)?$/i.test(href)) {
       const resolved = resolveRelativePath(notePath, href);
       const hash = resolved.anchor
         ? `#note=${encodeURIComponent(resolved.path)}&section=${encodeURIComponent(resolved.anchor)}`
@@ -532,10 +541,17 @@ function buildSidebarMarkup(activePath) {
         labelSpan.textContent = note.title;
         a.appendChild(labelSpan);
 
-        const metaSpan = document.createElement('span');
-        metaSpan.className = 'nav-link-meta';
-        metaSpan.textContent = `${note.readingMinutes}m`;
-        a.appendChild(metaSpan);
+        if (note.pdf) {
+          const pdfPill = document.createElement('span');
+          pdfPill.className = 'nav-pdf-pill';
+          pdfPill.textContent = 'PDF';
+          a.appendChild(pdfPill);
+        } else {
+          const metaSpan = document.createElement('span');
+          metaSpan.className = 'nav-link-meta';
+          metaSpan.textContent = `${note.readingMinutes}m`;
+          a.appendChild(metaSpan);
+        }
 
         li.appendChild(a);
         ul.appendChild(li);
@@ -612,12 +628,65 @@ function getGithubFileUrl(relPath) {
   return `https://github.com/${repo}/blob/${branch}/${relPath}`;
 }
 
+function loadPdfIntoViewer(pdfRelPath, title) {
+  const encodedUrl = `./${pdfRelPath.split('/').map(encodeURIComponent).join('/')}`;
+  const viewerUrl = `${encodedUrl}#view=FitH&toolbar=1`;
+  const fileName = pdfRelPath.split('/').pop() || pdfRelPath;
+
+  els.pdfFilename.textContent = fileName;
+  els.pdfOpenTab.href = encodedUrl;
+  els.pdfDownload.href = encodedUrl;
+  els.pdfDownload.setAttribute('download', fileName);
+  els.pdfMobileLink.href = encodedUrl;
+  els.pdfFrame.title = `${title} — Official Case Study PDF`;
+  if (els.pdfFrame.getAttribute('src') !== viewerUrl) {
+    els.pdfFrame.setAttribute('src', viewerUrl);
+  }
+}
+
+function setCaseStudyView(mode, entry) {
+  const hasPdf = entry?.collection === 'case-studies' && Boolean(entry?.pdf);
+  const hasNotes = entry?.type !== 'pdf';
+  let resolvedMode = mode;
+
+  if (!hasPdf) resolvedMode = 'notes';
+  else if (!hasNotes) resolvedMode = 'pdf';
+  else if (resolvedMode === 'split' && window.innerWidth < 1120) resolvedMode = 'pdf';
+
+  state.currentViewMode = resolvedMode;
+  document.documentElement.dataset.viewMode = resolvedMode;
+
+  if (hasPdf && hasNotes) {
+    els.caseStudyTabs.hidden = false;
+    for (const btn of els.caseStudyTabs.querySelectorAll('.view-tab')) {
+      btn.setAttribute('aria-selected', String(btn.dataset.view === resolvedMode));
+    }
+  } else {
+    els.caseStudyTabs.hidden = true;
+  }
+
+  const showPdf = hasPdf && (resolvedMode === 'pdf' || resolvedMode === 'split');
+  const showNotes = hasNotes && (resolvedMode === 'notes' || resolvedMode === 'split');
+
+  els.pdfViewerSection.hidden = !showPdf;
+  els.noteContent.hidden = !showNotes;
+  els.copyRawBtn.hidden = !showNotes;
+
+  if (els.quickJumpPills.children.length > 0) {
+    els.quickJumpPills.hidden = !showNotes;
+  }
+}
+
 function renderHomeDashboard() {
   state.currentPath = null;
+  state.currentEntry = null;
   state.currentRawMd = '';
+  setCaseStudyView('notes', null);
+  els.pdfFrame.removeAttribute('src');
   renderSidebars(null);
   els.noteHeader.hidden = true;
   els.noteFooter.hidden = true;
+  els.noteContent.hidden = false;
   renderTOC([]);
   document.title = state.config.title;
 
@@ -652,14 +721,63 @@ function renderHomeDashboard() {
 async function renderNote(notePath, sectionId = '') {
   const entry = state.manifest.notes.find((n) => n.path === notePath);
   if (!entry) {
+    setCaseStudyView('notes', null);
     els.noteHeader.hidden = true;
     els.noteFooter.hidden = true;
+    els.noteContent.hidden = false;
     els.noteContent.innerHTML = `<div class="error-state">Note not found: <code>${escapeHtml(notePath)}</code></div>`;
     return;
   }
 
   state.currentPath = notePath;
+  state.currentEntry = entry;
   renderSidebars(notePath);
+
+  // Update header metadata common to both PDF and Markdown entries
+  els.noteHeader.hidden = false;
+  els.noteBreadcrumb.textContent = entry.domain
+    ? `${entry.collectionLabel} / ${entry.domain}`
+    : entry.collectionLabel;
+
+  const isCaseStudyPdf = entry.collection === 'case-studies' && Boolean(entry.pdf);
+
+  const badges = [];
+  if (isCaseStudyPdf) badges.push('<span class="badge badge-accent">Official PDF</span>');
+  if (entry.examWeight) badges.push(`<span class="badge">Exam Weight: ${escapeHtml(entry.examWeight)}</span>`);
+  if (entry.type !== 'pdf') badges.push(`<span class="badge">${entry.readingMinutes} min read</span>`);
+  for (const tag of entry.tags || []) {
+    badges.push(`<span class="badge">#${escapeHtml(tag)}</span>`);
+  }
+  els.noteBadges.innerHTML = badges.join('');
+
+  const ghUrl = getGithubFileUrl(isCaseStudyPdf && entry.type === 'pdf' ? entry.pdf : notePath);
+  if (ghUrl) {
+    els.githubLink.href = ghUrl;
+    els.githubLink.hidden = false;
+  } else {
+    els.githubLink.hidden = true;
+  }
+
+  if (isCaseStudyPdf) {
+    loadPdfIntoViewer(entry.pdf, entry.title);
+  } else {
+    els.pdfFrame.removeAttribute('src');
+  }
+
+  // Standalone PDF Case Study (no .md file yet)
+  if (entry.type === 'pdf') {
+    state.currentRawMd = '';
+    els.quickJumpPills.innerHTML = '';
+    els.quickJumpPills.hidden = true;
+    els.noteContent.innerHTML = '';
+    renderTOC([]);
+    renderPager(notePath);
+    setCaseStudyView('pdf', entry);
+    document.title = `${entry.title} — ${state.config.title}`;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+
   els.noteContent.innerHTML = '<div class="loading-state">Loading note…</div>';
 
   try {
@@ -674,22 +792,7 @@ async function renderNote(notePath, sectionId = '') {
 
     const { headings, canonicalPills } = postProcessNoteDOM(els.noteContent, notePath);
 
-    // Update header metadata
-    els.noteHeader.hidden = false;
-    els.noteBreadcrumb.textContent = entry.domain
-      ? `${entry.collectionLabel} / ${entry.domain}`
-      : entry.collectionLabel;
-
-    const badges = [];
-    if (entry.examWeight) badges.push(`<span class="badge badge-accent">Exam Weight: ${escapeHtml(entry.examWeight)}</span>`);
-    badges.push(`<span class="badge">${entry.readingMinutes} min read</span>`);
-    for (const tag of entry.tags || []) {
-      badges.push(`<span class="badge">#${escapeHtml(tag)}</span>`);
-    }
-    els.noteBadges.innerHTML = badges.join('');
-
     if (canonicalPills.length) {
-      els.quickJumpPills.hidden = false;
       els.quickJumpPills.innerHTML = canonicalPills
         .map(
           (p) =>
@@ -697,15 +800,8 @@ async function renderNote(notePath, sectionId = '') {
         )
         .join('');
     } else {
+      els.quickJumpPills.innerHTML = '';
       els.quickJumpPills.hidden = true;
-    }
-
-    const ghUrl = getGithubFileUrl(notePath);
-    if (ghUrl) {
-      els.githubLink.href = ghUrl;
-      els.githubLink.hidden = false;
-    } else {
-      els.githubLink.hidden = true;
     }
 
     // Render Mermaid diagrams
@@ -716,6 +812,11 @@ async function renderNote(notePath, sectionId = '') {
     renderPager(notePath);
     document.title = `${entry.title} — ${state.config.title}`;
 
+    // If a case study has an official PDF, open the PDF viewer immediately by default
+    // (unless navigating directly to a specific Markdown section anchor).
+    const initialMode = isCaseStudyPdf && !sectionId ? 'pdf' : 'notes';
+    setCaseStudyView(initialMode, entry);
+
     if (sectionId) {
       requestAnimationFrame(() => {
         document.getElementById(sectionId)?.scrollIntoView();
@@ -724,6 +825,7 @@ async function renderNote(notePath, sectionId = '') {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
   } catch (err) {
+    setCaseStudyView('notes', entry);
     els.noteContent.innerHTML = `<div class="error-state">Could not load <code>${escapeHtml(notePath)}</code>: ${escapeHtml(String(err.message || err))}</div>`;
   }
 }
@@ -877,6 +979,12 @@ async function init() {
     setExamMode(next);
   });
   els.examModeExit.addEventListener('click', () => setExamMode(false));
+
+  els.caseStudyTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('.view-tab');
+    if (!btn || !state.currentEntry) return;
+    setCaseStudyView(btn.dataset.view, state.currentEntry);
+  });
 
   els.copyRawBtn.addEventListener('click', async () => {
     if (!state.currentRawMd) return;

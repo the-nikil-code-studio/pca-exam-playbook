@@ -111,7 +111,16 @@ function extractSearchText(body) {
     .trim();
 }
 
-async function collectMarkdownFiles(dirPath) {
+async function fileExists(absPath) {
+  try {
+    await fs.access(absPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function collectFiles(dirPath, extension) {
   const results = [];
   let entries;
   try {
@@ -124,13 +133,37 @@ async function collectMarkdownFiles(dirPath) {
     if (entry.name.startsWith('.') || entry.name.startsWith('_')) continue;
     const full = path.join(dirPath, entry.name);
     if (entry.isDirectory()) {
-      const nested = await collectMarkdownFiles(full);
+      const nested = await collectFiles(full, extension);
       results.push(...nested);
-    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+    } else if (entry.isFile() && entry.name.toLowerCase().endsWith(extension)) {
       results.push(full);
     }
   }
   return results;
+}
+
+async function resolveLinkedPdf(absMdPath, fm, collection) {
+  const mdDir = path.dirname(absMdPath);
+  const candidates = [];
+
+  if (fm.pdf) {
+    const rawPdf = String(fm.pdf).trim();
+    candidates.push(path.resolve(mdDir, rawPdf));
+    candidates.push(path.resolve(ROOT, rawPdf));
+  }
+
+  if (collection.id === 'case-studies') {
+    const base = path.basename(absMdPath, '.md');
+    candidates.push(path.join(ROOT, 'case-studies', 'pdfs', `${base}.pdf`));
+    candidates.push(path.join(mdDir, `${base}.pdf`));
+  }
+
+  for (const candidate of candidates) {
+    if (candidate.startsWith(ROOT) && (await fileExists(candidate))) {
+      return path.relative(ROOT, candidate).split(path.sep).join('/');
+    }
+  }
+  return null;
 }
 
 async function buildEntry(absPath, collection) {
@@ -156,9 +189,12 @@ async function buildEntry(absPath, collection) {
   const searchText = extractSearchText(body);
   const wordCount = searchText ? searchText.split(/\s+/).length : 0;
   const readingMinutes = Math.max(1, Math.round(wordCount / 220));
+  const pdf = await resolveLinkedPdf(absPath, fm, collection);
 
   return {
+    type: 'markdown',
     path: relPath,
+    pdf,
     collection: collection.id,
     collectionLabel: collection.label,
     domain,
@@ -174,33 +210,76 @@ async function buildEntry(absPath, collection) {
   };
 }
 
+async function buildStandalonePdfEntry(absPdfPath, collection) {
+  const relPath = path.relative(ROOT, absPdfPath).split(path.sep).join('/');
+  const stat = await fs.stat(absPdfPath);
+  const base = path.basename(absPdfPath, path.extname(absPdfPath));
+  const title = base
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .replace(/\bEhr\b/g, 'EHR')
+    .replace(/\bKnightmotives\b/g, 'KnightMotives');
+
+  return {
+    type: 'pdf',
+    path: relPath,
+    pdf: relPath,
+    collection: collection.id,
+    collectionLabel: collection.label,
+    domain: 'Official PCA Case Study',
+    title,
+    summary: `Official Google Cloud PCA case study PDF (${path.basename(absPdfPath)}).`,
+    tags: ['case-study', 'official-pdf'],
+    order: 500,
+    examWeight: 'High',
+    updatedAt: stat.mtime.toISOString().slice(0, 10),
+    readingMinutes: 5,
+    headings: [],
+    searchText: `${title} official pdf case study`
+  };
+}
+
 async function main() {
   const items = [];
   const seen = new Set();
+  const linkedPdfs = new Set();
 
   for (const col of COLLECTIONS) {
     if (col.file) {
       const absFile = path.join(ROOT, col.file);
-      try {
-        await fs.access(absFile);
+      if (await fileExists(absFile)) {
         const rel = path.relative(ROOT, absFile).split(path.sep).join('/');
         if (!seen.has(rel)) {
           seen.add(rel);
-          items.push(await buildEntry(absFile, col));
+          const entry = await buildEntry(absFile, col);
+          if (entry.pdf) linkedPdfs.add(entry.pdf);
+          items.push(entry);
         }
-      } catch {
-        // Optional root file not present
       }
     }
 
     if (col.dir) {
       const absDir = path.join(ROOT, col.dir);
-      const files = await collectMarkdownFiles(absDir);
-      for (const file of files) {
-        const rel = path.relative(ROOT, file).split(path.sep).join('/');
-        if (!seen.has(rel)) {
-          seen.add(rel);
-          items.push(await buildEntry(file, col));
+
+      if (col.id === 'case-studies') {
+        // Case Studies are sourced directly from official PDFs (e.g. case-studies/pdfs/*.pdf)
+        const pdfFiles = await collectFiles(absDir, '.pdf');
+        for (const pdfFile of pdfFiles) {
+          const rel = path.relative(ROOT, pdfFile).split(path.sep).join('/');
+          if (!seen.has(rel)) {
+            seen.add(rel);
+            items.push(await buildStandalonePdfEntry(pdfFile, col));
+          }
+        }
+      } else {
+        const mdFiles = await collectFiles(absDir, '.md');
+        for (const file of mdFiles) {
+          const rel = path.relative(ROOT, file).split(path.sep).join('/');
+          if (!seen.has(rel)) {
+            seen.add(rel);
+            const entry = await buildEntry(file, col);
+            items.push(entry);
+          }
         }
       }
     }

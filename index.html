@@ -153,12 +153,34 @@
           </div>
         </div>
         <div id="note-badges" class="note-badges"></div>
+        <div id="case-study-tabs" class="view-switcher" role="tablist" aria-label="Case study view mode" hidden>
+          <button type="button" class="view-tab" role="tab" data-view="pdf" aria-selected="true">Official PDF</button>
+          <button type="button" class="view-tab" role="tab" data-view="notes" aria-selected="false">Study Notes</button>
+          <button type="button" class="view-tab view-tab-desktop" role="tab" data-view="split" aria-selected="false">Split View</button>
+        </div>
         <div id="quick-jump-pills" class="quick-jump-pills" hidden></div>
       </div>
 
-      <article id="note-content" class="markdown-body">
-        <div class="loading-state">Loading PCA study notes…</div>
-      </article>
+      <div id="content-stage" class="content-stage">
+        <section id="pdf-viewer-section" class="pdf-viewer-shell" aria-label="Official Case Study PDF Viewer" hidden>
+          <div class="pdf-toolbar">
+            <span id="pdf-filename" class="pdf-filename"></span>
+            <div class="pdf-toolbar-actions">
+              <a id="pdf-open-tab" class="action-btn" href="#" target="_blank" rel="noopener noreferrer">Open in Tab ↗</a>
+              <a id="pdf-download" class="action-btn" href="#" download>Download PDF</a>
+            </div>
+          </div>
+          <iframe id="pdf-frame" class="pdf-frame" title="Official Case Study PDF"></iframe>
+          <div class="pdf-fallback-bar">
+            <span>Having trouble scrolling on mobile?</span>
+            <a id="pdf-mobile-link" href="#" target="_blank" rel="noopener noreferrer">Open full-screen PDF ↗</a>
+          </div>
+        </section>
+
+        <article id="note-content" class="markdown-body">
+          <div class="loading-state">Loading PCA study notes…</div>
+        </article>
+      </div>
 
       <footer id="note-footer" class="note-footer" hidden>
         <div class="note-pager">
