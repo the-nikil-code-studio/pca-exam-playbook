@@ -645,7 +645,7 @@ function loadPdfIntoViewer(pdfRelPath, title) {
 }
 
 function setCaseStudyView(mode, entry) {
-  const hasPdf = entry?.collection === 'case-studies' && Boolean(entry?.pdf);
+  const hasPdf = Boolean(entry?.pdf) && (entry?.type === 'pdf' || entry?.collection === 'case-studies');
   const hasNotes = entry?.type !== 'pdf';
   let resolvedMode = mode;
 
@@ -739,10 +739,10 @@ async function renderNote(notePath, sectionId = '') {
     ? `${entry.collectionLabel} / ${entry.domain}`
     : entry.collectionLabel;
 
-  const isCaseStudyPdf = entry.collection === 'case-studies' && Boolean(entry.pdf);
+  const isPdfEntry = Boolean(entry.pdf) && (entry.type === 'pdf' || entry.collection === 'case-studies');
 
   const badges = [];
-  if (isCaseStudyPdf) badges.push('<span class="badge badge-accent">Official PDF</span>');
+  if (isPdfEntry) badges.push('<span class="badge badge-accent">Official PDF</span>');
   if (entry.examWeight) badges.push(`<span class="badge">Exam Weight: ${escapeHtml(entry.examWeight)}</span>`);
   if (entry.type !== 'pdf') badges.push(`<span class="badge">${entry.readingMinutes} min read</span>`);
   for (const tag of entry.tags || []) {
@@ -750,7 +750,7 @@ async function renderNote(notePath, sectionId = '') {
   }
   els.noteBadges.innerHTML = badges.join('');
 
-  const ghUrl = getGithubFileUrl(isCaseStudyPdf && entry.type === 'pdf' ? entry.pdf : notePath);
+  const ghUrl = getGithubFileUrl(isPdfEntry && entry.type === 'pdf' ? entry.pdf : notePath);
   if (ghUrl) {
     els.githubLink.href = ghUrl;
     els.githubLink.hidden = false;
@@ -758,7 +758,7 @@ async function renderNote(notePath, sectionId = '') {
     els.githubLink.hidden = true;
   }
 
-  if (isCaseStudyPdf) {
+  if (isPdfEntry) {
     loadPdfIntoViewer(entry.pdf, entry.title);
   } else {
     els.pdfFrame.removeAttribute('src');
@@ -814,7 +814,7 @@ async function renderNote(notePath, sectionId = '') {
 
     // If a case study has an official PDF, open the PDF viewer immediately by default
     // (unless navigating directly to a specific Markdown section anchor).
-    const initialMode = isCaseStudyPdf && !sectionId ? 'pdf' : 'notes';
+    const initialMode = isPdfEntry && !sectionId ? 'pdf' : 'notes';
     setCaseStudyView(initialMode, entry);
 
     if (sectionId) {

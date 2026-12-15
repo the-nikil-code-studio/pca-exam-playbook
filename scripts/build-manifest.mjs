@@ -15,8 +15,10 @@ const OUTPUT_FILE = path.join(ROOT, 'content-manifest.json');
 
 const COLLECTIONS = [
   { id: 'topics', label: 'Topics', dir: 'notes', order: 1 },
-  { id: 'case-studies', label: 'Case Studies', dir: 'case-studies', order: 2 },
-  { id: 'mistakes-log', label: 'Mistakes Log', file: 'mistakes-log.md', dir: 'mistakes-log', order: 3 }
+  { id: 'exam-guide', label: 'Exam Guide', dir: 'exam-guide', pdfOnly: true, order: 2 },
+  { id: 'case-studies', label: 'Case Studies', dir: 'case-studies', pdfOnly: true, order: 3 },
+  { id: 'mistakes-log', label: 'Mistakes Log', file: 'mistakes-log.md', dir: 'mistakes-log', order: 4 },
+  { id: 'learning-plan', label: 'Learning Plan', dir: 'learning-plan', order: 5 }
 ];
 
 /**
@@ -217,8 +219,12 @@ async function buildStandalonePdfEntry(absPdfPath, collection) {
   const title = base
     .replace(/[-_]+/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase())
+    .replace(/\bPca\b/g, 'PCA')
+    .replace(/\bGcp\b/g, 'GCP')
     .replace(/\bEhr\b/g, 'EHR')
     .replace(/\bKnightmotives\b/g, 'KnightMotives');
+
+  const isExamGuide = collection.id === 'exam-guide';
 
   return {
     type: 'pdf',
@@ -226,16 +232,20 @@ async function buildStandalonePdfEntry(absPdfPath, collection) {
     pdf: relPath,
     collection: collection.id,
     collectionLabel: collection.label,
-    domain: 'Official PCA Case Study',
+    domain: isExamGuide ? '' : 'Official PCA Case Study',
     title,
-    summary: `Official Google Cloud PCA case study PDF (${path.basename(absPdfPath)}).`,
-    tags: ['case-study', 'official-pdf'],
+    summary: isExamGuide
+      ? `Official Google Cloud PCA certification exam guide PDF (${path.basename(absPdfPath)}).`
+      : `Official Google Cloud PCA case study PDF (${path.basename(absPdfPath)}).`,
+    tags: isExamGuide ? ['exam-guide', 'official-pdf'] : ['case-study', 'official-pdf'],
     order: 500,
-    examWeight: 'High',
+    examWeight: isExamGuide ? '' : 'High',
     updatedAt: stat.mtime.toISOString().slice(0, 10),
     readingMinutes: 5,
     headings: [],
-    searchText: `${title} official pdf case study`
+    searchText: isExamGuide
+      ? `${title} official pdf certification exam guide sections objectives`
+      : `${title} official pdf case study`
   };
 }
 
@@ -261,8 +271,8 @@ async function main() {
     if (col.dir) {
       const absDir = path.join(ROOT, col.dir);
 
-      if (col.id === 'case-studies') {
-        // Case Studies are sourced directly from official PDFs (e.g. case-studies/pdfs/*.pdf)
+      if (col.pdfOnly) {
+        // PDF-only sections (Exam Guide & Case Studies) are sourced directly from official PDFs
         const pdfFiles = await collectFiles(absDir, '.pdf');
         for (const pdfFile of pdfFiles) {
           const rel = path.relative(ROOT, pdfFile).split(path.sep).join('/');

@@ -21,6 +21,8 @@ A fast, zero-bloat static review site for Google Cloud **Professional Cloud Arch
 │   └── js/app.js                  # Direct .md renderer, Mermaid, search, TOC
 ├── case-studies/                  # Official PCA case study PDFs (auto-discovered)
 │   └── pdfs/                      # Drop official PCA case study PDFs here
+├── exam-guide/                    # Official PCA Certification Exam Guide PDF (auto-discovered)
+├── learning-plan/                 # Exam-guide-mapped Google Skills learning plan (.md)
 ├── notes/                         # Topic notes (.md) — flat or grouped in subfolders
 │   ├── compute-and-gke.md
 │   └── storage-and-databases.md
