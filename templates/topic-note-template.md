@@ -1,6 +1,6 @@
 ---
 title: Topic Title Here
-domain: Networking | Security | Compute | Data & Storage | AI & ML | Operations
+domain: Architecture & Design | Networking & Hybrid | Compute & Containers | Storage & Databases | Data Engineering & Analytics | AI, ML & Generative AI | Security & Compliance | DevOps & Implementation | Observability & Governance
 order: 10
 examWeight: High | Medium
 tags: [tag1, tag2, gcp-service]
@@ -44,8 +44,10 @@ summary: One-sentence exam-focused summary of this topic and its core PCA decisi
 > **Visual-First Rule:** Prefer clean, high-contrast `.png` infographics / sketchnotes for long-term visual memory (save under `notes/images/<topic-slug>/`). Add as many focused visuals as the topic warrants (overview spectrum, family/tier comparison, scaling/HA architecture, pro-tip cheat sheet).
 
 ![Core Architecture & Scaling Visual](./images/<topic-slug>/02-architecture-flow.png)
+*Visual Bridge: Connects the service choices in Visual 01 into an end-to-end production architecture.*
 
 ![Pro-Tip Cheat Sheet Visual](./images/<topic-slug>/03-exam-pro-tips.png)
+*Visual Bridge: Captures the high-yield exam numbers, troubleshooting steps, and gotchas from the architecture above.*
 
 ```mermaid
 flowchart LR
