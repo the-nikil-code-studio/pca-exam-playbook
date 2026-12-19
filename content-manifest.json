@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T21:32:53.297Z",
+  "generatedAt": "2026-12-19T21:39:03.300Z",
   "collections": [
     {
       "id": "topics",
@@ -614,7 +614,8 @@
         "regions",
         "networking",
         "architecture",
-        "topologies"
+        "topologies",
+        "well-architected-framework"
       ],
       "order": 1,
       "examWeight": "",
@@ -630,9 +631,14 @@
           "level": 2,
           "text": "Network Architecture & Topology",
           "id": "network-architecture-topology"
+        },
+        {
+          "level": 2,
+          "text": "Google Cloud Well-Architected Framework",
+          "id": "google-cloud-well-architected-framework"
         }
       ],
-      "searchText": "Architect Reference Links Curated official Google Cloud references, global infrastructure locations, and architecture/topology training decks for quick lookup during PCA study and real world design. Zones and Regions Google Cloud Global Locations — Regions & Zones (cloud.google.com/about/locations) — Interactive map and reference table of all Google Cloud regions, zones, multi regions, and service availability. Network Architecture & Topology 06 — Introduction to Network Architecture (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering VPC design fundamentals and core network architecture patterns. 07 — Network Topologies (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering hub and spoke, multi VPC, hybrid connectivity, and enterprise network topologies."
+      "searchText": "Architect Reference Links Curated official Google Cloud references, global infrastructure locations, and architecture/topology training decks for quick lookup during PCA study and real world design. Zones and Regions Google Cloud Global Locations — Regions & Zones (cloud.google.com/about/locations) — Interactive map and reference table of all Google Cloud regions, zones, multi regions, and service availability. Network Architecture & Topology 06 — Introduction to Network Architecture (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering VPC design fundamentals and core network architecture patterns. 07 — Network Topologies (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering hub and spoke, multi VPC, hybrid connectivity, and enterprise network topologies. Google Cloud Well Architected Framework Google Cloud Well Architected Framework (docs.cloud.google.com/architecture/framework) — Official Google Cloud architectural blueprint covering the 6 pillars (Operational Excellence, Security/Privacy/Compliance, Reliability, Cost Optimization, Performance Optimization, Sustainability) and design principles."
     }
   ]
 }
