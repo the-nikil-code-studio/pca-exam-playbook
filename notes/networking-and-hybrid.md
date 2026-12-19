@@ -3,9 +3,9 @@ title: Networking, VPC Architecture, Edge Delivery & Hybrid Connectivity
 domain: Networking & Hybrid
 order: 2
 examWeight: High
-tags: [vpc, subnets, firewall-policies, load-balancing, network-service-tiers, cloud-dns, cloud-cdn, cdn-interconnect, cloud-vpn, cloud-router, dedicated-interconnect, partner-interconnect, cross-cloud-interconnect, peering]
+tags: [vpc, subnets, firewall-policies, load-balancing, network-service-tiers, cloud-dns, cloud-cdn, cdn-interconnect, cloud-vpn, cloud-router, dedicated-interconnect, partner-interconnect, cross-cloud-interconnect, peering, network-topologies, ncc, hub-and-spoke, mesh-topology, network-topology-tool]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide covering VPC network architecture & multi-tier segmentation, firewall policies, load balancing, Network Service Tiers, edge delivery (Cloud DNS, Cloud CDN, CDN Interconnect), and hybrid/multicloud VPC connectivity.
+summary: Progressive PCA guide covering VPC network architecture & multi-tier segmentation, firewall policies, load balancing, Network Service Tiers, edge delivery (Cloud DNS, Cloud CDN, CDN Interconnect), hybrid/multicloud connectivity, enterprise network topologies (Hub-and-Spoke/NCC, Mesh, Mirrored, Gated), and Network Topology visualization.
 ---
 
 # Networking, VPC Architecture, Edge Delivery & Hybrid Connectivity
@@ -13,7 +13,7 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Isolate workloads with **multi-region mirrored VPC subnets + Firewall Policies + Load Balancing**; choose **Premium Tier** for global/low-latency traffic or **Standard Tier** for regional cost-sensitive egress. For **private RFC 1918 hybrid connectivity**, pick `Cloud VPN` (internet OK / backup / encryption over Interconnect), `Dedicated Interconnect` (PoP footprint, 10/100 Gbps), `Partner Interconnect` (no PoP or `<10 Gbps`), or `Cross-Cloud Interconnect` (GCP ↔ AWS/Azure/other cloud). Need **public-IP Google services only**? Use Public Internet or `Direct`/`Carrier Peering` (remember: **Peering has NO Google SLA**).
+> **PCA Shortcut:** Isolate workloads with **multi-region mirrored VPC subnets + Firewall Policies + Load Balancing**; choose **Premium Tier** for global/low-latency traffic or **Standard Tier** for regional cost-sensitive egress. For **private RFC 1918 hybrid connectivity**, pick `Cloud VPN` (internet OK / backup / encryption over Interconnect), `Dedicated Interconnect` (PoP footprint, 10/100 Gbps), `Partner Interconnect` (no PoP or `<10 Gbps`), or `Cross-Cloud Interconnect` (GCP ↔ AWS/Azure/other cloud). Need **public-IP Google services only**? Use Public Internet or `Direct`/`Carrier Peering` (remember: **Peering has NO Google SLA**). At enterprise scale, orchestrate **Hub-and-Spoke** with **Network Connectivity Center (NCC)**, pick **Full/Partial Mesh** for GKE Enterprise or cross-region auto-failover, **Mirrored** for DR/dev-test, **Gated** for strict hybrid compliance, and troubleshoot live or 6-week latency spikes with **Network Topology**.
 
 - **Logical resource isolation, multi-tier subnet segmentation & least-privilege ingress/egress** → **VPC Network + Regional Subnets + Firewall Policies**
 - **Distribute traffic across regional/global backends for HA & eliminate bottlenecks** → **Cloud Load Balancing**
@@ -26,6 +26,10 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 - **Private on-prem link without PoP access or needing `<10 Gbps` (50 Mbps–10 Gbps via ISP)** → **Partner Interconnect**
 - **Dedicated 10G/100G physical multicloud link between GCP and another cloud provider** → **Cross-Cloud Interconnect**
 - **Reach Google Workspace / public-IP GCP services off public internet (no VPC private IPs, no SLA)** → **Direct Peering** (own PoP router) or **Carrier Peering** (via service provider)
+- **Centralized multi-VPC & hybrid hub-and-spoke orchestration with automated provisioning & policy** → **Network Connectivity Center (NCC)** *(VPC spokes + Hybrid spokes via HA VPN, Interconnect, or Router Appliance VM)*
+- **Tightly interconnected GKE Enterprise microservices vs. cross-region automatic failover** → **Full Mesh** vs. **Partial Mesh Topology**
+- **Identical standby DR / isolated prod-like Dev-Test vs. strict hybrid ingress/egress restriction** → **Mirrored Topology** vs. **Gated Topologies** *(gated ingress, egress, or both)*
+- **Real-time graphical traffic map, 6-week hourly snapshots & HTTP latency/QPS troubleshooting** → **Network Topology** *(Visualization Tool)*
 
 ### Hard Numbers & SLA Cheat Strip
 
@@ -38,6 +42,9 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 | **Cross-Cloud Interconnect Speeds** | **10 Gbps or 100 Gbps** | Dedicated multicloud physical circuit between GCP and AWS/Azure/OCI |
 | **Interconnect 99.99% SLA Formula** | **4 links across 2 metros × 2 edge domains + 2 regional Cloud Routers + Global Dynamic Routing** | 1 link = **No SLA** · 2 links in 1 metro = **99.9% SLA** · 4 links in 2 metros = **99.99% SLA** |
 | **Direct & Carrier Peering SLA** | **No Google SLA** (Public IPs only) | Immediately eliminates Peering for private VPC traffic or SLA-backed production workloads |
+| **NCC IP Addressing Rules** | **Non-overlapping CIDRs** · **PUPI** supported · No IPv6 on hybrid spokes* | Prevents hub/spoke overlap errors (*verify newer dual-stack/IPv6 NCC spoke support*) |
+| **Network Topology Retention** | **6 weeks** of **hourly snapshots** (top of hour; includes ephemeral resources) | Pinpoints historical `QPS` & `p50`/`p95`/`p99` HTTP latency spikes and degraded LB backends |
+| **Network Topology Protocols** | **TCP, UDP, ICMP, ICMPv6, ESP, GRE** | Maps intra/inter-VPC, internet, VPN, Interconnect, Router Appliances & GKE (same-node needs **intranode visibility**) |
 
 ![Google Cloud Hybrid & Multicloud Connectivity Decision Tree](./images/networking-and-hybrid/01-hybrid-connectivity-decision-tree.png)
 *Visual Bridge: Walks through the exact 3-question PCA hybrid connectivity filter (Private IP? → Internet OK? → PoP Footprint / Multicloud?) to eliminate distractors in seconds.*
@@ -62,11 +69,14 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 | **Cloud VPN** | Encrypted IPsec tunnel connecting on-premises or other cloud networks to a GCP VPC over the public internet—or layered over Cloud Interconnect when encryption is required. | Intermediate |
 | **Cloud Router** | Distributed, managed BGP control plane dynamically exchanging routes for VPN, Interconnect, and Router appliance, acting as the control plane for Cloud NAT, and supporting policy-based routing. | Intermediate |
 | **Google PoP (Point of Presence)** | Physical colocation/edge facility where external networks interconnect directly with Google's global network backbone. | Intermediate |
+| **Network Topology (Visualization Tool)** | Real-time graphical infrastructure view mapping VPCs, hybrid links, and managed services across projects using live telemetry with 6-week hourly snapshots. | Intermediate |
 | **Multi-Tier & Multi-Region Segmentation** | Production VPC pattern splitting flat single-subnet apps into mirrored regional tier subnets (web, business logic, DB) with strict firewall/IAM isolation and load balancing. | Advanced |
 | **Direct / Carrier Peering** | Public-IP traffic exchange with Google (via your own router at a PoP or via a carrier partner) for public-IP services like Google Workspace (**no Google SLA**). | Advanced |
 | **Dedicated Interconnect** | Direct physical 10G/100G private circuit in a Google PoP linking on-premises networks privately to a GCP VPC (up to **99.99% SLA**). | Advanced |
 | **Partner Interconnect** | Private on-prem-to-VPC connectivity (50 Mbps–10 Gbps+) provisioned through a supported service provider when a PoP isn't reachable or `<10 Gbps` is needed. | Advanced |
 | **Cross-Cloud Interconnect** | Dedicated 10G/100G physical multicloud connection between Google Cloud and another cloud provider for private multicloud VPC connectivity. | Advanced |
+| **Hub-and-Spoke & Network Connectivity Center (NCC)** | Star-shaped transit architecture (via VPC Peering, Cloud VPN, or managed NCC) uniting VPC spokes and hybrid spokes (HA VPN, Interconnect, Router Appliance VM) under centralized control. | Advanced |
+| **Mesh, Mirrored & Gated Topologies** | Enterprise multi-region/hybrid patterns: **Mesh** (full/partial HA & failover), **Mirrored** (DR/dev-test/regional perf), and **Gated** (fine-grained ingress/egress compliance). | Advanced |
 
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
@@ -74,7 +84,8 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 2. **Traffic Distribution, Service Tiers & Edge Acceleration (Foundation → Intermediate):** Place **Cloud Load Balancing** in front of mirrored regional tiers to eliminate bottlenecks and maintain HA; select **Premium Tier** (global backbone) or **Standard Tier** (lower-cost regional transit); resolve hostnames via **Cloud DNS** and enable **Cloud CDN** (1 checkbox on External ALB) or **CDN Interconnect** for third-party CDNs.
 3. **Encrypted Hybrid Baseline & Dynamic Routing (Intermediate):** When on-premises servers need private RFC 1918 connectivity to a VPC and existing internet bandwidth suffices, **Cloud VPN** + **Cloud Router (BGP)** creates an encrypted IPsec tunnel with dynamic route exchange (with Cloud Router also serving as the control plane for **Cloud NAT**, policy-based routing, and Router appliance).
 4. **Enterprise High-Availability Hybrid & Multicloud (Advanced):** When internet performance isn't enough, enterprises move to **Dedicated Interconnect** (own PoP footprint, 10G/100G), **Partner Interconnect** (via ISP, 50M–10G), or **Cross-Cloud Interconnect** (GCP ↔ AWS/Azure), spanning **2 metros × 2 edge domains + Global Dynamic Routing** for a **99.99% SLA**—layering **Cloud VPN over Interconnect** if IPsec encryption is mandated.
-5. **Architecture Governance & Delivery Lifecycle (Advanced):** Production VPC rollouts follow a disciplined delivery workflow—from stakeholder alignment and requirements gathering through **HLD → LLD → BoM & CapEx/OpEx**—backed by inventory, compliance logging, cost optimization (right-sizing, CUDs, managed services), automation, and incident response.
+5. **Enterprise Network Topologies & Visual Operations (Advanced):** Scale multi-VPC and hybrid estates with **Hub-and-Spoke** (VPC Peering, Cloud VPN, or managed **NCC** with VPC and hybrid spokes), **Mesh** (Full for GKE Enterprise; Partial for cross-region failover), **Mirrored** (DR, dev/test, regional perf), or **Gated** (strict ingress/egress) topologies—paired with **two authoritative DNS systems**, **Apigee/API Gateway**, and **Network Topology** (6-week hourly snapshots, entity roll-ups, QPS and p50/p95/p99 latency charts) for rapid troubleshooting.
+6. **Architecture Governance & Delivery Lifecycle (Advanced):** Production VPC rollouts follow a disciplined delivery workflow—from stakeholder alignment and requirements gathering through **HLD → LLD → BoM & CapEx/OpEx**—backed by inventory, compliance logging, cost optimization (right-sizing, CUDs, managed services), automation, and incident response.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
@@ -99,6 +110,17 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
   4. *Low-Level Design (LLD):* Device configurations, IP addressing/CIDR schemes, security protocols, regions, and hybrid connectivity details.
   5. *BoM & Cost Analysis:* Bill of Materials plus CapEx/OpEx financial modeling.
 - **Environment & Operational Best Practices (Advanced):** Define clear objectives and timelines; inventory all existing VPCs, subnets, security policies, and hybrid links; align architecture with privacy/regulatory logging and network segregation mandates; optimize ongoing cost via **right-sizing, Committed Use Discounts (CUDs), and managed services**; and establish repeatable management, monitoring, automation, and incident response processes.
+- **Hub-and-Spoke Topology & Network Connectivity Center — NCC (Advanced):** Star-shaped network where a central hub VPC acts as a transit point for spoke VPCs, remote offices, cloud instances, and on-premises data centers—delivering **centralized control** (configure/monitor/troubleshoot from the hub without logging into individual devices), **simplified administration** (predefined hub routing instead of complex point-to-point configs), **rapid scalability**, and **consistent hub security policies**.
+  - *Implementation trade-offs:* **VPC Network Peering** (direct, low latency, efficient, but non-transitive on its own), **Cloud VPN** (encrypted internet tunnels across regions/on-prem; flexible, higher latency and config overhead), and **Network Connectivity Center (NCC)** (managed orchestration with centralized config, automated provisioning, and integrated security; additional cost).
+  - *NCC spokes & addressing:* Supports **VPC spokes** (Google Cloud VPCs) and **Hybrid spokes** (HA VPN tunnels, Cloud Interconnect VLAN attachments, or **Router Appliance VMs** running supported partner or custom user-created images for custom routing/connectivity logic). Hub and spoke VPC CIDRs must **not overlap**; **privately-used public IP (PUPI)** addresses are supported; **IPv6** is not supported for hybrid spokes *(note: Google Cloud has since added dual-stack/IPv6 support for certain NCC spoke configurations—verify current limits for modern hybrid designs)*.
+- **Mesh, Mirrored & Gated Topologies (Advanced):**
+  - *Mesh Topology:* Interconnected nodes with multiple paths and no central hub—provides HA/resilience (automatic rerouting on link failure), multi-region scalability, improved performance (load balancing, reduced congestion), and no single point of failure. **Full mesh** connects every node to every other node (best for **GKE Enterprise** tightly interconnected microservices); **Partial mesh** connects strategic nodes (best for cross-region/cross-zone **automatic failover**).
+  - *Mirrored Topology:* Replicates network infrastructure in another environment or region for **Disaster Recovery (DR)** standby, isolated production-identical **Testing & Development**, and **Performance** (running workloads in a nearby identical environment).
+  - *Gated Topologies:* Fine-grained traffic restrictions for security and compliance in hybrid/multicloud environments—**Gated egress** (outbound leaving Google Cloud), **Gated ingress** (inbound entering Google Cloud), and **Gated ingress and egress** (both directions).
+- **Network Topology — Visualization Tool (Intermediate → Advanced):** Real-time graphical "infrastructure view" mapping VPCs, hybrid connectivity, and Google-managed services across single or multiple projects using live telemetry (traffic paths, throughput, connection state, configs, metrics, logs).
+  - *History & hierarchy:* Retains **6 weeks** of **hourly snapshots** (top of each hour), including ephemeral resources created and deleted within that hour. Aggregates **base entities** (VMs, GKE pods) into expandable/collapsible circular nodes by resource hierarchy (VMs → instance groups → zones; GKE pods → workloads → namespaces → clusters; separate hierarchy for load balancers).
+  - *Protocols, GKE & troubleshooting:* Renders edges whenever at least one side sends traffic across **TCP, UDP, ICMP, ICMPv6, ESP, and GRE** (intra-VPC, inter-VPC, GCP ↔ internet, VPN gateways, Cloud Interconnect, Router Appliances). GKE visibility covers inter-node pod-to-pod, cluster ↔ external IP, and same-node pod-to-pod (requires **intranode visibility** enabled). Troubleshoot by inspecting details-pane edge metrics (ingress/egress volume, **QPS**, **50th/95th/99th percentile HTTP request latency**), expanding charts up to **6 weeks** to isolate latency spikes, and drilling into Cloud Load Balancing backend services to remove degraded backend instances.
+- **Hybrid & Multicloud Connectivity Best Practices (Advanced):** Align connectivity choices with performance and uptime SLAs; terminate hybrid links in a dedicated hub VPC peered to spoke project VPCs using **custom advertised routes** to centrally share static and dynamically learned routes; expose backend apps via a load balancer, API gateway, or **Apigee** (centralized security, rate limiting, quotas, analytics); enable Cloud Load Balancing **application capacity optimization** to mitigate capacity bottlenecks in globally distributed apps; and maintain **two authoritative DNS systems** (one for private Google Cloud environments + existing on-premises DNS servers for on-premises resources).
 
 ## 3. Decision Matrices & Trade-Offs (Basics → Advanced)
 
@@ -129,6 +151,16 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 | **Cross-Cloud Interconnect** | High-bandwidth private multicloud VPC connectivity (e.g., GCP ↔ AWS/Azure/OCI) | Dedicated **10 Gbps or 100 Gbps** physical multicloud links | Supports multicloud VPC connectivity, encryption options, and lower ops complexity | Prefer over DIY VPN meshes or third-party colocation routers for heavy multicloud traffic |
 | **Direct / Carrier Peering** | Reaching Google Workspace & **public-IP** GCP services when standard internet underperforms | Direct router in PoP (`Direct`) or via ISP partner (`Carrier`) | **NO Google SLA**; does **NOT** provide RFC 1918 private VPC access | Classic PCA trap: immediately eliminate Peering if the prompt mentions **private IPs** or **SLA guarantees** |
 
+### 3D. Enterprise Network Topologies & Hub-and-Spoke Options
+
+| Option / Family | Ideal Workloads | Scale, Perf & Pricing | HA / DR & Security | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **Hub-and-Spoke (NCC / Peering / VPN)** | Multi-VPC enterprises, remote offices, on-prem data centers needing centralized transit | **Peering:** low latency (non-transitive); **VPN:** internet flexibility, higher latency/ops; **NCC:** managed automation, extra cost | Centralized security policy at hub; NCC supports **VPC spokes** + **Hybrid spokes** (HA VPN, Interconnect, Router Appliance VM); non-overlapping CIDRs, PUPI OK | Pick **NCC** for managed multi-spoke orchestration; use dedicated hybrid hub VPC + **custom advertised routes** when peering to spoke VPCs |
+| **Full Mesh Topology** | **GKE Enterprise** workloads with tightly interconnected microservices | Direct node-to-node links reduce congestion and improve load balancing | No single point of failure; automatic rerouting on link failure | Exam signal: *"tightly interconnected GKE Enterprise microservices with direct multi-path resilience"* |
+| **Partial Mesh Topology** | Multi-region / multi-zone apps needing selective redundant paths | Lower link complexity than full mesh while preserving strategic cross-region paths | **Automatic failover** to a nearby region/zone over mesh links during outages | Prefer over full mesh when only strategic cross-region/zone failover paths are needed |
+| **Mirrored Topology** | **DR** standby environments, isolated prod-identical **Dev/Test**, regional performance | Replicates identical network infrastructure in another region/environment | Zero production impact for testing; rapid regional failover for DR | Distinct from Mesh: focuses on **environment replication** rather than all-to-all node interconnects |
+| **Gated Topologies (Ingress / Egress / Both)** | Regulated hybrid & multicloud environments requiring strict perimeter inspection | Fine-grained directional traffic control (egress, ingress, or bidirectional) | Enforces strict compliance and security boundaries between GCP and external clouds/on-prem | Pair with **Apigee / API Gateway** for centralized API security, rate limiting, quotas, and analytics |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
@@ -139,6 +171,8 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 > - **Troubleshooting Hybrid Routing:** If new on-prem or VPC subnets aren't reachable over VPN/Interconnect, verify **Cloud Router BGP sessions** (also the control plane for **Cloud NAT** and **Router appliance**) and confirm VPC **Dynamic Routing Mode** (`Regional` vs. `Global`) matches your multi-region topology.
 > - **Build vs. Ops Trade-off:** `Direct Peering` and `Dedicated Interconnect` require procuring/managing physical colocation gear in a Google PoP; `Carrier Peering` and `Partner Interconnect` offload PoP hardware to a service provider.
 > - **Cost Optimization & Delivery Governance:** Pair **Cloud CDN** (cuts origin load & egress) with **right-sizing, CUDs, and managed services**; always complete stakeholder alignment → Requirements → **HLD → LLD → BoM (CapEx/OpEx)** before provisioning production networks.
+> - **Network Topology Troubleshooting:** Use **Network Topology** to inspect live or **6-week hourly snapshots** (including ephemeral resources) across `TCP/UDP/ICMP/ICMPv6/ESP/GRE`, check edge **QPS** and **p50/p95/p99 HTTP latency**, drill into Cloud Load Balancing backends to remove degraded instances, and enable **intranode visibility** for same-node GKE pod traffic.
+> - **Hybrid Best Practices Quartet:** Terminate hybrid links in a dedicated hub VPC with **custom advertised routes**, maintain **two authoritative DNS systems** (private Cloud DNS + on-prem DNS), enable Cloud Load Balancing **application capacity optimization**, and expose APIs via **Apigee / API Gateway**.
 
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
 
@@ -147,6 +181,9 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 
 ![Edge Acceleration (DNS + CDN) & 99.99% SLA Interconnect Topology](./images/networking-and-hybrid/02-edge-dns-cdn-and-9999-sla.png)
 *Visual Bridge: Connects the VPC and connectivity choices from Visuals 01 and 03 into two exam-critical production blueprints—end-user edge acceleration (`Cloud DNS` → ALB → `Cloud CDN`) and the exact 4-link, 2-metro `99.99% SLA` Interconnect topology.*
+
+![Google Cloud Network Topologies, NCC & Network Topology Tool](./images/networking-and-hybrid/04-network-topologies-and-ncc.png)
+*Visual Bridge: Compares enterprise Hub-and-Spoke (NCC), Mesh, Mirrored, and Gated topologies alongside the Network Topology visualization tool for live and 6-week historical troubleshooting.*
 
 ```mermaid
 flowchart LR
@@ -172,6 +209,10 @@ flowchart LR
 - **Do NOT confuse Google Public DNS (`8.8.8.8`) with Cloud DNS:** `8.8.8.8` is a free public recursive resolver; **Cloud DNS** is Google Cloud's programmable, authoritative managed DNS service for hosting your domains and private zones.
 - **Do NOT rip out a contracted third-party CDN unnecessarily:** If a business requirement mandates keeping an existing 3rd-party CDN, use **CDN Interconnect** rather than forcing a migration to Cloud CDN.
 - **Do NOT jump straight to Low-Level Design (IP schemes/device configs) without stakeholder alignment, HLD, and BoM/CapEx-OpEx analysis.** Missing security, accounting, or existing-network inventory causes costly rework and compliance failures.
+- **Do NOT assume VPC Network Peering alone provides transitive hub-and-spoke routing.** Peering is non-transitive on its own—use **Network Connectivity Center (NCC)** for managed hub-and-spoke transit or configure a dedicated hybrid hub VPC with **custom advertised routes** appropriately.
+- **Do NOT assign overlapping IP CIDR ranges across NCC hub and spoke VPCs.** Non-overlapping CIDRs are mandatory (PUPI is supported; avoid assuming legacy hybrid-spoke IPv6 support without verifying current NCC dual-stack limits).
+- **Do NOT expect Network Topology to display same-node GKE pod-to-pod traffic by default.** You must enable **intranode visibility** on the GKE cluster to capture intra-node pod traffic.
+- **Do NOT collapse on-premises and private GCP DNS into one single authoritative system.** Best practice for hybrid environments is maintaining **two authoritative DNS systems**—private Cloud DNS for Google Cloud and existing on-premises DNS servers for on-premises resources.
 
 ## 6. Case Study Links & 60-Second Scenario Drill
 
@@ -219,4 +260,16 @@ flowchart LR
 <summary><strong>Q6:</strong> A regional analytics portal serves users in a single country, does not require global load balancing or ultra-low latency, and finance wants to reduce internet egress costs. Which Network Service Tier should you configure?</summary>
 
 **Answer:** **Standard Tier** — Routes traffic over public ISP transit near the workload region with lower egress pricing for general/regional workloads; reserve **Premium Tier** for global load balancing, high throughput, and lowest latency over Google's backbone.
+</details>
+
+<details>
+<summary><strong>Q7:</strong> An enterprise is connecting dozens of spoke VPCs and on-premises branches (via HA VPN, Cloud Interconnect, and a third-party SD-WAN Router Appliance VM) and needs centralized routing/policy without manually managing non-transitive peering meshes. What should they use, and what IP constraint must they verify?</summary>
+
+**Answer:** **Network Connectivity Center (NCC)** with **VPC spokes** and **Hybrid spokes** (including **Router Appliance VMs**) — Provides managed hub-and-spoke orchestration and automated provisioning; all hub and spoke VPC IP ranges must **not overlap** (PUPI is supported).
+</details>
+
+<details>
+<summary><strong>Q8:</strong> Users report intermittent HTTP latency spikes over the past 3 weeks on a GKE-backed global application, and engineers also need to see same-node pod-to-pod traffic. Which tool and setting should you use?</summary>
+
+**Answer:** **Network Topology** (with **GKE intranode visibility** enabled) — Retains **6 weeks** of **hourly snapshots** (including ephemeral pods/VMs), surfaces edge **QPS** and **p50/p95/p99 HTTP request latency** to isolate degraded Cloud Load Balancing backend instances, and requires **intranode visibility** for same-node pod-to-pod traffic.
 </details>
