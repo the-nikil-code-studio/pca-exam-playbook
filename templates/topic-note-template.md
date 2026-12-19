@@ -28,14 +28,39 @@ summary: One-sentence exam-focused summary of this topic and its core PCA decisi
 | **Billing / Retention Cutoff** | `e.g., 30 / 90 / 365 days` | Avoids early-deletion / cost traps |
 
 ![Topic Overview Visual Cheat Sheet](./images/<domain-slug>/01-overview-spectrum.png)
-*Visual Bridge: High-level spectrum anchoring all sub-topics in this domain.*
+*Visual Bridge: High-level spectrum anchoring all sub-topics in this domain from fundamentals to advanced patterns.*
 
-## 2. Decision Matrices & Trade-Offs
+## 2. Foundations & Detailed Service Guide (Basics → Building Blocks)
 
 > [!NOTE]
-> **Modular Sub-Topic Rule:** Keep each table tight (**3–6 rows max**). When merging new sub-topics into an existing Master Note, add a new `### 2B.` / `### 2C.` mini-matrix instead of bloating one mega-table.
+> **Study Mode Section (Auto-Hidden in Exam Mode `E`):** Start here when learning or revisiting this domain later. Covers "what is what" from basic building blocks upward, plus detailed per-service notes from your study material. Press **`E`** anytime to hide this section and view the pure pre-exam quick refresher.
 
-### 2A. Sub-Topic Name (e.g., Core Selection Matrix)
+### 2A. Core Building Blocks (What Is What)
+
+| Concept / Service | 1-Line Definition & Role | Progressive Layer |
+| --- | --- | --- |
+| **Basic Concept A** *(e.g., VPC / Buckets)* | Concise 1-line definition of the foundational building block. | Foundation |
+| **Intermediate Concept B** *(e.g., Routes / Firewall Rules)* | Concise 1-line definition of how traffic/data is controlled. | Intermediate |
+| **Advanced Service C** *(e.g., Interconnect / Spanner)* | Concise 1-line definition of the enterprise/PCA-level capability. | Advanced |
+
+### 2B. How the Pieces Fit Together (Basics → Advanced)
+
+1. **Start with the Foundation:** Explain the base layer in 1–2 crisp bullets (e.g., VPC → Subnets → Routes → Firewall Rules).
+2. **Layer Intermediate Services:** Show how managed services sit on top of the foundation (e.g., Cloud DNS, Load Balancing, Cloud CDN).
+3. **Scale to Advanced PCA Patterns:** Bridge into enterprise multi-region, hybrid, security, or high-scale architectures (e.g., Shared VPC, Interconnect 99.99% SLA, Cross-Cloud).
+
+### 2C. Detailed Service Breakdowns (Study Reference)
+
+- **Service / Topic A (Foundation):** Detailed architecture, capabilities, key settings, and mechanics captured from your raw notes.
+- **Service / Topic B (Intermediate):** Detailed capabilities, integration points, security/replication mechanics, and operational behavior.
+- **Service / Topic C (Advanced):** Detailed enterprise features, scaling mechanics, and real-world deployment patterns.
+
+## 3. Decision Matrices & Trade-Offs (Basics → Advanced)
+
+> [!NOTE]
+> **Modular Sub-Topic Rule:** Order sub-topic matrices from **Foundational → Intermediate → Advanced**, keeping each table tight (**3–6 rows max**). When merging new sub-topics into an existing Master Note, insert `### 3B.` / `### 3C.` in progressive order instead of bloating one mega-table.
+
+### 3A. Foundational / Core Selection Matrix
 
 | Option / Family | Ideal Workloads | Scale, Perf & Pricing | HA / DR & Security | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
@@ -52,10 +77,10 @@ summary: One-sentence exam-focused summary of this topic and its core PCA decisi
 > - **Build vs. Ops Trade-off:** Managed abstraction vs customization (e.g., Custom OS image vs startup scripts, Serverless vs GKE).
 > - **Cost Optimization:** Discounts, preemption rules, regional pricing, or lifecycle/retrieval fees.
 
-## 3. Architecture & Flow Diagrams (Connected Visual Storyline)
+## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
 
 > [!NOTE]
-> **Visual-First Rule:** Prefer clean, high-contrast `.png` infographics / sketchnotes (save under `notes/images/<domain-slug>/`). Use Mermaid **only when it adds a complementary flow or sequence**—never duplicate an identical PNG decision tree.
+> **Visual-First Rule:** Prefer clean, high-contrast `.png` infographics / sketchnotes (save under `notes/images/<domain-slug>/`). Order visuals from foundational overview → advanced architecture. Use Mermaid **only when it adds a complementary flow or sequence**—never duplicate an identical PNG decision tree.
 
 ![Core Architecture & Scaling Visual](./images/<domain-slug>/02-architecture-flow.png)
 *Visual Bridge: Connects the service choices in Visual 01 into an end-to-end production architecture.*
@@ -67,7 +92,7 @@ flowchart LR
     B -->|Path B| D["GCP Service B"]
 ```
 
-## 4. When NOT to Use (Anti-Patterns & Distractor Traps)
+## 5. When NOT to Use (Anti-Patterns & Distractor Traps)
 
 > [!CAUTION]
 > Classic PCA exam distractors to eliminate immediately:
@@ -76,7 +101,7 @@ flowchart LR
 - **Do NOT use Y when...** *(explain the cost, ops, SLA, or security flaw).*
 - **Do NOT confuse A vs. B:** *(1-line sharp distinction).*
 
-## 5. Case Study Links & 60-Second Scenario Drill
+## 6. Case Study Links & 60-Second Scenario Drill
 
 ### Official PCA Case Study Mapping *(include only strongly relevant case studies)*
 

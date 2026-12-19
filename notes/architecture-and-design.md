@@ -32,9 +32,47 @@ summary: PCA-level decision framework for cloud service abstraction models (IaaS
 ![Cloud Evolution & GCP Service Abstraction Spectrum](./images/architecture-and-design/01-cloud-evolution-and-service-models.png)
 *Visual Bridge: Maps the three waves of cloud infrastructure evolution directly onto Google Cloud's service abstraction spectrum so you can instantly anchor every PCA "minimize operational overhead" question.*
 
-## 2. Decision Matrices & Trade-Offs
+## 2. Foundations & Detailed Service Guide (Basics → Building Blocks)
 
-### 2A. Cloud Service Abstraction Models
+> [!NOTE]
+> **Study Mode Section (Auto-Hidden in Exam Mode `E`):** Covers foundational cloud concepts and detailed per-model notes from basics upward. Press **`E`** anytime to hide this section for a pure exam quick refresher.
+
+### 2A. Core Building Blocks (What Is What)
+
+| Concept / Service | 1-Line Definition & Role | Progressive Layer |
+| --- | --- | --- |
+| **Cloud Computing (5 NIST Pillars)** | On-demand self-service, broad remote internet access, pooled allocation, rapid elasticity, and usage-based pricing. | Foundation |
+| **Colocation (Wave 1)** | Renting physical data center space/power instead of buying real estate, while still owning and managing all hardware. | Foundation |
+| **Virtualized DC (Wave 2)** | Virtualizing servers, CPUs, disks, and load balancers into software-defined resources that remain user-configured and user-maintained. | Foundation |
+| **Automated Container Cloud (Wave 3)** | Google Cloud's fully automated, elastic platform built on automated services and scalable data that provisions infrastructure automatically. | Intermediate |
+| **IaaS (`Compute Engine`)** | Raw virtualized compute, storage, and networking (VMs) billed for allocated capacity with full OS/infrastructure control. | Intermediate |
+| **PaaS (`App Engine`)** | Managed platform binding application code to runtime libraries so teams focus on app logic and pay for actual resource usage. | Intermediate |
+| **Serverless (`Cloud Run`, `Cloud Run functions`)** | Zero-server-config execution for containerized microservices or event-driven code with pure pay-as-you-go scaling. | Advanced |
+| **SaaS (`Google Workspace`)** | Entire cloud-based application stack consumed over the internet on a subscription with zero local install or infra ops. | Advanced |
+| **Polyglot Architecture** | Combining multiple purpose-built managed GCP services across compute, networking, and storage rather than forcing one tier to do everything. | Advanced |
+
+### 2B. How the Pieces Fit Together (Basics → Advanced)
+
+1. **Why Cloud Computing Exists:** Moves enterprises from rigid hardware procurement (**Wave 1 Colocation**) and manual virtual infrastructure (**Wave 2 Virtualized DC**) into automated, elastic cloud platforms (**Wave 3 — Google Cloud**).
+2. **Choosing Your Abstraction Layer:** Every move right along **IaaS → PaaS → Serverless → SaaS** trades low-level OS/infrastructure control for lower operational burden and tighter pay-for-use billing.
+3. **Assembling Production PCA Systems:** Modern enterprise architectures apply the **Polyglot Rule**—pairing serverless/managed compute with purpose-built [Storage & Databases](./storage-and-databases.md) and [Networking & Hybrid](./networking-and-hybrid.md) connectivity.
+
+### 2C. Detailed Service Breakdowns (Study Reference)
+
+- **NIST Cloud Computing Characteristics (Foundation):**
+  - *On-demand & self-service:* Provision compute/storage without human intervention from the provider.
+  - *Remote internet access:* Accessible from anywhere over standard network protocols.
+  - *Pooled allocation:* Provider allocates shared multi-tenant infrastructure dynamically from a pool.
+  - *Elasticity:* Resources scale up and down rapidly to match demand.
+  - *Usage-based pricing:* Pay only for what you consume, or reserve capacity as you go.
+- **IaaS — Compute Engine (Intermediate):** Mirrors physical data centers virtually (raw VMs, disks, VPC networking). You pay for capacity allocated ahead of time and retain full control over OS, kernels, patching, and guest configuration.
+- **PaaS — App Engine (Intermediate):** Binds application code directly to platform libraries that handle underlying infrastructure access. Billing tracks resources actually used, letting developers focus on application logic.
+- **Serverless — Cloud Run & Cloud Run functions (Advanced):** Eliminates server configuration and infrastructure management entirely. `Cloud Run` runs containerized microservices; `Cloud Run functions` runs event-driven code—both on pure pay-as-you-go billing.
+- **SaaS — Google Workspace (Advanced):** Delivers complete end-user software (Gmail, Docs, Drive) over the internet via subscription with zero local installation or infrastructure management.
+
+## 3. Decision Matrices & Trade-Offs (Basics → Advanced)
+
+### 3A. Cloud Service Abstraction Models
 
 | Option / Family | Ideal Workloads | Scale, Perf & Pricing | HA / DR & Security | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
@@ -47,14 +85,11 @@ summary: PCA-level decision framework for cloud service abstraction models (IaaS
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
-> - **3 Waves of Cloud Evolution (Why GCP Exists):**
->   1. *Wave 1 — Colocation:* Renting physical data center space instead of real estate; customer still owns/manages hardware.
->   2. *Wave 2 — Virtualized Data Center:* Virtualized servers, CPUs, disks, and LBs, but still user-controlled and user-configured.
->   3. *Wave 3 — Container-Based & Automated Cloud (Google Cloud):* Built because virtualization couldn't move fast enough—fully automated, elastic services that provision and configure infrastructure automatically.
 > - **Ops vs. Control Trade-off:** Every step left toward IaaS increases **customer operational burden** (OS patching, capacity planning, idle-resource cost). Every step right toward Serverless reduces ops and idle spend, at the trade-off of less low-level OS/infrastructure customization.
-> - **Polyglot Architecture Rule:** Production GCP architectures rarely use a single datastore or compute tier—combine [Storage & Databases](./storage-and-databases.md) (`Cloud Storage` for media + `Cloud SQL`/`Spanner` for orders + `BigQuery` for analytics) with [Networking & Hybrid](./networking-and-hybrid.md) edge and hybrid connectivity.
+> - **Modernization vs. Lift-and-Shift:** Wave 2 lift-and-shift meets tight data-center exit deadlines, but PCA "optimize cost and operational efficiency" questions favor Wave 3 container/serverless modernization.
+> - **Polyglot Architecture Rule:** Production GCP architectures combine purpose-built services across [Storage & Databases](./storage-and-databases.md) and [Networking & Hybrid](./networking-and-hybrid.md).
 
-## 3. Architecture & Flow Diagrams (Connected Visual Storyline)
+## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
 
 ![PCA Architecture Cheat Sheet: Cloud Characteristics & Polyglot Design](./images/architecture-and-design/02-pca-service-selection-cheat-sheet.png)
 *Visual Bridge: Connects the service abstraction spectrum in Visual 01 to the 5 NIST cloud pillars and the Polyglot Architecture compass for end-to-end PCA system design.*
@@ -70,7 +105,7 @@ flowchart LR
     F -->|No| H["PaaS (App Engine)"]
 ```
 
-## 4. When NOT to Use (Anti-Patterns & Distractor Traps)
+## 5. When NOT to Use (Anti-Patterns & Distractor Traps)
 
 > [!CAUTION]
 > Classic PCA exam distractors to eliminate immediately:
@@ -80,7 +115,7 @@ flowchart LR
 - **Do NOT force a monolithic single-tier design:** Trying to serve media assets, global ACID orders, and analytical BI from one tier violates the **Polyglot Rule**—map each access pattern to its native managed service (see [Storage & Databases](./storage-and-databases.md)).
 - **Do NOT confuse PaaS vs. Serverless:** PaaS (`App Engine`) binds code to platform libraries with managed app hosting; Serverless (`Cloud Run` / `Cloud Run functions`) completely eliminates server configuration with pure pay-as-you-go execution for containers or event-driven functions.
 
-## 5. Case Study Links & 60-Second Scenario Drill
+## 6. Case Study Links & 60-Second Scenario Drill
 
 ### Official PCA Case Study Mapping
 

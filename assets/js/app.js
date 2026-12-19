@@ -261,7 +261,8 @@ function slugify(text) {
 function classifySection(headingText) {
   const lower = headingText.toLowerCase();
   if (/tl;dr|exam signal|quick summary|overview/.test(lower)) return 'tldr';
-  if (/decision matrix|comparison|trade-?off|service mapping|architecture mapping/.test(lower)) return 'matrix';
+  if (/foundation|core concept|basic|glossary|what is what/.test(lower)) return 'foundations';
+  if (/decision matrix|decision matrices|comparison|trade-?off|service mapping|architecture mapping/.test(lower)) return 'matrix';
   if (/diagram|architecture|flow/.test(lower)) return 'diagrams';
   if (/when not to use|anti-?pattern|distractor|pitfall|trap/.test(lower)) return 'antipatterns';
   if (/case stud|real-?world/.test(lower)) return 'casestudies';
@@ -271,6 +272,7 @@ function classifySection(headingText) {
 function getSectionPillLabel(type, fallbackText) {
   switch (type) {
     case 'tldr': return 'TL;DR & Signals';
+    case 'foundations': return 'Foundations';
     case 'matrix': return 'Decision Matrix';
     case 'diagrams': return 'Diagrams';
     case 'antipatterns': return 'When NOT to Use';

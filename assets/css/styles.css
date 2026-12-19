@@ -1174,11 +1174,43 @@ body {
   }
 }
 
+.markdown-body details {
+  margin: 0.85rem 0;
+  padding: 0.65rem 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.markdown-body details[open] {
+  background: var(--bg-page);
+}
+
+.markdown-body summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-primary);
+  list-style-position: outside;
+  margin-left: 1rem;
+}
+
+.markdown-body details[open] > summary {
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
 /* ==========================================================================
    Quick Scan / Exam Mode
-   Compacts prose and spotlights high-yield exam structures:
-   TL;DR, Decision Matrices, Mermaid Diagrams, and When NOT to Use.
+   Hides deep Foundations/Glossary sections and spotlights only the quick
+   exam refresher: TL;DR & Hard Numbers, Decision Matrices, Visual Diagrams,
+   Anti-Patterns, and Case Study / Scenario Drills.
    ========================================================================== */
+:root[data-exam-mode="true"] .note-section[data-section-type="foundations"],
+:root[data-exam-mode="true"] .jump-pill[data-section-type="foundations"] {
+  display: none;
+}
+
 :root[data-exam-mode="true"] .reading-pane {
   max-width: 62rem;
 }
