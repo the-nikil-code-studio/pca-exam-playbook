@@ -1,7 +1,7 @@
 ---
 title: Architect Reference Links
 order: 1
-tags: [references, locations, zones, regions, networking, architecture, topologies]
+tags: [references, locations, zones, regions, networking, architecture, topologies, well-architected-framework]
 summary: Curated Google Cloud documentation, global infrastructure maps, and official training PDFs for Cloud Architects.
 ---
 
@@ -17,3 +17,7 @@ Curated official Google Cloud references, global infrastructure locations, and a
 
 - [06 — Introduction to Network Architecture (Google Cloud Training PDF)](https://storage.googleapis.com/cloud-training/gcpnet/v3.0/student/06_Introduction%20to%20Network%20Architecture_ILT.pdf) — Official Google Cloud Networking ILT deck covering VPC design fundamentals and core network architecture patterns.
 - [07 — Network Topologies (Google Cloud Training PDF)](https://storage.googleapis.com/cloud-training/gcpnet/v3.0/student/07%20Network%20Topologies_ILT.pdf) — Official Google Cloud Networking ILT deck covering hub-and-spoke, multi-VPC, hybrid connectivity, and enterprise network topologies.
+
+## Google Cloud Well-Architected Framework
+
+- [Google Cloud Well-Architected Framework (`docs.cloud.google.com/architecture/framework`)](https://docs.cloud.google.com/architecture/framework) — Official Google Cloud architectural blueprint covering the 6 pillars (Operational Excellence, Security/Privacy/Compliance, Reliability, Cost Optimization, Performance Optimization, Sustainability) and design principles.
