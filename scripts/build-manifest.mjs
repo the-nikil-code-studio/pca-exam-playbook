@@ -18,7 +18,8 @@ const COLLECTIONS = [
   { id: 'exam-guide', label: 'Exam Guide', dir: 'exam-guide', pdfOnly: true, order: 2 },
   { id: 'case-studies', label: 'Case Studies', dir: 'case-studies', pdfOnly: true, order: 3 },
   { id: 'mistakes-log', label: 'Mistakes Log', file: 'mistakes-log.md', dir: 'mistakes-log', order: 4 },
-  { id: 'learning-plan', label: 'Learning Plan', dir: 'learning-plan', order: 5 }
+  { id: 'learning-plan', label: 'Learning Plan', dir: 'learning-plan', order: 5 },
+  { id: 'architect-references', label: 'Architect References', file: 'architect-references.md', dir: 'architect-references', order: 6 }
 ];
 
 /**
