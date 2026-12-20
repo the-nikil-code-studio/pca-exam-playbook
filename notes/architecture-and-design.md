@@ -3,9 +3,9 @@ title: Architecture & Cloud Design Foundations
 domain: Architecture & Design
 order: 1
 examWeight: High
-tags: [cloud-fundamentals, iaas, paas, serverless, saas, polyglot-architecture, service-models, well-architected-framework, design-principles, decoupling, stateless, sustainability, anti-patterns, operational-excellence, cloud-monitoring, cloud-error-reporting, secops, cloud-build, artifact-registry, cloud-deploy, sre, sli-slo, error-budget, toil-reduction, incident-management]
+tags: [cloud-fundamentals, iaas, paas, serverless, saas, polyglot-architecture, service-models, well-architected-framework, design-principles, decoupling, stateless, sustainability, anti-patterns, operational-excellence, cloud-monitoring, cloud-error-reporting, secops, cloud-build, artifact-registry, cloud-deploy, sre, sli-slo, sla, error-budget, toil-reduction, incident-management, shared-responsibility, defense-in-depth, zero-trust, beyondcorp, vpc-service-controls, cloud-armor, shielded-vms, binary-authorization, cloud-kms, cmek, confidential-computing, assured-workloads, scc, cloud-audit-logs, threat-intelligence, reliability, high-availability, load-balancing, autoscaling, disaster-recovery, rto, rpo, cold-warm-hot-standby]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: PCA-level decision framework covering cloud service abstraction models (IaaS, PaaS, Serverless, SaaS), polyglot system design, and the Google Cloud Well-Architected Framework (6 pillars, 5 design principles, architectural anti-patterns, and an Operational Excellence deep dive covering observability, incident management, CI/CD change automation, and SRE practices).
+summary: PCA-level decision framework covering cloud service abstraction models (IaaS, PaaS, Serverless, SaaS), polyglot system design, and the Google Cloud Well-Architected Framework (6 pillars, 5 design principles, architectural anti-patterns, plus deep dives into Operational Excellence, Security/Privacy/Compliance, and Reliability).
 ---
 
 # Architecture & Cloud Design Foundations
@@ -30,6 +30,15 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 - **Automated CI/CD container pipeline with fail-fast testing & phased GKE rollouts** → **`Cloud Build` → `Artifact Registry` (vulnerability scanning) → `Cloud Deploy` → `GKE`** (governed by a **CCoE** + IaC)
 - **Balance feature velocity vs. platform stability using data-driven boundaries** → **SRE Practices (`SLI` → `SLO` → `Error Budget` → `Toil Reduction`)**
 - **Structure blameless post-incident retrospectives around systemic fixes** → **`Start-Stop-Continue` Model** (convert structural flaws into trackable backlog items)
+- **Zero Trust ("never trust, always verify" identity + device context even inside HQ)** → **`Cloud IAM` + `BeyondCorp Enterprise`**
+- **Block unauthorized data exfiltration from data lakes + filter public web attacks** → **`VPC Service Controls`** (perimeter) + **`Cloud Armor`** (public edge filtering)
+- **Verify VM OS boot integrity & allow only signed, approved container deployments** → **`Shielded VMs`** + **`Binary Authorization`**
+- **Customer-held encryption keys at rest + keep data encrypted in RAM while processing** → **`Cloud KMS` (`CMEK`)** (at rest) + **`Confidential Computing`** (data in use via hardware enclaves)
+- **Automate HIPAA / FedRAMP folder-level compliance guardrails in minutes** → **`Assured Workloads`** (data residency, cleared support personnel, automatic service restriction)
+- **Org-wide misconfiguration scanning + immutable audit trail + global exfiltration detection** → **`Security Command Center (SCC)` + `Cloud Audit Logs` + `Google Threat Intelligence`**
+- **Legally binding customer uptime commitment with financial/credit penalties** → **`SLA` (Service Level Agreement)** (owned by business & legal teams—distinct from engineering `SLO`)
+- **Survive sudden traffic spikes & route around unresponsive servers automatically** → **`Cloud Load Balancing` (health checks + capacity routing) + `Autoscaler` (horizontal scale-out)**
+- **Recover from regional outage or catastrophic DB deletion within strict downtime/data-loss limits** → **Disaster Recovery (`RTO` + `RPO`) via `Cold` / `Warm` / `Hot` Standby**
 
 ### Hard Numbers & Architectural Benchmarks
 
@@ -44,6 +53,10 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 | **SLO / Error Budget Formula** | **`Error Budget = 100% − SLO`** *(e.g., `99.9%` rolling 30-day SLO → `0.1%` budget)* | Depleted budget triggers a **feature freeze** and pivot to reliability & toil-reduction work |
 | **Proactive SLO Alert Signal** | Checkout API response latency **`> 500 ms`** in `Cloud Monitoring` | Signals active SLO breach **before** root-cause diagnosis in `Cloud Error Reporting` / `SecOps` |
 | **CI/CD Security & Rollout Gate** | Fail-fast tests (`Cloud Build`) → Vuln scan (`Artifact Registry`) → Staging → Phased prod (`Cloud Deploy`) | Eliminates manual release scripts and blocks broken or vulnerable images before live traffic |
+| **Shared Responsibility Shift** | **IaaS** (OS, VPC, app, data) → **PaaS** (app logic, access, data) → **SaaS** (user identities & data classification) | Clarifies customer vs. Google security ownership—you never outsource identity or data |
+| **Data Lifecycle Encryption (3 States)** | **At Rest** (Default + `Cloud KMS` `CMEK`) · **In Transit** (Automatic `TLS`) · **In Use** (`Confidential Computing` enclaves) | Instantly maps "encrypted in RAM during active processing" to `Confidential Computing` |
+| **Assured Workloads Scope** | Applied at **Folder level** → **3 guardrails:** Data residency, Cleared support staff, Auto service restriction | Replaces slow manual project-by-project HIPAA / FedRAMP compliance audits |
+| **RTO vs. RPO & DR Standby Speed** | **RPO** = max data loss in time (`1 hr` → backup every `60 min`) · **RTO** = max downtime · **Cold** (`hrs–days`) / **Warm** (`mins–hrs`) / **Hot** (`instant`) | Directly maps business downtime & data-loss budgets to the lowest-cost valid DR tier |
 
 ![Cloud Evolution & GCP Service Abstraction Spectrum](./images/architecture-and-design/01-cloud-evolution-and-service-models.png)
 *Visual Bridge: Maps the three waves of cloud infrastructure evolution directly onto Google Cloud's service abstraction spectrum so you can instantly anchor every PCA "minimize operational overhead" question.*
@@ -77,6 +90,16 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 | **Start-Stop-Continue Model** | Output-driven blameless retrospective framework separating new guardrails (`Start`), risky manual toil (`Stop`), and resilient practices (`Continue`). | Intermediate |
 | **Change Automation (`Cloud Build`, `Artifact Registry`, `Cloud Deploy`)** | CCoE-governed CI/CD pipeline replacing manual release scripts with fail-fast builds, vulnerability-scanned artifact storage, and staged/phased `GKE` rollouts. | Advanced |
 | **SRE Practices (`SLI`, `SLO`, `Error Budget`, `Toil Reduction`)** | Data-driven reliability framework balancing feature velocity with stability and reinvesting saved time into IaC and automation. | Advanced |
+| **Shared Responsibility Model (IaaS · PaaS · SaaS)** | Security partnership where Google secures underlying cloud infrastructure while customer duties narrow from OS/VPC/app/data (`IaaS`) to app/access/data (`PaaS`) to identity/data classification (`SaaS`). | Foundation |
+| **Defense-in-Depth (4 Security Layers)** | Layered protection across Identity & Access (`Cloud IAM`/`BeyondCorp`), Network Perimeter (`VPC-SC`/`Cloud Armor`), Compute & App (`Shielded VMs`/`Binary Authorization`), and Data Core (`Cloud KMS`/`Confidential Computing`). | Foundation |
+| **Data Lifecycle Encryption (Rest · Transit · Use)** | End-to-end encryption combining default + `Cloud KMS` (`CMEK`) at rest, automatic `TLS` in transit, and `Confidential Computing` hardware enclaves while in use in RAM. | Intermediate |
+| **Security Command Center (SCC) & Cloud Audit Logs** | Org-wide security posture scanner catching misconfigurations (e.g., public buckets) paired with an immutable, cryptographic who-did-what-where-when audit trail. | Intermediate |
+| **Assured Workloads (Folder-Level Compliance)** | Automated folder-level compliance boundary enforcing data residency, cleared Google support personnel, and automatic blocking of non-compliant services (e.g., HIPAA, FedRAMP). | Advanced |
+| **Google Threat Intelligence** | Proactive threat monitoring analyzing billions of global signals to flag complex anomalies (e.g., compromised service account exfiltrating data to an unknown overseas IP). | Advanced |
+| **Service Level Agreement (`SLA`)** | Explicit, legally binding customer contract owned by business & legal teams specifying consequences (e.g., service credits) if reliability drops below a promised threshold. | Foundation |
+| **Load Balancing + Autoscaler** | Automated traffic distribution with continuous health checks (`Load Balancing`) paired with horizontal scale-out (`Autoscaler`) to absorb surges and eliminate single points of failure. | Intermediate |
+| **RTO & RPO (Disaster Recovery Metrics)** | Executive DR thresholds: `RTO` = maximum acceptable offline duration; `RPO` = maximum acceptable data loss measured in time (dictating backup frequency). | Intermediate |
+| **DR Standby Strategies (`Cold`, `Warm`, `Hot`)** | Progressive multi-region recovery patterns trading standby infrastructure spend against failover speed—from `Cloud Storage` backups (`Cold`) to scaled-down standby (`Warm`) to live active duplicate (`Hot`). | Advanced |
 
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
@@ -86,6 +109,8 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 4. **Operationalizing Production Maturity (Well-Architected Framework):** Moving beyond fast initial deployment (hours) to full-lifecycle maturity shifts teams from ad-hoc one-off setups to a cohesive blueprint balancing **6 pillars** (Operational Excellence, Security/Privacy/Compliance, Reliability, Cost, Performance, Sustainability) for **5 measurable business outcomes**.
 5. **Engineering for Scale & Longevity (5 Design Principles):** Sustainable cloud systems embed **Design for Change (IaC)**, **Comprehensive Documentation**, **Fully Managed Simplicity**, **Component Decoupling**, and **Stateless Compute** while actively eliminating the **5 classic architectural anti-patterns**.
 6. **Executing Operational Excellence (Observability → Incident Response → CI/CD → SRE):** Pair real-time `Cloud Monitoring` SLO alerts with structured incident management (`Preparation` + `Cloud Error Reporting`/`Google SecOps` + blameless `Start-Stop-Continue` retrospectives), eliminate manual release risk via CCoE-governed CI/CD (`Cloud Build` → `Artifact Registry` → `Cloud Deploy` → `GKE`), and govern feature velocity with SRE `SLIs`, `SLOs`, `Error Budgets`, and `Toil Reduction`.
+7. **Embedding Security, Privacy & Compliance (Defense-in-Depth):** Establish ownership via the **Shared Responsibility Model**, enforce **4-layer Defense-in-Depth** (`Cloud IAM`/`BeyondCorp` → `VPC Service Controls`/`Cloud Armor` → `Shielded VMs`/`Binary Authorization` → `Cloud KMS`/`Confidential Computing`), automate regulatory guardrails at the folder level with `Assured Workloads`, and maintain continuous visibility with `Security Command Center (SCC)`, `Cloud Audit Logs`, and `Google Threat Intelligence`.
+8. **Architecting for Reliability (SLI/SLO/SLA → HA Surge Handling → DR):** Define realistic reliability contracts (rejecting impossible 100% uptime via `SLIs`, `SLOs`, and legal `SLAs`), eliminate single points of failure with `Load Balancing` + `Autoscaler` for day-to-day HA, and prepare for catastrophic regional outages or DB deletions by aligning `RTO`/`RPO` with `Cold`, `Warm`, or `Hot Standby`.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
@@ -143,6 +168,40 @@ summary: PCA-level decision framework covering cloud service abstraction models 
   - *Service Level Objective (`SLO`):* Target value or range of values for a service level measured by an SLI (the goal); e.g., enforcing `99.9%` checkout service availability over a rolling 30-day window.
   - *Error Budget:* Acceptable level of unreliability (`100% − SLO`) determining when to launch features vs. focus on stability; e.g., a `0.1%` budget allows rapid feature pushes until depleted, triggering a strict **feature freeze** and pivot to reliability work.
   - *Toil Reduction:* Eliminating manual, repetitive, tactical work devoid of enduring value—reinvesting time saved by error budgets into IaC and automation scripts to free engineers for high-value architecture.
+- **Security, Privacy & Compliance — Shared Responsibility Model (Foundation):**
+  - *Partnership Model:* On-premises servers place 100% of security on the customer (physical locks to DB encryption). In Google Cloud, Google secures the lower-level infrastructure and supplies automated guardrails/templates while customer duties shift dynamically by service model:
+  - *IaaS (`Compute Engine`):* Customer manages the most — OS security, VPC network firewalls, application code, and data; Google secures physical data centers, hardware, and underlying network.
+  - *PaaS (`Cloud SQL`, `App Engine`):* Balanced partnership — Google secures the OS and database/app platform; customer secures application logic, access control, and data.
+  - *SaaS (`Google Workspace`):* Google manages almost everything up to the application layer; customer owns only user identities (who logs in) and data classification (how data is shared).
+- **Defense-in-Depth & Data Lifecycle Protection (Intermediate):**
+  - *Layer 1 — Identity & Access (Zero Trust):* `Cloud IAM` + `BeyondCorp Enterprise` operate on "never trust, always verify"—verifying user identity, device health, and context on every single request, even from inside corporate headquarters.
+  - *Layer 2 — Network Perimeter:* `VPC Service Controls` isolate sensitive data lakes inside a secure perimeter to block unauthorized data exfiltration; `Cloud Armor` filters public-facing traffic to intercept attacks before they reach servers.
+  - *Layer 3 — Compute & Application Hardening:* `Shielded VMs` verify OS integrity on boot; `Binary Authorization` ensures only explicitly approved, signed code/containers can be deployed.
+  - *Layer 4 — Data Protection Across All 3 Lifecycle States:*
+    - *Data at Rest:* Encrypted by default across Google Cloud; for regulated workloads requiring strict key control, use `Cloud KMS` to implement Customer-Managed Encryption Keys (`CMEK`) so no one—not even Google—can access plaintext without explicit customer authorization.
+    - *Data in Transit:* Automatically encrypted between Google facilities and external networks using strong transport protocols like `TLS`, creating encrypted tunnels that prevent interception or tampering in flight.
+    - *Data in Use:* `Confidential Computing` processes sensitive workloads inside secure, isolated hardware enclaves, keeping data fully encrypted even in RAM while the CPU actively performs calculations.
+- **Automated Compliance & Continuous Threat Monitoring (Advanced):**
+  - *`Assured Workloads` (Folder-Level Compliance Guardrails):* Applies regulatory regimes (e.g., HIPAA, FedRAMP) at the **folder level** across all underlying projects/resources in minutes instead of weeks of manual checks, enforcing three hard guardrails: **Data residency enforcement** (restrict storage/compute to specific geographies like US or Europe), **Personnel access restrictions** (only Google support personnel with required clearances/background checks handle tickets), and **Automatic service restriction** (blocks deploying non-compliant GCP services without slowing developer velocity).
+  - *Security Posture Management (`Security Command Center` / `SCC`):* Centralized org-wide dashboard continuously scanning for misconfigurations (e.g., an accidentally public storage bucket) and alerting teams before vulnerabilities become breaches.
+  - *Immutable Audit Logging (`Cloud Audit Logs`):* Cryptographic paper trail recording exactly who did what, where, and when (e.g., access to restricted patient records) for strict accountability and regulatory audits.
+  - *Proactive Threat Detection (`Google Threat Intelligence`):* Analyzes billions of global internet signals to automatically detect complex anomalies, such as a compromised service account attempting to exfiltrate data to an unknown overseas IP address.
+- **Reliability Pillar — Measuring Reliability (`SLI`, `SLO`, `SLA`) (Foundation):**
+  - *Why 100% Uptime Is Impossible:* Chasing 100% availability is structurally impossible and leaves zero maintenance window for bug patches or feature releases; reliability defines acceptable unreliability before users churn.
+  - *`SLI` (Real-Time Measurement):* Quantitative raw performance metric (e.g., percentage of player matchmaking requests processed under `200 ms`).
+  - *`SLO` (Internal Target):* Engineering sweet spot balancing user happiness and feature velocity (e.g., `99.9%` of matchmaking requests `< 200 ms` over 30 days → `0.1%` error budget for safe updates).
+  - *`SLA` (Legally Binding Contract):* Explicit customer agreement owned by **business and legal teams** (not SREs) detailing remedies/penalties when uptime drops below target (e.g., `< 99.9%` monthly uptime automatically credits affected customers).
+- **Handling Traffic Surges & Eliminating Single Points of Failure (Intermediate):**
+  - *`Load Balancing`:* Continuously performs server health checks, routes incoming traffic to instances with the most capacity, and instantly drains/diverts traffic away from any unresponsive server.
+  - *`Autoscaler`:* Provides automated horizontal scaling—when load balancing reports current servers nearing capacity, it spins up brand-new instances to absorb overflow so localized crashes or spikes never bring down the system.
+- **Disaster Recovery (`DR`) Planning — `RTO`, `RPO` & Standby Strategies (Advanced):**
+  - *HA vs. DR Split:* High Availability keeps workloads running when an individual server fails; Disaster Recovery ensures business survival during catastrophic events (entire cloud region failure or bad deployment deleting a database).
+  - *`RTO` (Recovery Time Objective):* Maximum acceptable duration a system can stay offline before irreversible financial or reputational damage ("How long can we stay offline?").
+  - *`RPO` (Recovery Point Objective):* Maximum acceptable data loss measured in time ("How much data can we lose?" — e.g., a `1-hour` RPO mandates backups at least every `60 minutes`).
+  - *3 DR Standby Strategies:*
+    - *`Cold Standby`:* Regularly backs up data to low-cost `Cloud Storage`; on disaster, teams manually spin up a new environment and restore backups (**hours to days**).
+    - *`Warm Standby`:* Runs a scaled-down version continuously in a secondary region; on disaster, teams scale up to full capacity and redirect traffic (**minutes to hours**).
+    - *`Hot Standby`:* Runs a full, exact duplicate simultaneously in a second region with real-time data replication; traffic shifts **instantly** with zero user disruption.
 
 ## 3. Decision Matrices & Trade-Offs (Basics → Advanced)
 
@@ -194,6 +253,32 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 | **Error Budget** | Acceptable unreliability (`100% − SLO`) governing release pace | `0.1%` budget allows rapid feature pushes while positive | Budget depleted → **strict feature freeze** & pivot to reliability | Protects both system uptime and engineer well-being |
 | **Toil Reduction & `Start-Stop-Continue`** | Eliminate repetitive manual work & run blameless retrospectives | Reinvest time into IaC/automation; turn autoscaling flaws into backlog items | Post-incident stabilization → `Start` / `Stop` / `Continue` review | Never blame individuals; output must be **trackable backlog items** |
 
+### 3F. Defense-in-Depth Layers & Data Lifecycle Encryption
+
+| Security Layer / State | Primary GCP Service(s) | Core Security Control | Threat / Risk Mitigated | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **1. Identity & Access** | `Cloud IAM` + `BeyondCorp Enterprise` | Zero Trust: verify user identity, device health & context on every request | Implicit network trust (e.g., compromised laptop inside corporate HQ) | "Never trust, always verify" applies even on internal office networks |
+| **2. Network Perimeter** | `VPC Service Controls` + `Cloud Armor` | Isolate data lakes in a service perimeter (`VPC-SC`) + filter public edge traffic (`Cloud Armor`) | Unauthorized data exfiltration & external public-facing web/DDoS attacks | `VPC-SC` = anti-exfiltration perimeter; `Cloud Armor` = public edge WAF/DDoS |
+| **3. Compute & App** | `Shielded VMs` + `Binary Authorization` | Verify VM OS boot integrity (`Shielded VMs`) & allow only signed code deploys (`Binary Auth`) | Rootkits/boot tampering & unapproved/unsigned container deployments | Pair both when a prompt asks to harden runtime compute & supply chain |
+| **4. Data Core (Rest · Transit · Use)** | `Cloud KMS` (`CMEK`) · `TLS` · `Confidential Computing` | Customer-controlled keys at rest, automatic `TLS` in transit, hardware enclaves in RAM | Unauthorized plaintext access, network interception & in-memory data exposure | "Encrypted in RAM during active computation" → **`Confidential Computing`** |
+
+### 3G. Automated Compliance & Continuous Threat Monitoring
+
+| Capability | Primary GCP Service | Operational Scope & Mechanism | Key Compliance / Security Outcome | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **Folder-Level Compliance** | `Assured Workloads` | Applied at **folder level** (inherits to all projects): data residency, cleared support staff, auto service blocking | Audit-ready HIPAA / FedRAMP environments provisioned in minutes | Hard guardrails prevent non-compliant services without slowing dev velocity |
+| **Security Posture Mgmt** | `Security Command Center (SCC)` | Centralized org-wide continuous scanner for cloud misconfigurations | Catches exposures (e.g., accidentally public storage bucket) before a breach | First choice for "bird's-eye org-wide misconfiguration visibility" |
+| **Audit Logging** | `Cloud Audit Logs` | Immutable, cryptographic record of who did what, where, and when | Proves strict accountability & regulatory compliance to auditors | Use whenever a prompt asks for an immutable access trail for regulated records |
+| **Threat Intelligence** | `Google Threat Intelligence` | Analyzes billions of global signals to flag complex behavioral anomalies | Automatically detects compromised service accounts exfiltrating to overseas IPs | Augments manual monitoring with automated global threat hunting |
+
+### 3H. Reliability — DR Standby Strategies & Measurement Tiers
+
+| DR Strategy / Tier | Secondary Region Footprint | Data Sync / Backup Pattern | Recovery Speed (`RTO`) & Cost | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **Cold Standby** | None running (provision on demand) | Periodic backups to low-cost `Cloud Storage` | **Hours to days** · Lowest cost | Best when budget is tight and multi-hour downtime is acceptable |
+| **Warm Standby** | Scaled-down environment running continuously | Regular/near-real-time replication to secondary region | **Minutes to hours** · Balanced cost | Scale up secondary capacity & redirect traffic on regional failure |
+| **Hot Standby** | Full, exact live duplicate in a second region | Continuous **real-time** data replication | **Instant (zero disruption)** · Highest cost | Pick only when prompt mandates near-zero `RTO`/`RPO` & uninterrupted failover |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
@@ -205,6 +290,11 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 > - **Unified Incident Diagnostics:** Pair `Cloud Error Reporting` (runtime code exceptions) with `Google SecOps` (threat/attack detection) during outages for a unified pane of glass—preventing teams from treating a cyber attack as a routine bug.
 > - **Error Budget Governance Rule:** An Error Budget (`100% − SLO`) is a data-driven contract—ship features rapidly while budget remains; once depleted, enforce a strict **feature freeze** and invest in reliability and toil reduction.
 > - **Blameless Retrospectives → Backlog:** `Start-Stop-Continue` retrospectives must target systemic weaknesses (e.g., insufficient autoscaling config) and convert them into **trackable development backlog items**, never individual blame.
+> - **Shared Responsibility Rule:** Moving `IaaS → PaaS → SaaS` shifts OS and platform security to Google, **but customers never outsource user identity management or data classification/protection**.
+> - **Data-in-Use Encryption Trigger:** Default encryption + `Cloud KMS` (`CMEK`) cover data **at rest**, and `TLS` covers data **in transit**; keeping regulated data encrypted **in RAM during active computation** specifically requires `Confidential Computing`.
+> - **Folder-Level Compliance Automation:** Use `Assured Workloads` at the **folder level** to enforce HIPAA/FedRAMP data residency, cleared support personnel, and automatic non-compliant service blocking without manual project-by-project audits.
+> - **SLO vs. SLA Ownership:** SREs manage internal `SLOs` (tighter target with an error budget); **business & legal teams** own external `SLAs` (legally binding contract with customer credits/penalties).
+> - **RPO Drives Backup Cadence; RTO Drives Standby Tier:** `RPO` ("how much data can we lose in time?") sets backup/replication frequency (e.g., `1-hr RPO` → backup every `60 min`); `RTO` ("how long can we be offline?") decides `Cold` vs. `Warm` vs. `Hot` Standby.
 > - **Polyglot Architecture Rule:** Production GCP architectures combine purpose-built services across [Storage & Databases](./storage-and-databases.md) and [Networking & Hybrid](./networking-and-hybrid.md).
 
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
@@ -229,6 +319,12 @@ flowchart LR
 ![Google Cloud Operational Excellence: Observability, CI/CD & SRE](./images/architecture-and-design/04-operational-excellence-and-sre.png)
 *Visual Bridge: Deep-dives into Pillar 1 (Operational Excellence)—connecting Cloud Monitoring SLO alerts, unified incident management, CCoE-governed CI/CD (`Cloud Build → Artifact Registry → Cloud Deploy → GKE`), SRE Error Budgets, and the Start-Stop-Continue retrospective loop.*
 
+![Google Cloud Security, Privacy & Compliance: Defense-in-Depth](./images/architecture-and-design/05-security-privacy-compliance-pillar.png)
+*Visual Bridge: Deep-dives into Pillar 2 (Security, Privacy, and Compliance)—mapping the Shared Responsibility shift, 4-layer Defense-in-Depth, 3-state data lifecycle encryption, folder-level Assured Workloads guardrails, and continuous threat monitoring.*
+
+![Google Cloud Reliability: SLIs/SLOs/SLAs, Autoscaling & Disaster Recovery](./images/architecture-and-design/06-reliability-ha-and-dr-pillar.png)
+*Visual Bridge: Deep-dives into Pillar 3 (Reliability)—connecting SLI/SLO/SLA contracts, automated Load Balancing + Autoscaler surge handling, RPO vs. RTO disaster timelines, and the Cold/Warm/Hot Standby trade-off spectrum.*
+
 ## 5. When NOT to Use (Anti-Patterns & Distractor Traps)
 
 > [!CAUTION]
@@ -248,6 +344,15 @@ flowchart LR
 - **Do NOT keep shipping new features after exhausting the Error Budget:** Pushing feature releases once the error budget (`100% − SLO`) is depleted breaks SRE reliability guardrails; enforce a strict **feature freeze** and pivot to reliability and toil-reduction work.
 - **Do NOT run blame-focused postmortems or omit backlog follow-through:** Blaming individuals hides systemic flaws (such as insufficient autoscaling config); run blameless `Start-Stop-Continue` retrospectives and convert structural weaknesses into trackable development backlog items.
 - **Do NOT confuse `SLI` vs. `SLO` vs. `Error Budget`:** An **SLI** is the measured metric (raw data, e.g., API latency or checkout success rate), an **SLO** is the reliability target (goal, e.g., `99.9%` over 30 days), and the **Error Budget** (`100% − SLO = 0.1%`) is the acceptable unreliability governing feature velocity vs. stability work.
+- **Do NOT treat physical office location as a trusted network boundary:** Relying on corporate HQ network access violates **Zero Trust**—always verify identity, device health, and context on every request with `Cloud IAM` + `BeyondCorp Enterprise`.
+- **Do NOT rely solely on default encryption at rest when compliance demands customer-held keys or in-memory protection:** Use `Cloud KMS` (`CMEK`) for customer-controlled keys at rest, and `Confidential Computing` (hardware enclaves) to keep **data in use** encrypted in RAM.
+- **Do NOT manually audit projects for HIPAA or FedRAMP compliance:** Manual firewall/service audits are slow and error-prone—apply `Assured Workloads` at the **folder level** to enforce data residency, cleared support personnel, and automatic blocking of non-compliant services.
+- **Do NOT confuse `VPC Service Controls` vs. `Cloud Armor`:** `VPC Service Controls` creates a service perimeter around data lakes/managed APIs to **block data exfiltration**; `Cloud Armor` filters **public-facing web/DDoS traffic** at the edge before it reaches servers.
+- **Do NOT confuse `Shielded VMs` vs. `Binary Authorization`:** `Shielded VMs` verifies **VM OS boot integrity**; `Binary Authorization` ensures only **explicitly approved, signed code/containers** can be deployed.
+- **Do NOT design for 100% uptime:** 100% availability is structurally impossible and leaves zero window for bug patches or feature releases—define a realistic `SLO` and manage changes within its `Error Budget`.
+- **Do NOT confuse `SLO` vs. `SLA`:** An `SLO` is an internal engineering target governing reliability vs. velocity; an `SLA` is a legally binding customer contract owned by business/legal teams with financial/credit penalties.
+- **Do NOT rely on single-region High Availability (`HA`) as a Disaster Recovery (`DR`) plan:** `HA` survives single-server failures, not an entire cloud region outage or accidental DB deletion—pair `HA` with multi-region `DR` sized to executive `RTO` and `RPO`.
+- **Do NOT confuse `RTO` vs. `RPO` (or overpay for `Hot Standby`):** `RTO` measures max acceptable **downtime**; `RPO` measures max acceptable **data loss in time**—don't pay for `Hot Standby` if the business tolerates minutes–hours (`Warm`) or hours–days (`Cold`).
 
 ## 6. Case Study Links & 60-Second Scenario Drill
 
@@ -307,4 +412,28 @@ flowchart LR
 <summary><strong>Q8:</strong> During a production outage, engineers need to simultaneously pinpoint runtime code exceptions, rule out an active cyber attack, and replace error-prone manual release scripts to prevent repeat regressions. Which GCP services and retrospective framework solve this?</summary>
 
 **Answer:** **`Cloud Error Reporting` + `Google SecOps` (unified incident pane), `Cloud Build → Artifact Registry → Cloud Deploy → GKE` (automated CI/CD with vuln scanning & phased rollouts), and a blameless `Start-Stop-Continue` retrospective** — Converts systemic root causes (like insufficient autoscaling) into trackable backlog items while eliminating manual deployment toil.
+</details>
+
+<details>
+<summary><strong>Q9:</strong> A healthcare research team must ensure patient datasets remain encrypted with customer-held keys at rest AND stay encrypted even in RAM during active medical algorithm computation, while provisioning a HIPAA-compliant multi-project boundary in minutes. Which GCP services fit?</summary>
+
+**Answer:** **`Cloud KMS` (`CMEK`) + `Confidential Computing` + `Assured Workloads` (folder level)** — `CMEK` gives customer-held key control at rest, `Confidential Computing` keeps data encrypted in memory via hardware enclaves during processing, and `Assured Workloads` enforces folder-level HIPAA data residency, cleared support staff, and non-compliant service blocking automatically.
+</details>
+
+<details>
+<summary><strong>Q10:</strong> A security architect wants to block unauthorized data exfiltration from a research data lake, filter public-facing attacks, detect accidentally public storage buckets org-wide, and flag compromised service accounts exfiltrating to overseas IPs. Which combination of GCP controls applies?</summary>
+
+**Answer:** **`VPC Service Controls` + `Cloud Armor` + `Security Command Center (SCC)` + `Google Threat Intelligence` (backed by `Cloud Audit Logs`)** — `VPC-SC` prevents data exfiltration, `Cloud Armor` filters public edge attacks, `SCC` flags org-wide misconfigurations (like public buckets), `Google Threat Intelligence` detects anomalous overseas exfiltration, and `Cloud Audit Logs` preserves an immutable audit trail.
+</details>
+
+<details>
+<summary><strong>Q11:</strong> A multiplayer game launch must survive an entire cloud region outage with zero player disruption and real-time data replication, while a separate internal analytics tool can tolerate 12 hours of downtime and 1 hour of data loss at minimal cost. Which DR strategies fit each?</summary>
+
+**Answer:** **`Hot Standby` for the multiplayer game; `Cold Standby` (with backups at least every 60 minutes for 1-hr RPO) for the analytics tool** — `Hot Standby` runs a full live duplicate with real-time replication for instant failover; `Cold Standby` stores low-cost `Cloud Storage` backups and restores on demand in hours–days without paying for idle secondary compute.
+</details>
+
+<details>
+<summary><strong>Q12:</strong> A startup promises customers automatic account credits if monthly uptime falls below 99.9%, while engineers track the percentage of matchmaking requests finishing under 200 ms. Which metric is the SLI, which is the SLO, and which is the SLA?</summary>
+
+**Answer:** **SLI = `% of matchmaking requests < 200 ms` (raw data); SLO = internal engineering target (e.g., `99.9% < 200 ms` over 30 days → `0.1%` error budget); SLA = legally binding `99.9%` monthly uptime contract with automatic customer credits** — Business/legal teams own the `SLA`, while SREs engineer against the `SLO`.
 </details>
