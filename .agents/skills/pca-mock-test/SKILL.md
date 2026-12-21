@@ -3,19 +3,20 @@ name: pca-mock-test
 description: >-
   Run official-style Google Cloud Professional Cloud Architect (PCA) mock tests
   in Specific Topic/Case Study Mode, Full Exam Mode (50-60 questions, 2 hours,
-  2 repo case studies, Exam Guide weighted), or Mistake Review Mode. Enforces
-  official Google Sample Questions patterns (lettered options, 2x2 paired
-  parallel distractors, Google editorial style, repo-only case studies), delivers
-  a full option-by-option incorrect-answer report after test completion, and logs
-  mistakes into mistakes-log.md. Use whenever the user invokes /pca-mock-test or
-  asks for a PCA mock exam, practice test, topic drill, or case study quiz.
+  2 official case studies, Exam Guide weighted), or Mistake Review Mode.
+  Enforces official Google Sample Questions patterns (lettered options, 2x2
+  paired parallel distractors, Google editorial style, current v6.1 official
+  case studies), delivers a full option-by-option incorrect-answer report after
+  test completion, and logs mistakes into a mistakes log. Use whenever the user
+  invokes /pca-mock-test or asks for a PCA mock exam, practice test, topic
+  drill, or case study quiz.
 ---
 
 # PCA Mock Test
 
-Interactive, exam-grade Google Cloud **Professional Cloud Architect (PCA)** mock test engine grounded in this repository's official `exam-guide/pca-exam-guide.pdf`, `case-studies/pdfs/`, `notes/`, and `mistakes-log.md`.
+Interactive, exam-grade Google Cloud **Professional Cloud Architect (PCA)** mock test engine grounded in the official [Professional Cloud Architect Exam Guide](https://services.google.com/fh/files/misc/professional_cloud_architect_exam_guide_english.pdf) and the 4 current official Google Cloud case studies. Designed to run standalone in any workspace.
 
-Before generating any questions, read [references/exam-blueprint.md](./references/exam-blueprint.md) for the exact Exam Guide section weights, official question-writing rules, and paired-distractor standards.
+Before generating any questions, read [references/exam-blueprint.md](./references/exam-blueprint.md) for the exact Exam Guide section weights, official case-study URLs, question-writing rules, and paired-distractor standards.
 
 ---
 
@@ -24,22 +25,22 @@ Before generating any questions, read [references/exam-blueprint.md](./reference
 If the user has not specified a mode, ask them to choose one before starting:
 
 1. **Specific Topic Mode** *(Topic or Case Study Drill)*
-   - **Input:** User provides a GCP topic/domain (e.g., *Hybrid Networking*, *GKE Security*, *Cloud KMS & CMEK*, *Section 3*) **or** one of the 4 repository case study titles.
+   - **Input:** User provides a GCP topic/domain (e.g., *Hybrid Networking*, *GKE Security*, *Cloud KMS & CMEK*, *Section 3*) **or** one of the 4 official PCA case study titles.
    - **Default Length:** 10 questions (or user-specified count, e.g., 5–20).
-   - **Case Study Grounding:** If a case study is chosen, read its PDF from `case-studies/pdfs/` first and ground every question in its actual business and technical requirements.
+   - **Case Study Grounding:** If a case study is chosen, reference its official Google Cloud PDF URL (see Section 2.3) and ground every question in its actual business and technical requirements.
    - **Pacing:** Recommended ~2 minutes per question (untimed unless requested).
 
 2. **Full Exam Mode** *(Official PCA Simulation)*
-   - **Blueprint:** Strictly mirrors `exam-guide/pca-exam-guide.pdf` (see [references/exam-blueprint.md](./references/exam-blueprint.md)):
+   - **Blueprint:** Strictly mirrors the official [PCA Exam Guide](https://services.google.com/fh/files/misc/professional_cloud_architect_exam_guide_english.pdf) (see [references/exam-blueprint.md](./references/exam-blueprint.md)):
      - **Question Count:** **50–60 questions** (default **50**; ask if the user wants 50 or 60).
      - **Time Limit:** **2 hours (120 minutes)** — record the start timestamp and report pacing checkpoints (e.g., every 10–15 questions).
-     - **Case Studies:** Select **2 of the 4 official repository case studies** and read both PDFs in full before starting. **20–30% of questions** (10–15 questions on a 50-question exam; 12–18 on a 60-question exam) must reference these 2 case studies (~50/50 split between the two). Provide clickable `file://` links to both PDFs at the start so the user can open them side-by-side (split-screen style).
+     - **Case Studies:** Select **2 of the 4 official Google Cloud case studies**. **20–30% of questions** (10–15 questions on a 50-question exam; 12–18 on a 60-question exam) must reference these 2 case studies (~50/50 split between the two). Provide direct clickable official PDF URLs for both case studies at the start so the user can open them side-by-side (split-screen style).
      - **Section Weighting:** Distribute standalone + case-study questions across all 6 Exam Guide sections:
        - Section 1: ~25% | Section 2: ~17.5% | Section 3: ~17.5% | Section 4: ~15% | Section 5: ~12.5% | Section 6: ~12.5%.
      - **Question-Type Mix:** ~85–90% single-select (4 options, `A.`–`D.`) and ~10–15% multi-select (5 options, `A.`–`E.`, `(Choose two)`).
 
 3. **Mistake Review Mode** *(Weak-Area Retest)*
-   - **Input:** Reads `mistakes-log.md` to identify previously missed domains, distractors, and recurring trap habits.
+   - **Input:** Reads `mistakes-log.md` (or `pca-mistakes-log.md` if running outside a playbook repo) to identify previously missed domains, distractors, and recurring trap habits.
    - **Default Length:** 10 fresh, unseen scenario questions targeting those exact weak areas and distractor traps (never repeat verbatim old questions).
 
 ---
@@ -52,14 +53,14 @@ Every generated question **MUST** strictly follow these non-negotiable rules (fu
 2. **Explicitly Lettered Options (Official Pattern 2):**
    - Single-select: **`A.`**, **`B.`**, **`C.`**, **`D.`** (always 4 options).
    - Multi-select: **`A.`**, **`B.`**, **`C.`**, **`D.`**, **`E.`** (always 5 options).
-3. **Repo-Only Official Case Studies (Official Pattern 3):**
-   - Use **ONLY** the 4 official case studies in this repository:
-     - **Altostrat Media** — `case-studies/pdfs/altostrat_media_case_study.pdf`
-     - **Cymbal Retail** — `case-studies/pdfs/cymbal_retail_case_study.pdf`
-     - **EHR Healthcare** — `case-studies/pdfs/ehr_healthcare_case_study.pdf`
-     - **KnightMotives Automotive** — `case-studies/pdfs/knightmotives_automotive_case_study.pdf`
+3. **Current Official Case Studies Only (Official Pattern 3):**
+   - Use **ONLY** the 4 current official Google Cloud PCA case studies, linking directly to their official PDF URLs:
+     - **Altostrat Media:** https://services.google.com/fh/files/misc/v6.1_pca_altostrat_media_case_study_english.pdf
+     - **Cymbal Retail:** https://services.google.com/fh/files/misc/v6.1_pca_cymbal_retail_case_study_english.pdf
+     - **EHR Healthcare:** https://services.google.com/fh/files/misc/v6.1_pca_ehr_healthcare_case_study_english.pdf
+     - **KnightMotives Automotive:** https://services.google.com/fh/files/misc/v6.1_pca_knightmotives_automotive_case_study_english.pdf
    - **NEVER** use retired legacy case studies (*Mountkirk Games*, *TerramEarth*, *Helicopter Racing League*, *Dress4Win*).
-   - Place a dedicated case-study header block with a clickable link to the repo PDF directly above every case-study question, and tie the scenario to that company's actual business/technical requirements.
+   - Place a dedicated case-study header block with the official Google Cloud PDF URL directly above every case-study question, and tie the scenario to that company's actual business/technical requirements.
 4. **Strict Parallelism & 2×2 Paired Distractors — MUST (Official Pattern 4):**
    - All options must be grammatically parallel, similar in length, and equally plausible at first glance (never make the correct answer noticeably longer or more detailed).
    - On single-select questions, structure options as **2×2 paired architectural trade-offs** wherever possible (e.g., `A/B` share architecture X and differ on one security/storage/networking detail; `C/D` share architecture Y and differ on one detail).
@@ -114,15 +115,18 @@ List **every question the user answered incorrectly** (partial credit on `(Choos
 
 ---
 
-## 5. Automated Mistake Log Capture (`mistakes-log.md`)
+## 5. Automated Mistake Log Capture
 
 After presenting the report (when there is at least 1 incorrect question):
-1. Read `mistakes-log.md` in full.
+1. Locate the mistakes log in the current workspace:
+   - Use `mistakes-log.md` if it exists in the workspace root.
+   - Otherwise, create (or append to) `pca-mistakes-log.md` in the current working directory using the standard 7-column table template from [references/exam-blueprint.md](./references/exam-blueprint.md).
 2. Append **one concise row per incorrect question** to the table under `## 2. Decision Matrix / Logged Mistakes`, matching the exact 7-column schema:
    ```markdown
-   | YYYY-MM-DD | Domain | Missed Topic | My Wrong Choice (Distractor) | Correct GCP Answer | Decisive Exam Signal | Related Note |
+   | YYYY-MM-DD | Domain | Missed Topic | My Wrong Choice (Distractor) | Correct GCP Answer | Decisive Exam Signal | Related Reference |
    ```
-   - Map `Related Note` to the matching Master Note in `notes/` (e.g., `[Networking & Hybrid](./notes/networking-and-hybrid.md)`, `[Storage & Databases](./notes/storage-and-databases.md)`, `[Architecture & Design](./notes/architecture-and-design.md)`) or the exact case study PDF in `case-studies/pdfs/` (e.g., `[Altostrat Media](./case-studies/pdfs/altostrat_media_case_study.pdf)`).
-   - Never delete or overwrite existing rows in `mistakes-log.md`.
+   - For **case-study misses**, link `Related Reference` directly to the official Google Cloud case-study PDF URL (e.g., `[Altostrat Media](https://services.google.com/fh/files/misc/v6.1_pca_altostrat_media_case_study_english.pdf)`).
+   - For **topic misses**, record the Exam Guide section (e.g., `Section 1`, `Section 3`) and the relevant official Google Cloud documentation topic.
+   - Never delete or overwrite existing rows.
 3. If the user misses 2+ questions due to the same recurring habit (e.g., overlooking CMEK/VPC Service Controls, over-engineering Compute/DB, or ignoring case-study compliance constraints), add or refine a bullet in `## 3. When NOT to Use (Personal Trap Checklist)`.
-4. Run `npm run build` to refresh `content-manifest.json` so the updated `mistakes-log.md` is immediately available in the local review site, and confirm the update with a clickable link to `mistakes-log.md`.
+4. Confirm the update with a clickable link to the updated mistakes log file.

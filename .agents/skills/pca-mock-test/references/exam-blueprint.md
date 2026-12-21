@@ -1,12 +1,12 @@
 # PCA Mock Test — Official Exam Blueprint & Question-Writing Rubric
 
-Reference specification grounded in `exam-guide/pca-exam-guide.pdf` and Google's official *Professional Cloud Architect Sample Questions*.
+Reference specification grounded in the official [Google Cloud Professional Cloud Architect Exam Guide](https://services.google.com/fh/files/misc/professional_cloud_architect_exam_guide_english.pdf) and Google's official *Professional Cloud Architect Sample Questions*.
 
 ---
 
 ## 1. Official Exam Guide Section Weights & Scope
 
-| Section | Weight | 50-Q Target | 60-Q Target | Core Exam Topics (`exam-guide/pca-exam-guide.pdf`) |
+| Section | Weight | 50-Q Target | 60-Q Target | Core Exam Topics (Official PCA Exam Guide) |
 | :--- | :---: | :---: | :---: | :--- |
 | **Section 1:** Designing and planning a cloud solution architecture | **~25%** | 12–13 | 15 | Business & technical requirements, Google Cloud Well-Architected Framework (6 pillars), HA/failover, scalability, latency, Gemini Cloud Assist, Gemini LLMs / Agent Builder / Model Garden / AI Hypercomputer, cloud-native networking (VPC, Shared VPC, PSC, LBs), storage/DB & compute mapping (GKE, Cloud Run, Spot VMs), Migration Center & migration plans, license/financial impact. |
 | **Section 2:** Managing and provisioning a cloud solution infrastructure | **~17.5%** | 9 | 10–11 | Hybrid & multicloud networking, firewalls/intrusion protection, VPC & LB design, storage allocation/transfer/retention/lifecycle/backup, compute provisioning & volatility (Spot vs. standard, GKE, serverless networking, Google Cloud VMware Engine), Gemini Enterprise Agent Platform pipelines, AI Hypercomputer (GPUs/TPUs), Google AI APIs, NotebookLM & Model Garden integration. |
@@ -17,14 +17,14 @@ Reference specification grounded in `exam-guide/pca-exam-guide.pdf` and Google's
 
 ---
 
-## 2. Official Repository Case Studies (ONLY Valid Case Studies)
+## 2. Official Google Cloud Case Studies (v6.1 — ONLY Valid Case Studies)
 
-| Case Study Title | Exact Repo PDF Path |
+| Case Study Title | Official Google Cloud PDF URL |
 | :--- | :--- |
-| **Altostrat Media** | `case-studies/pdfs/altostrat_media_case_study.pdf` |
-| **Cymbal Retail** | `case-studies/pdfs/cymbal_retail_case_study.pdf` |
-| **EHR Healthcare** | `case-studies/pdfs/ehr_healthcare_case_study.pdf` |
-| **KnightMotives Automotive** | `case-studies/pdfs/knightmotives_automotive_case_study.pdf` |
+| **Altostrat Media** | https://services.google.com/fh/files/misc/v6.1_pca_altostrat_media_case_study_english.pdf |
+| **Cymbal Retail** | https://services.google.com/fh/files/misc/v6.1_pca_cymbal_retail_case_study_english.pdf |
+| **EHR Healthcare** | https://services.google.com/fh/files/misc/v6.1_pca_ehr_healthcare_case_study_english.pdf |
+| **KnightMotives Automotive** | https://services.google.com/fh/files/misc/v6.1_pca_knightmotives_automotive_case_study_english.pdf |
 
 ### Full Exam Mode Case-Study Allocation
 - Pick **2** of the 4 case studies above (rotate across exams if the user runs multiple full mocks).
@@ -33,7 +33,8 @@ Reference specification grounded in `exam-guide/pca-exam-guide.pdf` and Google's
   - **60-question exam:** 14–16 case-study questions (7–8 per case study) + 44–46 standalone questions.
 - Present case-study questions grouped together at the start (mirroring the official sample form) or clearly badged with the case-study header block above each question:
   ```markdown
-  > **Case Study:** For this question, refer to the **<Case Study Title>** case study ([<filename>](file:///Users/nikil/Git/pca-exam-playbook/case-studies/pdfs/<filename>)).
+  > **Case Study:** For this question, refer to the **<Case Study Title>** case study:
+  > <Official Google Cloud PDF URL>
   ```
 
 ---
@@ -56,26 +57,42 @@ Before presenting any question, verify every item:
     - `C. Containerize the application on Google Kubernetes Engine (GKE), expose the pods with a ClusterIP service, and configure a GKE NetworkPolicy.`
     - `D. Containerize the application on Google Kubernetes Engine (GKE), expose the pods with an internal load balancer, and configure Identity-Aware Proxy (IAP).`
 - [ ] **No anti-patterns in authoring:** No `"All of the above"`, `"None of the above"`, obvious joke distractors, or length bias giving away the correct choice.
-- [ ] **Grounded facts:** Every service capability, IAM role, limit, and recommendation is accurate for current Google Cloud (referencing `notes/` and official Google Cloud docs/Well-Architected Framework).
+- [ ] **Grounded facts:** Every service capability, IAM role, limit, and recommendation is accurate for current Google Cloud (referencing official Google Cloud documentation and the Well-Architected Framework).
 
 ---
 
-## 4. Canonical Domain → Master Note Mapping (For `mistakes-log.md`)
+## 4. Mistakes Log Reference Mapping & Standalone Template
 
-Use these exact relative links in the `Related Note` column of `mistakes-log.md`:
+### Reference Mapping
+Use official Google Cloud PDF URLs for case-study misses and Exam Guide sections for standalone topic misses:
 
-| Domain | Related Note Link |
+| Domain / Case Study | Reference Value |
 | :--- | :--- |
-| Architecture & Design | `[Architecture & Design](./notes/architecture-and-design.md)` |
-| Networking & Hybrid | `[Networking & Hybrid](./notes/networking-and-hybrid.md)` |
-| Compute & Containers | `[Compute & GKE](./notes/compute-and-gke.md)` |
-| Storage & Databases | `[Storage & Databases](./notes/storage-and-databases.md)` |
-| Data Engineering & Analytics | `[Data Engineering & Analytics](./notes/data-engineering-and-analytics.md)` |
-| AI, ML & Generative AI | `[AI, ML & GenAI](./notes/ai-ml-and-genai.md)` |
-| Security & Compliance | `[Security & Compliance](./notes/security-and-compliance.md)` |
-| DevOps & Implementation | `[DevOps & Implementation](./notes/devops-and-implementation.md)` |
-| Observability & Governance | `[Observability & Governance](./notes/observability-and-governance.md)` |
-| Case Study (Altostrat Media) | `[Altostrat Media](./case-studies/pdfs/altostrat_media_case_study.pdf)` |
-| Case Study (Cymbal Retail) | `[Cymbal Retail](./case-studies/pdfs/cymbal_retail_case_study.pdf)` |
-| Case Study (EHR Healthcare) | `[EHR Healthcare](./case-studies/pdfs/ehr_healthcare_case_study.pdf)` |
-| Case Study (KnightMotives Automotive) | `[KnightMotives Automotive](./case-studies/pdfs/knightmotives_automotive_case_study.pdf)` |
+| Case Study (Altostrat Media) | `[Altostrat Media](https://services.google.com/fh/files/misc/v6.1_pca_altostrat_media_case_study_english.pdf)` |
+| Case Study (Cymbal Retail) | `[Cymbal Retail](https://services.google.com/fh/files/misc/v6.1_pca_cymbal_retail_case_study_english.pdf)` |
+| Case Study (EHR Healthcare) | `[EHR Healthcare](https://services.google.com/fh/files/misc/v6.1_pca_ehr_healthcare_case_study_english.pdf)` |
+| Case Study (KnightMotives Automotive) | `[KnightMotives Automotive](https://services.google.com/fh/files/misc/v6.1_pca_knightmotives_automotive_case_study_english.pdf)` |
+| Architecture & Design | `Exam Guide — Section 1` |
+| Networking & Hybrid | `Exam Guide — Section 1 / 2` |
+| Compute & Containers | `Exam Guide — Section 1 / 2` |
+| Storage & Databases | `Exam Guide — Section 1 / 2` |
+| Data Engineering & Analytics | `Exam Guide — Section 1 / 2` |
+| AI, ML & Generative AI | `Exam Guide — Section 1 / 2` |
+| Security & Compliance | `Exam Guide — Section 3` |
+| DevOps & Implementation | `Exam Guide — Section 4 / 5` |
+| Observability & Governance | `Exam Guide — Section 6` |
+
+### Standalone `pca-mistakes-log.md` Starter Template (When Running Outside the Playbook Repo)
+
+```markdown
+# PCA Practice Exam Mistakes Log
+
+## 2. Decision Matrix / Logged Mistakes
+
+| Date | Domain | Missed Topic | My Wrong Choice (Distractor) | Correct GCP Answer | Decisive Exam Signal | Related Reference |
+| --- | --- | --- | --- | --- | --- | --- |
+
+## 3. When NOT to Use (Personal Trap Checklist)
+
+- *(Add recurring exam trap patterns here as they emerge.)*
+```
