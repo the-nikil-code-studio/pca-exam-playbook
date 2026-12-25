@@ -20,9 +20,7 @@ Use this log during your 15-day sprint to turn every missed practice question in
 
 | Date | Domain | Missed Topic | My Wrong Choice (Distractor) | Correct GCP Answer | Decisive Exam Signal | Related Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-15 | Data & Storage | IoT Telemetry Ingestion | Cloud SQL with Read Replicas | **Cloud Bigtable** | *"Millions of sensor writes/sec, <10ms latency, time-series, no SQL joins"* | [Storage & Databases](./notes/storage-and-databases.md) |
-| 2026-12-15 | Compute & Security | GKE Auth to GCS | Mount SA JSON key as K8s Secret | **Workload Identity Federation for GKE** | *"Google-recommended, no long-lived credentials, least privilege"* | [Compute & GKE](./notes/compute-and-gke.md) |
-| 2026-12-15 | Case Study | Altostrat Media Premium Video | Public GCS bucket + Cloud CDN | **Private GCS + Cloud CDN Signed URLs** | *"Prevent unauthorized hotlinking / time-bound access to licensed content"* | [Altostrat Media](./case-studies/pdfs/altostrat-media.pdf) |
+| 2026-12-25 | Case Study | Dedicated Interconnect 99.99% SLA Topology | 2 Dedicated Interconnects across 2 edge availability domains in 1 metro (99.9% SLA) | **4 Dedicated Interconnects across 2 edge availability domains in 2 metros** | *"99.99% SLA requires 4 connections across 2 edge availability domains in 2 metros; 2 connections in 1 metro = 99.9% SLA"* | [KnightMotives Automotive](https://services.google.com/fh/files/misc/v6.1_pca_knightmotives_automotive_case_study_english.pdf) |
 
 ## 3. When NOT to Use (Personal Trap Checklist)
 
