@@ -4,10 +4,12 @@ description: >-
   Run official-style Google Cloud Professional Cloud Architect (PCA) mock tests
   in Specific Topic/Case Study Mode, Full Exam Mode (50-60 questions, 2 hours,
   2 official case studies, Exam Guide weighted), or Mistake Review Mode.
-  Enforces official Google Sample Questions patterns (lettered options, 2x2
-  paired parallel distractors, Google editorial style, current v6.1 official
-  case studies), delivers a full option-by-option incorrect-answer report after
-  test completion, and logs mistakes into a mistakes log. Use whenever the user
+  Defaults to an interactive standalone HTML exam UI (clickable options,
+  flagging, timer, instant post-submit scoreboard & option-by-option report,
+  and 1-click Mistakes Log export) with plain-text chat as a fallback. Enforces
+  official Google Sample Questions patterns (lettered options, 2x2 paired
+  parallel distractors, Google editorial style, current v6.1 official case
+  studies), and logs mistakes into a mistakes log. Use whenever the user
   invokes /pca-mock-test or asks for a PCA mock exam, practice test, topic
   drill, or case study quiz.
 ---
@@ -78,16 +80,28 @@ Every generated question **MUST** strictly follow these non-negotiable rules (fu
 
 ## 3. Test Delivery & Exam-Integrity Protocol
 
-1. **Setup:** Confirm the mode, question count, and delivery cadence:
-   - *Specific Topic / Mistake Review Mode:* Default **1 question per turn** (or 5 per batch if requested).
-   - *Full Exam Mode:* Default **5 questions per batch** (so a 50-question exam takes 10 clean pages instead of 50 turns), or **1 question per turn** if the user prefers strict 1-per-page.
-   - In Full Exam Mode, display the **2 selected case study PDF links** up front and note the **2-hour timer start time**.
-2. **Zero Mid-Test Spoilers:**
-   - **NEVER** reveal correct answers, scores, hints, or explanations while the test is in progress.
-   - Simply acknowledge the user's submitted answers (e.g., `Recorded Q1–Q5`), note elapsed time / remaining questions (in Full Exam Mode), and present the next question(s).
+### Delivery Format: Interactive Exam UI (Default) vs. Chat Mode (Fallback)
+
+1. **Setup:** Confirm the mode, question count, and delivery format:
+   - **Interactive Exam UI *(Default)*:** Deliver the test as a standalone side-pane HTML artifact (following the `generative_ui` skill: save a self-contained `.html` file in `<appDataDir>/brain/<conversation-id>/` with `UserFacing: true` and `RequestFeedback: false`, Tailwind CSS from `https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js`, and semantic theme variables such as `var(--background)`, `var(--card)`, `var(--foreground)`, `var(--primary)`, `var(--border)`, `var(--success)`, `var(--error)`, `var(--warning)`—no hardcoded light/dark colors, responsive for desktop & mobile, never embedded inline via `<agent-embed>` because the full exam UI needs side-pane height).
+   - **Plain-Text Chat Mode *(Fallback — use if the user explicitly asks for text/chat)*:**
+     - *Specific Topic / Mistake Review Mode:* Default **1 question per turn** (or 5 per batch if requested).
+     - *Full Exam Mode:* Default **5 questions per batch** (so a 50-question exam takes 10 clean pages instead of 50 turns), or **1 question per turn** if the user prefers strict 1-per-page.
+   - In Full Exam Mode (either format), display the **2 selected official case study PDF links** up front and start the **2-hour timer**.
+
+2. **Interactive Exam UI Requirements:**
+   - **Exam Workspace Chrome:** Top header with mode title, live timer (2-hour countdown in Full Exam Mode with pause/pacing indicators; elapsed timer with recommended budget in drills), progress counter (`Answered X / N`), and clickable official Case Study PDF links whenever case-study questions are present.
+   - **Question Navigator:** Responsive sidebar (desktop) / collapsible pill strip (mobile) showing every question's live state (`Current`, `Answered`, `Flagged`, `Unanswered`) plus quick filters (`All`, `Flagged`, `Unanswered`).
+   - **Question & Option Controls:** Dedicated official Case Study banner above case-study questions; clickable `A.`–`D.` radio cards for single-select; clickable `A.`–`E.` checkbox cards enforcing **exact 2 selections** on `(Choose two)` questions; **Flag for Review** button; **Previous / Next** controls; and a **Review & Submit** confirmation modal summarizing unanswered and flagged questions before final grading.
+   - **Zero Mid-Test Spoilers:** Never display correct answers, hints, scores, or rationales until the user confirms **Submit Exam**.
+   - **Built-in Post-Submit Report:** Immediately after submission, switch to the full **Mock Test Report** view containing: (A) Executive Scoreboard + Readiness Band + Section & Case-Study Breakdown table, (B) Option-by-Option Breakdown (defaulting to **Incorrect Only** with a toggle for **All Questions**), and (C) a **1-Click "Copy Mistakes for Log"** button (plus an expandable read-only textarea fallback in case sandboxed clipboard access is restricted) that formats the exact missed-question rows so the user can paste them back into chat for automated capture into `mistakes-log.md`.
+   - **Chat Accompaniment:** When presenting the artifact link in chat, include only the test metadata (mode, count, case-study PDF link(s), and a 1-line reminder to paste back the copied Mistakes Summary after finishing if they miss any questions so you can log them to `mistakes-log.md`). Do NOT leak any answers or hints in chat.
+
+3. **Plain-Text Chat Mode Rules (When Fallback Is Chosen):**
+   - **Zero Mid-Test Spoilers:** NEVER reveal correct answers, scores, hints, or explanations while the test is in progress. Simply acknowledge submitted answers (e.g., `Recorded Q1–Q5`), note elapsed time / remaining questions, and present the next batch.
    - If the user submits only 1 letter for a `(Choose two)` question, prompt them for their 2nd selection before moving on.
    - Allow the user to flag questions (e.g., `flag Q4`) and revisit/change answers before typing `submit` / `finish`.
-3. **Internal Answer Key Tracking:** Keep track of every question's exact text, options, correct answer(s), Exam Guide section, domain, case study (if any), and decisive exam signal in your working context (or in a scratch file under `<appDataDir>/brain/<conversation-id>/scratch/` for Full Exam Mode so nothing is lost across turns—never expose the scratch file path to the user during the test).
+   - **Internal Answer Key Tracking:** Keep track of every question's exact text, options, correct answer(s), Exam Guide section, domain, case study (if any), and decisive exam signal in your working context (or in a scratch file under `<appDataDir>/brain/<conversation-id>/scratch/` for Full Exam Mode—never expose the scratch file path to the user during the test).
 
 ---
 
@@ -117,7 +131,7 @@ List **every question the user answered incorrectly** (partial credit on `(Choos
 
 ## 5. Automated Mistake Log Capture
 
-After presenting the report (when there is at least 1 incorrect question):
+After test completion—immediately in Plain-Text Chat Mode, or as soon as the user pastes back their copied Mistakes Summary from the Interactive Exam UI (when there is at least 1 incorrect question):
 1. Locate the mistakes log in the current workspace:
    - Use `mistakes-log.md` if it exists in the workspace root.
    - Otherwise, create (or append to) `pca-mistakes-log.md` in the current working directory using the standard 7-column table template from [references/exam-blueprint.md](./references/exam-blueprint.md).
