@@ -3,9 +3,9 @@ title: Architecture & Cloud Design Foundations
 domain: Architecture & Design
 order: 1
 examWeight: High
-tags: [cloud-fundamentals, iaas, paas, serverless, saas, polyglot-architecture, service-models, well-architected-framework, design-principles, decoupling, stateless, sustainability, anti-patterns, operational-excellence, cloud-monitoring, cloud-error-reporting, secops, cloud-build, artifact-registry, cloud-deploy, sre, sli-slo, sla, error-budget, toil-reduction, incident-management, shared-responsibility, defense-in-depth, zero-trust, beyondcorp, vpc-service-controls, cloud-armor, shielded-vms, binary-authorization, cloud-kms, cmek, confidential-computing, assured-workloads, scc, cloud-audit-logs, threat-intelligence, reliability, high-availability, load-balancing, autoscaling, disaster-recovery, rto, rpo, cold-warm-hot-standby, cost-optimization, finops, finops-hub, bigquery-billing-export, billing-budgets, labels, spot-vms, object-lifecycle-management, cuds, suds, performance-optimization, latency, throughput, gke, hpa, memorystore, redis-cluster, cache-invalidation, cloud-cdn, http3, quic, premium-tier, opentelemetry, cloud-trace, cloud-profiler, greenops, carbon-footprint, ghg-protocol, sci, wsg, cfe, region-picker, org-policy, gke-autopilot, active-assist, dark-data, 4ms-framework, tpu, pue]
+tags: [cloud-fundamentals, iaas, paas, serverless, saas, polyglot-architecture, service-models, well-architected-framework, well-architected-review, design-principles, decoupling, stateless, sustainability, anti-patterns, operational-excellence, cloud-monitoring, cloud-error-reporting, secops, cloud-build, artifact-registry, cloud-deploy, sre, sli-slo, sla, error-budget, toil-reduction, incident-management, shared-responsibility, defense-in-depth, zero-trust, beyondcorp, vpc-service-controls, cloud-armor, shielded-vms, binary-authorization, cloud-kms, cmek, confidential-computing, assured-workloads, scc, cloud-audit-logs, threat-intelligence, reliability, high-availability, load-balancing, autoscaling, disaster-recovery, rto, rpo, cold-warm-hot-standby, cost-optimization, finops, finops-hub, bigquery-billing-export, billing-budgets, labels, spot-vms, object-lifecycle-management, cuds, suds, performance-optimization, latency, throughput, gke, hpa, memorystore, redis-cluster, cache-invalidation, cloud-cdn, http3, quic, premium-tier, opentelemetry, cloud-trace, cloud-profiler, greenops, carbon-footprint, ghg-protocol, sci, wsg, cfe, region-picker, org-policy, gke-autopilot, active-assist, dark-data, 4ms-framework, tpu, pue]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: PCA-level decision framework covering cloud service abstraction models (IaaS, PaaS, Serverless, SaaS), polyglot system design, and the Google Cloud Well-Architected Framework (all 6 pillars, 5 design principles, architectural anti-patterns, plus deep dives into Operational Excellence, Security/Privacy/Compliance, Reliability, Cost Optimization, Performance Optimization, and Sustainability).
+summary: PCA-level decision framework covering cloud service abstraction models (IaaS, PaaS, Serverless, SaaS), polyglot system design, and the Google Cloud Well-Architected Framework (all 6 pillars, 5 design principles, architectural anti-patterns, the 4-step Well-Architected Review, plus deep dives into Operational Excellence, Security/Privacy/Compliance, Reliability, Cost Optimization, Performance Optimization, and Sustainability).
 ---
 
 # Architecture & Cloud Design Foundations
@@ -150,6 +150,7 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 9. **Running Cost-Aware FinOps (Visibility → Utilization → Pricing):** Establish granular attribution (`Labels`, `BigQuery` billing export, `FinOps Hub`, `Cloud Billing Budget API`), eliminate compute/storage/egress waste (`MIG` autoscaling, `Spot VMs`, `Object Lifecycle Management`, same-region co-location, managed `Cloud SQL`), and lock in steady-state savings (`Resource-Based CUDs` & `SUDs`).
 10. **Optimizing End-to-End Performance (Measure → Compute → Data → Network → Profile):** Baseline the 4 core telemetry metrics (`Latency`, `Throughput`, `Resource Utilization`, `Error Rates`), match elastic compute (`GKE` auto-scaling + `HPA` + regional placement), offload hot DB reads (`Cloud Memorystore for Redis Cluster` + strict `TTL`), accelerate the final mile (`Cloud CDN` + `HTTP/3`/`QUIC` + `Premium Network Service Tier`), and run continuous production analysis (`OpenTelemetry`, `Cloud Trace`, `Cloud Profiler`).
 11. **Operationalizing Sustainability & GreenOps (Standards → Telemetry → Regions → Efficiency → 4Ms AI):** Anchor reporting in `W3C WSG`, `GSF SCI`, and `GHG Protocol` (Scope 3 for public cloud), run the continuous Carbon Telemetry Loop (`roles/billing.carbonViewer` + daily `BigQuery` export joined with Billing), shift non-latency-sensitive batch jobs to high-`CFE%` regions (`Region Picker` + `Org Policy` Resource Location Constraint), eliminate idle compute and "dark data" (`Pub/Sub` + `Cloud Run functions`, `GKE Autopilot`, `Active Assist`, `Cloud Storage` JSON lifecycle), and apply the **4Ms Framework** (`Model`, `Machine/TPUs`, `Mechanization/PUE`, `Map`) to AI/ML workloads.
+12. **Sustaining Long-Term System Health (The 4-Step Well-Architected Review):** Designing a resilient system is only step one—conduct regular, collaborative, blameless reviews by gathering cross-functional stakeholders, evaluating running systems with real-world telemetry/metrics/logs against all 6 pillars, negotiating deliberate trade-offs, and converting `High`/`Medium`/`Low` severity risks into a prioritized sprint backlog.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
@@ -410,6 +411,15 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 | **Compute & Storage Efficiency** | `Pub/Sub` + `Cloud Run functions` · `GKE Autopilot` · `Active Assist` · `Cloud Storage` Lifecycle | Polling CPUs, overnight idle nodes, zombie VMs/disks & "dark data" | Zero-power idle sleep, zombie reclamation & `30d` Cold → `90d` Delete | Replace polling with event-driven triggers & manual cleanup with JSON lifecycle |
 | **AI/ML `4Ms` Framework** | **Model** (distilled) · **Machine** (`TPUs`) · **Mechanization** (`PUE`) · **Map** (high `CFE%`) | Energy-intensive neural net training & dense inference | `TPUs` deliver **up to `5x`** higher energy efficiency + superior cloud `PUE` | Pick compact models over oversized dense models when accuracy is equivalent |
 
+### 3L. The 4-Step Well-Architected Review Process (Long-Term System Health)
+
+| Review Step | Core Action | Key Participants / Evidence | Anti-Pattern Avoided | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **Step 1: Gather Stakeholders** | Convene a collaborative, blameless review session | Developers, security leads, DBAs, and business sponsors | Top-down, punitive compliance audits that hide vulnerabilities | Safe, cross-functional participation unlocks honest risk discovery |
+| **Step 2: Evaluate Against Pillars** | Walk systematically through all 6 Framework pillars | Real-world telemetry, live system metrics, and log data | Relying on assumptions or outdated architecture diagrams | Always ground reviews in production telemetry—never stale docs |
+| **Step 3: Negotiate Trade-Offs** | Make calculated, deliberate trade-offs across pillars | Engineering + business alignment on acceptable risk vs. cost/speed | Chasing 100% perfection everywhere or letting critical gaps happen by accident | No system maximizes all 6 pillars at once; trade-offs must be intentional |
+| **Step 4: Generate Prioritized Backlog** | Document findings & categorize risks by severity | Actionable remediation items tagged **High / Medium / Low** severity | Static review reports that never translate into engineering sprints | Feed prioritized risks directly into upcoming development sprints |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
@@ -470,7 +480,10 @@ flowchart LR
 *Visual Bridge: Deep-dives into Pillar 5 (Performance Optimization)—connecting the 4 telemetry baselines, GKE HPA elasticity, Memorystore Redis caching with TTL invalidation, global edge acceleration (CDN, HTTP/3/QUIC, Premium Tier), and continuous production profiling.*
 
 ![Google Cloud Sustainability Pillar: GreenOps, Carbon Telemetry & 4Ms AI](./images/architecture-and-design/09-sustainability-pillar-greenops.png)
-*Visual Bridge: Completes the Well-Architected series with Pillar 6 (Sustainability)—connecting WSG/SCI/GHG carbon standards, the BigQuery Carbon Telemetry loop, CFE% region selection with Org Policy guardrails, event-driven/scale-to-zero/dark-data efficiency, and the AI/ML 4Ms framework.*
+*Visual Bridge: Completes the 6 Well-Architected Pillars with Pillar 6 (Sustainability)—connecting WSG/SCI/GHG carbon standards, the BigQuery Carbon Telemetry loop, CFE% region selection with Org Policy guardrails, event-driven/scale-to-zero/dark-data efficiency, and the AI/ML 4Ms framework.*
+
+![The Well-Architected Review: 4-Step Continuous Health Loop](./images/architecture-and-design/10-well-architected-review-process.png)
+*Visual Bridge: Ties all 6 pillars together into long-term system health—illustrating the regular, blameless 4-step Well-Architected Review cycle from cross-functional stakeholder alignment and live telemetry evaluation through deliberate trade-offs to a High/Medium/Low prioritized sprint backlog.*
 
 ## 5. When NOT to Use (Anti-Patterns & Distractor Traps)
 
