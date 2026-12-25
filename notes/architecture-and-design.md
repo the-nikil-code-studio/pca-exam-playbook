@@ -3,9 +3,9 @@ title: Architecture & Cloud Design Foundations
 domain: Architecture & Design
 order: 1
 examWeight: High
-tags: [cloud-fundamentals, iaas, paas, serverless, saas, polyglot-architecture, service-models, well-architected-framework, design-principles, decoupling, stateless, sustainability, anti-patterns, operational-excellence, cloud-monitoring, cloud-error-reporting, secops, cloud-build, artifact-registry, cloud-deploy, sre, sli-slo, sla, error-budget, toil-reduction, incident-management, shared-responsibility, defense-in-depth, zero-trust, beyondcorp, vpc-service-controls, cloud-armor, shielded-vms, binary-authorization, cloud-kms, cmek, confidential-computing, assured-workloads, scc, cloud-audit-logs, threat-intelligence, reliability, high-availability, load-balancing, autoscaling, disaster-recovery, rto, rpo, cold-warm-hot-standby, cost-optimization, finops, finops-hub, bigquery-billing-export, billing-budgets, labels, spot-vms, object-lifecycle-management, cuds, suds, performance-optimization, latency, throughput, gke, hpa, memorystore, redis-cluster, cache-invalidation, cloud-cdn, http3, quic, premium-tier, opentelemetry, cloud-trace, cloud-profiler]
+tags: [cloud-fundamentals, iaas, paas, serverless, saas, polyglot-architecture, service-models, well-architected-framework, design-principles, decoupling, stateless, sustainability, anti-patterns, operational-excellence, cloud-monitoring, cloud-error-reporting, secops, cloud-build, artifact-registry, cloud-deploy, sre, sli-slo, sla, error-budget, toil-reduction, incident-management, shared-responsibility, defense-in-depth, zero-trust, beyondcorp, vpc-service-controls, cloud-armor, shielded-vms, binary-authorization, cloud-kms, cmek, confidential-computing, assured-workloads, scc, cloud-audit-logs, threat-intelligence, reliability, high-availability, load-balancing, autoscaling, disaster-recovery, rto, rpo, cold-warm-hot-standby, cost-optimization, finops, finops-hub, bigquery-billing-export, billing-budgets, labels, spot-vms, object-lifecycle-management, cuds, suds, performance-optimization, latency, throughput, gke, hpa, memorystore, redis-cluster, cache-invalidation, cloud-cdn, http3, quic, premium-tier, opentelemetry, cloud-trace, cloud-profiler, greenops, carbon-footprint, ghg-protocol, sci, wsg, cfe, region-picker, org-policy, gke-autopilot, active-assist, dark-data, 4ms-framework, tpu, pue]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: PCA-level decision framework covering cloud service abstraction models (IaaS, PaaS, Serverless, SaaS), polyglot system design, and the Google Cloud Well-Architected Framework (6 pillars, 5 design principles, architectural anti-patterns, plus deep dives into Operational Excellence, Security/Privacy/Compliance, Reliability, Cost Optimization, and Performance Optimization).
+summary: PCA-level decision framework covering cloud service abstraction models (IaaS, PaaS, Serverless, SaaS), polyglot system design, and the Google Cloud Well-Architected Framework (all 6 pillars, 5 design principles, architectural anti-patterns, plus deep dives into Operational Excellence, Security/Privacy/Compliance, Reliability, Cost Optimization, Performance Optimization, and Sustainability).
 ---
 
 # Architecture & Cloud Design Foundations
@@ -48,6 +48,11 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 - **Eliminate primary DB read bottlenecks for "hot", rarely changing metadata** → **`Cloud Memorystore for Redis Cluster` + Strict `TTL` / Instant Cache Invalidation**
 - **Accelerate global media delivery & stabilize flaky mobile connections** → **`Cloud CDN` + `HTTP/3` & `QUIC` + `Premium Network Service Tier`** (Google's private global fiber)
 - **Pinpoint slow microservice API hops & production CPU-hogging code loops** → **`OpenTelemetry` (vendor-neutral) + `Cloud Trace` (request hops) + `Cloud Profiler` (runtime flame graphs)**
+- **Auditable carbon accounting & software carbon intensity benchmarks** → **`GHG Protocol` (Scope 1/2/3 — public cloud = Scope 3) + `GSF SCI` (CO2 per functional unit) + `W3C WSG` (web design efficiency)**
+- **Least-privilege carbon telemetry & custom carbon-per-query analytics** → **`roles/billing.carbonViewer` (billing-level read-only) + Daily `BigQuery` Carbon Footprint Export** (joined with Cloud Billing SQL)
+- **Fastest zero-code emissions cut for non-latency-sensitive batch jobs** → **High-`CFE%` Region (`20% → 90% CFE` = up to `10x` lower CO2) + `Google Cloud Region Picker` + `Org Policy` Resource Location Constraint**
+- **Eliminate idle CPU power, zombie resources & "dark data" storage waste** → **Event-Driven (`Pub/Sub` + `Cloud Run functions` over polling) + `GKE Autopilot` (scale-to-zero) + `Active Assist` Recommender APIs + `Cloud Storage` JSON Lifecycle Policies**
+- **Slash compute-intensive AI/ML training & inference emissions** → **Well-Architected `4Ms` Framework (`Model` compact/distilled · `Machine` Google TPUs up to `5x` efficiency · `Mechanization` hyperscale PUE · `Map` highest `CFE%` batch regions)**
 
 ### Hard Numbers & Architectural Benchmarks
 
@@ -70,6 +75,9 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 | **Performance Telemetry (4 Metrics)** | **`Latency`** (ms) · **`Throughput`** (req/s, MB/s) · **`Utilization`** (vCPU/RAM/I/O) · **`Error Rates`** | Error rates directly hurt performance—dropped connections/failed queries trigger retry loops that inflate latency |
 | **Elastic Compute & Profiling** | `GKE` **`HPA` (`> 75%` avg CPU)** · `Cloud Profiler` flame graphs (e.g., **`−12%` CPU** via loop vectorization) | Absorbs 500% viral spikes automatically and isolates post-deploy code regressions in production |
 | **Caching & Global Edge Stack** | `Memorystore` (`Redis Cluster` + `TTL`) · `Cloud CDN` · `HTTP/3` & `QUIC` · `Premium Network Service Tier` | Offloads hot DB reads, cuts edge delivery from seconds to ms & bypasses public internet congestion |
+| **GHG Protocol Scopes (1 / 2 / 3)** | **`Scope 1`** (Direct owned) · **`Scope 2`** (Purchased electricity/cooling) · **`Scope 3`** (Value-chain / public cloud) | Public cloud usage (Google Cloud) reports under **Scope 3**; `GSF SCI` tracks direct CO2 per functional unit |
+| **Low-Carbon Region (`CFE%`) Gain** | Moving batch clusters **`20% → 90% CFE`** cuts gross carbon emissions **up to `10x`** with **zero code changes** | Fastest sustainability lever for non-latency-sensitive batch workloads; lock via `Org Policy` Resource Location |
+| **Dark Data Lifecycle & AI 4Ms** | `Cloud Storage` JSON lifecycle (**`30d` Cold → `90d` Delete**) · Google **TPUs** (**up to `5x`** energy efficiency vs. standard processors) | Eliminates passive warm-disk "dark data" and cuts AI/ML training energy alongside compact models & hyperscale `PUE` |
 
 ![Cloud Evolution & GCP Service Abstraction Spectrum](./images/architecture-and-design/01-cloud-evolution-and-service-models.png)
 *Visual Bridge: Maps the three waves of cloud infrastructure evolution directly onto Google Cloud's service abstraction spectrum so you can instantly anchor every PCA "minimize operational overhead" question.*
@@ -122,6 +130,11 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 | **`Cloud Memorystore` (`Redis Cluster`) & Cache Invalidation** | In-memory buffer intercepting frequently accessed, rarely changing ("hot") DB reads with strict `TTL` policies and instant purge on updates. | Intermediate |
 | **`Cloud CDN`, `HTTP/3` (`QUIC`) & `Premium Network Tier`** | Final-mile global acceleration: edge media caching (`Cloud CDN`), faster mobile handshakes (`HTTP/3`/`QUIC`), and Google's private global fiber backbone (`Premium Tier`). | Advanced |
 | **`OpenTelemetry`, `Cloud Trace` & `Cloud Profiler`** | Continuous performance observability: vendor-neutral auto-instrumentation (`OpenTelemetry`), distributed microservice hop tracing (`Cloud Trace`), and production CPU/memory flame graphs (`Cloud Profiler`). | Advanced |
+| **Carbon Reporting Frameworks (`WSG`, `SCI`, `GHG Protocol`)** | Auditable green standards: `W3C WSG` (web/digital design efficiency), `GSF SCI` (carbon rate per functional unit), and `GHG Protocol` (Scope 1 direct, Scope 2 electricity, Scope 3 value-chain/public cloud). | Foundation |
+| **Carbon Telemetry (`roles/billing.carbonViewer` & `BigQuery` Export)** | Continuous FinOps/GreenOps measurement loop pairing least-privilege billing-level read-only IAM access with automated daily `BigQuery` carbon exports joined against Cloud Billing data. | Intermediate |
+| **Low-Carbon Regions (`CFE%`, `Region Picker`, `Org Policy`)** | Placing non-latency-sensitive batch compute on cleaner grids using published `CFE%` signals, `Google Cloud Region Picker`, and `Organization Policy` Resource Location Constraints. | Intermediate |
+| **Idle-Waste & Dark-Data Elimination** | Replacing polling with event-driven `Pub/Sub` + `Cloud Run functions`, scaling overnight containers to zero with `GKE Autopilot`, reclaiming zombies via `Active Assist`, and expiring "dark data" via `Cloud Storage` JSON lifecycle rules. | Intermediate |
+| **AI/ML Optimization (`4Ms` Framework)** | Four-part green ML pattern: compact/distilled **Model**, Google **Machine** (TPUs up to 5x efficiency), hyperscale Cloud **Mechanization** (superior PUE), and **Map** batch training to highest `CFE%` regions. | Advanced |
 
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
@@ -135,6 +148,7 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 8. **Architecting for Reliability (SLI/SLO/SLA → HA Surge Handling → DR):** Define realistic reliability contracts (rejecting impossible 100% uptime via `SLIs`, `SLOs`, and legal `SLAs`), eliminate single points of failure with `Load Balancing` + `Autoscaler` for day-to-day HA, and prepare for catastrophic regional outages or DB deletions by aligning `RTO`/`RPO` with `Cold`, `Warm`, or `Hot Standby`.
 9. **Running Cost-Aware FinOps (Visibility → Utilization → Pricing):** Establish granular attribution (`Labels`, `BigQuery` billing export, `FinOps Hub`, `Cloud Billing Budget API`), eliminate compute/storage/egress waste (`MIG` autoscaling, `Spot VMs`, `Object Lifecycle Management`, same-region co-location, managed `Cloud SQL`), and lock in steady-state savings (`Resource-Based CUDs` & `SUDs`).
 10. **Optimizing End-to-End Performance (Measure → Compute → Data → Network → Profile):** Baseline the 4 core telemetry metrics (`Latency`, `Throughput`, `Resource Utilization`, `Error Rates`), match elastic compute (`GKE` auto-scaling + `HPA` + regional placement), offload hot DB reads (`Cloud Memorystore for Redis Cluster` + strict `TTL`), accelerate the final mile (`Cloud CDN` + `HTTP/3`/`QUIC` + `Premium Network Service Tier`), and run continuous production analysis (`OpenTelemetry`, `Cloud Trace`, `Cloud Profiler`).
+11. **Operationalizing Sustainability & GreenOps (Standards → Telemetry → Regions → Efficiency → 4Ms AI):** Anchor reporting in `W3C WSG`, `GSF SCI`, and `GHG Protocol` (Scope 3 for public cloud), run the continuous Carbon Telemetry Loop (`roles/billing.carbonViewer` + daily `BigQuery` export joined with Billing), shift non-latency-sensitive batch jobs to high-`CFE%` regions (`Region Picker` + `Org Policy` Resource Location Constraint), eliminate idle compute and "dark data" (`Pub/Sub` + `Cloud Run functions`, `GKE Autopilot`, `Active Assist`, `Cloud Storage` JSON lifecycle), and apply the **4Ms Framework** (`Model`, `Machine/TPUs`, `Mechanization/PUE`, `Map`) to AI/ML workloads.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
@@ -260,6 +274,28 @@ summary: PCA-level decision framework covering cloud service abstraction models 
   - *`OpenTelemetry`:* Open-source instrumentation standard that automatically generates vendor-neutral metrics, logs, and traces across the codebase without vendor lock-in.
   - *`Cloud Trace`:* Distributed tracing tool that visually tracks a single request as it hops across microservices, pinpointing the exact slow API call causing user-facing latency.
   - *`Cloud Profiler`:* Continuous production CPU and memory profiler generating **runtime flame graphs** to expose specific inefficient lines of code (e.g., refactoring an inefficient filter loop into a vectorized operation cut CPU usage by an additional `12%` and lowered latency).
+- **Sustainability Pillar & Carbon Reporting Frameworks (Foundation):**
+  - *Sustainable Architecture = Optimized Architecture:* Ensures workloads are built and operated to be energy-efficient and carbon-aware—simultaneously lowering operational spend, streamlining compute efficiency, and increasing performance.
+  - *W3C Web Sustainability Guidelines (`WSG`):* End-to-end digital product and web design efficiency across design, development, hosting, and product strategy (e.g., optimizing web assets, minifying code, streamlining user workflows) to cut energy use in network infrastructure and client/field devices.
+  - *Green Software Foundation (`GSF`) & Software Carbon Intensity (`SCI`):* Strict mathematical score measuring direct carbon emission rate per functional unit (e.g., kg CO2 per processed delivery order) rather than aggregate corporate offsets.
+  - *Greenhouse Gas (`GHG`) Protocol (3 Scopes):* Global carbon accounting standard separating **Scope 1** (direct emissions from company-owned physical sources), **Scope 2** (indirect emissions from purchased electricity and utility cooling), and **Scope 3** (value-chain emissions, including public cloud usage such as Google Cloud).
+- **Carbon Telemetry Loop & Low-Carbon Region Selection (Intermediate):**
+  - *Continuous FinOps/GreenOps Operational Loop:* Establish a reliable baseline → identify carbon hotspots → deploy active optimizations → institutionalize continuous carbon governance.
+  - *Carbon Footprint Viewer IAM Role (`roles/billing.carbonViewer`):* Grant at the **billing account level** for least-privilege, read-only access to consolidated, pre-calculated carbon metrics without permissions to modify production infrastructure.
+  - *`BigQuery` Carbon Footprint Export:* Automated daily pipeline exporting Carbon Footprint telemetry to `BigQuery`; join with Cloud Billing data and run custom SQL (e.g., kg carbon emissions per database query volume) to isolate highest-emitting projects, workloads, and inefficient legacy architectures.
+  - *Low-Carbon Region Selection (`CFE%` Signals):* Fastest lever to cut emissions for non-latency-sensitive batch workloads (e.g., nightly route optimization) by moving compute to regions on cleaner power grids (higher renewable/nuclear mix vs. fossil fuels). Published annual average **Carbon-Free Energy (`CFE%`)** signals let teams move heavy batch clusters from `20% CFE` to `90% CFE`, slashing gross carbon emissions **up to `10x` with zero code changes**.
+  - *`Google Cloud Region Picker` & `Organization Policy` Guardrails:* Use the interactive **Region Picker** during design to map target audience locations and visually balance cost, round-trip latency, and carbon intensity side-by-side; enforce **Organization Policy Service (Resource Location Constraint)** to lock deployments exclusively to green-approved regions and prevent accidental deployments in carbon-heavy regions.
+- **Resource Usage, Architecture Efficiency & Dark-Data Optimization (Intermediate):**
+  - *Event-Driven over Polling:* Replace continuous polling loops (which keep CPUs in high-power states) with `Pub/Sub` and `Cloud Run functions` so compute sleeps in zero-power states until triggered by an event.
+  - *Serverless Scale-to-Zero:* Migrate container workloads with off-peak traffic drops (e.g., overnight) to `GKE Autopilot` so underlying nodes automatically scale down to zero and consume zero grid energy.
+  - *`Active Assist` Remediation:* Automate scanning, flagging, and reclaiming of zombie resources (idle VMs, abandoned projects, unattached persistent disks) using `Active Assist` Recommender APIs.
+  - *Data & Storage Optimization ("Dark Data"):* Idle data draws continuous grid power and cooling; friction between manual cleanup ideals and developer convenience (infinite retention) creates unclassified, obsolete, duplicate **"dark data"** spinning on warm disks. Enforce automated JSON **`Cloud Storage` Object Lifecycle Management** policies on buckets (e.g., transition logging buckets to cold storage after `30 days` and permanently delete after `90 days`) to eliminate passive storage waste.
+- **AI & Machine Learning Optimization — Well-Architected `4Ms` Framework (Advanced):**
+  - Four-part best practice reducing compute-intensive training and inference emissions:
+    1. **Model Selection:** Pick right-sized, compact, distilled models (e.g., smaller BERT variant) over massive multi-billion parameter dense models when equivalent accuracy is achieved at a fraction of compute and carbon cost.
+    2. **Machine Optimization:** Shift neural network training from general-purpose GPUs to Google-engineered **TPUs**, optimized for matrix math and delivering **up to `5x` higher energy efficiency** than standard processors.
+    3. **Mechanization of Cloud:** Migrate model training from legacy on-premises servers to hyperscale Google Cloud data centers to leverage superior **Power Usage Effectiveness (`PUE`)** and lower electricity/cooling overhead.
+    4. **Map Geographic Placement:** Schedule non-real-time, multi-hour model training batch jobs exclusively in Google Cloud regions with the highest `CFE%`.
 
 ## 3. Decision Matrices & Trade-Offs (Basics → Advanced)
 
@@ -357,6 +393,16 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 | **Global Network & Edge** | `Cloud CDN` + `HTTP/3` (`QUIC`) + `Premium Network Service Tier` | Cross-continent travel delay, legacy handshakes & public internet jitter | Cuts media delivery from seconds to ms; resilient on mobile | `Premium Tier` enters Google's private global fiber at the nearest edge node |
 | **Continuous Profiling** | `OpenTelemetry` + `Cloud Trace` + `Cloud Profiler` (flame graphs) | Post-deploy latency regressions & CPU-hogging production code | Pinpoints slow microservice API hops & inefficient loops (e.g., `−12%` CPU) | `Trace` = cross-service request hops; `Profiler` = in-process CPU/RAM lines |
 
+### 3K. Sustainability & GreenOps — Standards, Telemetry, Efficiency & 4Ms AI
+
+| Sustainability Lever | Primary GCP Service / Standard | Target Waste / Requirement | Carbon & Business Impact | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **Reporting Standards** | `W3C WSG` · `GSF SCI` · `GHG Protocol` (Scope 1/2/3) | Auditable carbon accounting & per-unit software efficiency | Public cloud = **Scope 3**; `SCI` tracks direct CO2/unit (not offsets) | `WSG` cuts client/network energy; `SCI` measures kg CO2 per functional unit |
+| **Carbon Telemetry Loop** | `roles/billing.carbonViewer` + Daily `BigQuery` Carbon Export | Least-privilege carbon visibility & hotspot isolation | Custom SQL joins with Cloud Billing (e.g., kg CO2 per DB query) | Grant `roles/billing.carbonViewer` at **billing account** level (zero infra write) |
+| **Low-Carbon Regions** | `CFE%` Signals · `Region Picker` · `Org Policy` Resource Location | Non-latency-sensitive batch jobs on fossil-heavy grids | `20% → 90% CFE` slashes gross emissions **up to `10x`**, zero code change | Enforce green-approved regions via `Org Policy` Resource Location Constraint |
+| **Compute & Storage Efficiency** | `Pub/Sub` + `Cloud Run functions` · `GKE Autopilot` · `Active Assist` · `Cloud Storage` Lifecycle | Polling CPUs, overnight idle nodes, zombie VMs/disks & "dark data" | Zero-power idle sleep, zombie reclamation & `30d` Cold → `90d` Delete | Replace polling with event-driven triggers & manual cleanup with JSON lifecycle |
+| **AI/ML `4Ms` Framework** | **Model** (distilled) · **Machine** (`TPUs`) · **Mechanization** (`PUE`) · **Map** (high `CFE%`) | Energy-intensive neural net training & dense inference | `TPUs` deliver **up to `5x`** higher energy efficiency + superior cloud `PUE` | Pick compact models over oversized dense models when accuracy is equivalent |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
@@ -377,6 +423,9 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 > - **Error Rates Are a Performance Metric:** Dropped connections and failed DB queries trigger costly software retry loops that inflate end-to-end latency—always track `Error Rates` alongside `Latency`, `Throughput`, and `Resource Utilization`.
 > - **`Cloud Trace` vs. `Cloud Profiler` vs. `OpenTelemetry`:** Use `OpenTelemetry` for vendor-neutral app instrumentation, `Cloud Trace` to pinpoint which **microservice API hop** is slow, and `Cloud Profiler` (runtime flame graphs) to find which **line of code** is hogging CPU/RAM in production.
 > - **Final-Mile Acceleration Trio:** Combine `Cloud CDN` (edge caching) + `HTTP/3` & `QUIC` (faster mobile handshakes) + `Premium Network Service Tier` (Google's private global fiber) whenever a prompt asks for lowest global user latency.
+> - **GreenOps Reporting & Telemetry:** Public cloud emissions fall under **GHG Protocol Scope 3**; `GSF SCI` measures direct CO2 per functional unit (not corporate offsets); grant **`roles/billing.carbonViewer`** at the billing account level and join daily `BigQuery` Carbon Footprint exports with Cloud Billing data to pinpoint hotspots.
+> - **Fastest Zero-Code Carbon Cut:** For non-latency-sensitive batch jobs, shifting from a `20% CFE` to a `90% CFE` region cuts gross emissions **up to `10x`** with zero code changes—balance latency/cost/carbon in **`Google Cloud Region Picker`** and lock deployments with **`Organization Policy` Resource Location Constraint**.
+> - **AI/ML `4Ms` Recall:** **Model** (compact/distilled) · **Machine** (Google `TPUs`, up to `5x` higher energy efficiency) · **Mechanization** (hyperscale cloud `PUE` over on-prem) · **Map** (highest `CFE%` regions for multi-hour batch training).
 > - **Polyglot Architecture Rule:** Production GCP architectures combine purpose-built services across [Storage & Databases](./storage-and-databases.md) and [Networking & Hybrid](./networking-and-hybrid.md).
 
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
@@ -412,6 +461,9 @@ flowchart LR
 
 ![Google Cloud Performance Optimization: Metrics, Elasticity, Caching, Edge & Profiling](./images/architecture-and-design/08-performance-optimization-pillar.png)
 *Visual Bridge: Deep-dives into Pillar 5 (Performance Optimization)—connecting the 4 telemetry baselines, GKE HPA elasticity, Memorystore Redis caching with TTL invalidation, global edge acceleration (CDN, HTTP/3/QUIC, Premium Tier), and continuous production profiling.*
+
+![Google Cloud Sustainability Pillar: GreenOps, Carbon Telemetry & 4Ms AI](./images/architecture-and-design/09-sustainability-pillar-greenops.png)
+*Visual Bridge: Completes the Well-Architected series with Pillar 6 (Sustainability)—connecting WSG/SCI/GHG carbon standards, the BigQuery Carbon Telemetry loop, CFE% region selection with Org Policy guardrails, event-driven/scale-to-zero/dark-data efficiency, and the AI/ML 4Ms framework.*
 
 ## 5. When NOT to Use (Anti-Patterns & Distractor Traps)
 
@@ -450,6 +502,10 @@ flowchart LR
 - **Do NOT cache "hot" data in `Cloud Memorystore` without strict `TTL` / cache invalidation:** Failing to purge stale entries when a user updates their profile causes data inconsistency; always pair `Memorystore` with strict `TTL` policies and invalidation on writes.
 - **Do NOT confuse `Cloud Trace` vs. `Cloud Profiler`:** `Cloud Trace` follows a **single request across microservice hops** to find slow API calls; `Cloud Profiler` analyzes **in-process CPU & memory flame graphs** in production to expose inefficient code loops.
 - **Do NOT serve global high-resolution media directly from a single origin region over legacy protocols:** Always accelerate the final mile with `Cloud CDN` (edge caching), `HTTP/3` & `QUIC` (faster mobile handshakes), and `Premium Network Service Tier` (Google's private global fiber).
+- **Do NOT classify public cloud usage as GHG Scope 1 or Scope 2 (or substitute corporate offsets for `SCI`):** Public cloud emissions (Google Cloud) belong to **Scope 3** (value chain), and `GSF SCI` strictly measures direct carbon emission rate per functional unit (e.g., kg CO2 per order) rather than aggregate offsets.
+- **Do NOT grant broad billing or infrastructure write roles for sustainability reporting:** Use **`roles/billing.carbonViewer`** at the billing account level for least-privilege, read-only access to pre-calculated carbon metrics, and export daily to `BigQuery` for custom SQL analysis.
+- **Do NOT use continuous polling loops or rely on manual storage cleanup:** Polling keeps CPUs in high-power states (use event-driven `Pub/Sub` + `Cloud Run functions` and `GKE Autopilot` scale-to-zero instead), and manual deletion creates warm-disk **"dark data"** (enforce automated JSON `Cloud Storage` Object Lifecycle policies and `Active Assist` zombie reclamation).
+- **Do NOT train massive dense models on legacy on-premises servers or general-purpose GPUs when compact models and `TPUs` suffice:** Apply the **`4Ms` Framework**—compact/distilled **Model**, Google **TPUs** (up to `5x` energy efficiency), hyperscale cloud **Mechanization** (`PUE`), and **Map** batch training to highest-`CFE%` regions.
 
 ## 6. Case Study Links & 60-Second Scenario Drill
 
@@ -557,4 +613,16 @@ flowchart LR
 <summary><strong>Q16:</strong> After a code release, users report intermittent rendering delays. Engineers want vendor-neutral instrumentation, a way to identify which microservice API hop is slow, and a tool to inspect production CPU flame graphs to optimize an inefficient loop. Which three tools fit?</summary>
 
 **Answer:** **`OpenTelemetry` (vendor-neutral instrumentation), `Cloud Trace` (distributed microservice request hops), and `Cloud Profiler` (production CPU/memory flame graphs)** — `Cloud Trace` isolates the slow API call across services, while `Cloud Profiler` pinpoints the exact inefficient code line in production (e.g., refactoring a loop to cut CPU usage by 12%).
+</details>
+
+<details>
+<summary><strong>Q17:</strong> A sustainability team needs read-only access to Google Cloud carbon metrics (reported under GHG Protocol) to join with billing data and measure kg CO2 per database query, while preventing teams from accidentally deploying nightly batch jobs in low-CFE% regions. Which controls apply?</summary>
+
+**Answer:** **`roles/billing.carbonViewer` (billing-account level) + Daily `BigQuery` Carbon Footprint Export (joined with Cloud Billing SQL) + `Google Cloud Region Picker` + `Organization Policy` Resource Location Constraint** — Public cloud emissions report under **GHG Scope 3**, shifting batch clusters from `20% → 90% CFE` cuts emissions up to `10x` with zero code changes, and Org Policy locks deployments to green-approved regions.
+</details>
+
+<details>
+<summary><strong>Q18:</strong> An enterprise wants to eliminate overnight idle container power, continuous CPU polling waste, unattached disks, warm-disk "dark data" logs, and high AI training energy costs. Which Sustainability & 4Ms levers solve all five?</summary>
+
+**Answer:** **`GKE Autopilot` (overnight scale-to-zero), event-driven `Pub/Sub` + `Cloud Run functions` (replaces polling), `Active Assist` Recommender APIs (reclaims zombie VMs/disks), `Cloud Storage` JSON Object Lifecycle Management (e.g., `30d` Cold → `90d` Delete), and the AI/ML `4Ms` Framework (compact/distilled `Model`, Google `TPUs` up to `5x` efficiency, hyperscale cloud `PUE`, and `Map` training to highest-`CFE%` regions)** — Eliminates architectural idle waste and passive storage/AI energy draw while lowering cloud spend.
 </details>
