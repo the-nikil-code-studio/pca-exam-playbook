@@ -3,9 +3,9 @@ title: Data Engineering & Analytics
 domain: Data Engineering & Analytics
 order: 5
 examWeight: High
-tags: [dataflow, dataproc, cloud-composer, bigquery, bigtable, datastream, pubsub, cloud-storage, object-tables, data-lake, data-warehouse, alloydb, el, elt, etl, pipelines]
+tags: [dataflow, dataproc, cloud-composer, bigquery, bigtable, datastream, pubsub, cloud-storage, object-tables, data-lake, data-warehouse, alloydb, knowledge-catalog, dataplex, metadata-management, el, elt, etl, pipelines]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide to Data Engineering on Google Cloud—covering data engineer responsibilities, source-to-sink pipeline stages, data formats, Data Lake vs. Data Warehouse, BigQuery architecture & IAM, pipeline patterns (EL, ELT, ETL), core services, replication, and workflow automation.
+summary: Progressive PCA guide to Data Engineering on Google Cloud—covering data engineer responsibilities, source-to-sink pipeline stages, data formats, Data Lake vs. Data Warehouse, BigQuery architecture & IAM, Knowledge Catalog (Dataplex) metadata governance & lake zones, pipeline patterns (EL, ELT, ETL), core services, replication, and workflow automation.
 ---
 
 # Data Engineering & Analytics
@@ -13,10 +13,11 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Trace data from **Data Source → Data Sink** across the **4 Pipeline Stages** (*Replicate & Migrate → Ingest → Transform → Store*): land raw multi-format assets in a **Cloud Storage Data Lake** (or stream via **Pub/Sub**), pick the transform pattern (**EL**, **ELT** in **BigQuery**, or **ETL** via **Dataflow** / **Dataproc**), serve curated analytics from a **BigQuery Data Warehouse** (`project.dataset.table`) or **Bigtable**, and orchestrate with **Cloud Composer**.
+> **PCA Shortcut:** Trace data from **Data Source → Data Sink** across the **4 Pipeline Stages** (*Replicate & Migrate → Ingest → Transform → Store*): land raw multi-format assets in a **Cloud Storage Data Lake** (or stream via **Pub/Sub**), govern distributed metadata & lake zones (**Raw → Curated**) with **Knowledge Catalog (formerly Dataplex)**, pick the transform pattern (**EL**, **ELT** in **BigQuery**, or **ETL** via **Dataflow** / **Dataproc**), serve curated analytics from **BigQuery** (`project.dataset.table`) or **Bigtable**, and orchestrate with **Cloud Composer**.
 
 - **Data lake ingestion for diverse/unstructured data sources (static websites, uploads, images, videos, docs, audio)** → **Cloud Storage** *(HTTP / ranged GETs, up to `5 TB/object`, 4 classes; + **BigQuery Object Tables** for read-only metadata access)*
 - **Asynchronous messaging ingestion delivering events/data from external systems** → **Pub/Sub**
+- **Centralized metadata discovery, unified governance/classification/lifecycle, breaking silos & Lake/Zone access control** → **Knowledge Catalog** *(formerly Dataplex / Dataplex Universal Catalog)*
 - **Structured operational databases feeding pipelines (no one-size-fits-all)** → **Cloud SQL** (managed relational), **AlloyDB** (high-perf PostgreSQL), **Spanner** (global horizontal relational), **Firestore** (serverless NoSQL docs) — see [Storage & Databases](./storage-and-databases.md)
 - **Unified serverless batch + streaming ETL / Apache Beam** → **Dataflow**
 - **Managed Apache Spark / Hadoop lift-and-shift or existing Spark jobs** → **Dataproc** *(Managed service for Apache Spark)*
@@ -34,6 +35,7 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | **Cloud Storage Object Limit & Classes** | **Up to 5 TB/object** · **4 Classes:** `Standard` · `Nearline` · `Coldline` · `Archive` · HTTP ranged `GET`s | Object name is the only key; select storage class by expected access frequency |
 | **BigQuery Speed, Naming & Interfaces** | **TB in seconds · PB in minutes** · **`project.dataset.table`** · **3 Interfaces:** Console SQL, `bq` CLI, REST API (**7 languages**) | Confirms BigQuery for massive OLAP scans and exact resource referencing/IAM scoping |
 | **BigQuery IAM Granularity** | **Dataset · Table · View · Column** *(+ Row-Level Security)* · Min **read permission** on target table/view | Enforces least-privilege analytics governance without duplicating tables |
+| **Knowledge Catalog Lake Zones** | **Raw Zone** (Data Engineers & Data Scientists) → **Curated Zone** (All users including Analysts) | Governs progressive data refinement with centralized security and distributed ownership |
 | **Core Pipeline Patterns** | **3 Patterns:** `EL` · `ELT` · `ETL` | Determines whether transformation happens never (staging), in-warehouse (BigQuery), or in-flight (Dataflow/Dataproc) |
 | **Bigtable Scale & Latency** | **`>1 TB`** datasets · **consistent `<10ms`** latency | Separates Bigtable (wide-column NoSQL sink) from BigQuery (interactive SQL OLAP) |
 | **Open-Source Managed Equivalents** | **Dataflow** = Apache Beam · **Dataproc** = Apache Spark/Hadoop · **Cloud Composer** = Apache Airflow | Eliminates self-managed VM distractors when prompts ask for managed open-source tooling |
@@ -69,6 +71,8 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | **Dataflow** | Fully managed, serverless execution service for unified batch and streaming data processing built on Apache Beam. | Advanced |
 | **Dataproc** | Managed Google Cloud service for running Apache Spark and Apache Hadoop clusters/jobs for big data processing and ETL. | Advanced |
 | **Cloud Composer** | Fully managed workflow orchestration service built on Apache Airflow to author, schedule, and monitor multi-step data pipelines. | Advanced |
+| **Knowledge Catalog** *(formerly Dataplex / Dataplex Universal Catalog)* | Comprehensive data management and metadata governance solution to centrally discover, manage, monitor, and govern distributed organizational data. | Advanced |
+| **Lake & Zone Access Pattern** | Organizes a data lake into **Raw zone** (Data Engineers & Data Scientists) and **Curated zone** (all users including Analysts) to control access as data is refined. | Advanced |
 
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
@@ -76,7 +80,7 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 2. **Stage 1 — Data Replication & Migration (Module 2):** Bring data from external or internal operational systems (e.g., **Cloud SQL**, **AlloyDB**, **Spanner**, **Firestore**, or on-prem databases) into Google Cloud using managed migration and continuous CDC tools such as **Datastream** for further refinement.
 3. **Stage 2 — Ingest into a Data Lake or Message Bus:** Land incoming multi-format raw data into a **Cloud Storage** data lake (unstructured, semi-structured, or structured objects up to 5 TB via HTTP) or stream events asynchronously from external systems via **Pub/Sub**.
 4. **Stage 3 — Transform via EL, ELT, or ETL (Modules 3–5):** Adjust, modify, join, or customize data to match downstream reporting or ML requirements—loading raw directly (**EL**), transforming in-warehouse with SQL (**ELT** in **BigQuery**), or transforming in flight with **Dataflow** (serverless Apache Beam) or **Dataproc** (managed Apache Spark) (**ETL**).
-5. **Stage 4 — Store into Final Data Sinks & Govern Access:** Deposit processed, aggregated data into a **BigQuery** data warehouse (`project.dataset.table`, governed by dataset/table/view/column IAM and row-level security) or **Bigtable** (`<10ms` NoSQL key-value sink), or query unstructured Cloud Storage assets via **BigQuery Object Tables**.
+5. **Stage 4 — Store into Final Data Sinks & Govern Metadata/Access:** Deposit processed, aggregated data into a **BigQuery** data warehouse (`project.dataset.table`, governed by dataset/table/view/column IAM and row-level security) or **Bigtable** (`<10ms` NoSQL key-value sink), query unstructured Cloud Storage assets via **BigQuery Object Tables**, and centrally govern distributed lakes/zones (**Raw → Curated**) with **Knowledge Catalog (formerly Dataplex)**.
 6. **Workflow Automation & Production Operations (Module 6):** Automate, schedule, and coordinate dependencies across replication, ingestion, transformation, and storage tasks using **Cloud Composer** (managed Apache Airflow) to operationalize pipelines in production settings.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
@@ -119,6 +123,14 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 - **Cloud Composer — Managed Service for Apache Airflow (Advanced):**
   - *Role:* Managed Apache Airflow orchestration service.
   - *Why It Matters:* Powers the **Automation Techniques** focus area—coordinating multi-step dependencies across Datastream, Dataflow, Dataproc, and BigQuery jobs via Python DAGs.
+- **Metadata Management & Knowledge Catalog — formerly Dataplex / Dataplex Universal Catalog (Advanced):**
+  - *Why Metadata Matters:* Metadata makes distributed organizational data more manageable, discoverable, and useful across teams.
+  - *Governance & Discovery:* Breaks down data silos, centralizes security and governance while enabling **distributed ownership**, and supports searching and discovering data by **business context**.
+  - *Intelligence & Ecosystem:* Provides built-in data intelligence, open-source tool support, and a robust partner ecosystem to improve data trust and accelerate time to insights.
+  - *Unified Standardization:* Standardizes and unifies metadata, security policies, governance, classification, and data lifecycle management across distributed data.
+  - *Lake & Zone Access Pattern (Common Use Case):* Organizes a data lake into logical zones to enforce access control as data moves from raw to refined:
+    - **Raw Zone:** Accessed by **data engineers** and **data scientists**.
+    - **Curated Zone:** Refined, trusted data accessed by **all users (including analysts)**.
 
 ## 3. Decision Matrices & Trade-Offs (Basics → Advanced)
 
@@ -164,10 +176,19 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | **Dataproc** | Managed Apache Spark / Hadoop | ETL & Big Data Migration | Lift-and-shift Hadoop/Spark jobs, PySpark/Scala pipelines | Pick when prompt explicitly mentions existing Spark/Hadoop investments |
 | **Cloud Composer** | Managed Apache Airflow | Workflow Automation / Orchestration | Scheduling & orchestrating complex multi-service DAG pipelines | Orchestrates jobs—never executes heavy data transformations itself |
 
+### 3F. Metadata Governance & Data Lake Zones (Knowledge Catalog)
+
+| Capability / Zone | Scope & Role | Authorized Consumers / Ecosystem | Exam Pro Tips |
+| --- | --- | --- | --- |
+| **Knowledge Catalog** *(formerly Dataplex / Dataplex Universal Catalog)* | Centralized discovery, metadata, security policies, governance, classification & lifecycle across distributed data | Cross-org teams (centralized governance + **distributed ownership**); open-source & partner ecosystem | Pick when prompts ask to **break data silos**, **search by business context**, and **unify governance** without moving data |
+| **Raw Zone** *(Data Lake)* | Landing zone for unprocessed incoming data prior to cleaning or schema standardization | **Data Engineers** and **Data Scientists** | Restrict broad business-user access here to prevent unreliable reporting on raw, unvalidated data |
+| **Curated Zone** *(Data Lake)* | Refined, validated, and governed data ready for downstream consumption | **All users (including Analysts)** | Standard destination for trusted dashboards, BI queries, and org-wide self-service analytics |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
+> - **Centralized Governance + Distributed Ownership:** Use **Knowledge Catalog (formerly Dataplex / Dataplex Universal Catalog)** to unify metadata, security policies, classification, and lifecycle across silos while letting domain teams retain ownership—and separate **Raw zone** (engineers/data scientists) from **Curated zone** (all users/analysts).
 > - **BigQuery Hierarchy & IAM Governance:** Always reference tables as `project.dataset.table`. Apply least-privilege IAM at the **dataset, table, view, or column level** (plus **row-level security**) instead of copying tables per team; querying always requires at least **read permissions** on the target table or view.
 > - **Cloud Storage Data Lake Mechanics:** Objects are addressed solely by **object name** (the only key), accessed over **HTTP** (supporting **ranged `GET`s** for partial reads without downloading entire multi-TB files), and tiered across **4 storage classes** (`Standard`, `Nearline`, `Coldline`, `Archive`) by access frequency.
 > - **Ingest Stage Split (`Cloud Storage` vs. `Pub/Sub`):** Use **Cloud Storage** as the data lake landing zone for files and diverse/unstructured sources; use **Pub/Sub** for asynchronous, decoupled message/event delivery from external systems.
@@ -180,13 +201,16 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
 
 > [!NOTE]
-> **Visual-First Rule:** Visual 01 above maps the 3 pipeline patterns and 6 core services. Visual 02 traces the 4 end-to-end pipeline stages from **Data Source** to **Data Sink**, and Visual 03 contrasts **Data Lake vs. Data Warehouse** alongside **BigQuery's** interfaces, hierarchy, and IAM model. The complementary Mermaid flowchart routes exam prompts to the right transform pattern and orchestrator.
+> **Visual-First Rule:** Visual 01 above maps the 3 pipeline patterns and 6 core services. Visual 02 traces the 4 end-to-end pipeline stages from **Data Source** to **Data Sink**, Visual 03 contrasts **Data Lake vs. Data Warehouse** alongside **BigQuery's** interfaces, hierarchy, and IAM model, and Visual 04 anchors **Knowledge Catalog (Dataplex)** metadata governance and **Raw vs. Curated** lake zones. The complementary Mermaid flowchart routes exam prompts to the right transform pattern and orchestrator.
 
 ![Four Pipeline Stages: Data Source to Data Sink](./images/data-engineering-and-analytics/02-source-to-sink-pipeline-stages.png)
 *Visual Bridge: Connects raw Data Sources through the 4 pipeline stages (Replicate & Migrate → Ingest → Transform → Store) into production Data Sinks while separating Structured vs. Unstructured data handling.*
 
 ![Data Lake vs. Data Warehouse & BigQuery Architecture](./images/data-engineering-and-analytics/03-data-lake-vs-warehouse-and-bigquery.png)
 *Visual Bridge: Contrasts the Cloud Storage Data Lake against the BigQuery Data Warehouse and anchors BigQuery's 3 access interfaces, `project.dataset.table` hierarchy, and granular IAM controls.*
+
+![Knowledge Catalog (Dataplex) Metadata Governance & Lake Zones](./images/data-engineering-and-analytics/04-knowledge-catalog-and-lake-zones.png)
+*Visual Bridge: Unifies distributed metadata discovery, security policies, and classification via Knowledge Catalog (formerly Dataplex) and illustrates Raw vs. Curated lake zone access control.*
 
 ```mermaid
 flowchart LR
@@ -209,6 +233,7 @@ flowchart LR
 > [!CAUTION]
 > Classic PCA exam distractors to eliminate immediately:
 
+- **Do NOT grant general analysts direct access to a Data Lake's Raw Zone or manage governance in per-team silos:** Use **Knowledge Catalog (formerly Dataplex / Dataplex Universal Catalog)** to centralize security, metadata, classification, and lifecycle policies with distributed ownership—limiting the **Raw zone** to data engineers/data scientists and exposing refined data to analysts in the **Curated zone**.
 - **Do NOT confuse a Data Lake with a Data Warehouse:** Use a **Data Lake** (**Cloud Storage**) for vast, raw, multi-format data (unstructured/semi-structured/structured) supporting flexible data science; use a **Data Warehouse** (**BigQuery**) for pre-processed, aggregated structured data optimized for long-term BI querying and reporting.
 - **Do NOT duplicate BigQuery tables just to restrict sensitive columns or rows for different teams:** Use BigQuery's native **column-level IAM**, **authorized views**, and **row-level security** instead of maintaining redundant table copies.
 - **Do NOT assume BigQuery Object Tables store or allow modifying unstructured files directly:** Object tables are *read-only metadata tables* pointing to unstructured objects stored in **Cloud Storage**—never try to ingest/mutate binary media directly inside standard BigQuery tables.
@@ -276,4 +301,10 @@ flowchart LR
 <summary><strong>Q8:</strong> Analysts in different regions must query the same `corp-prod.sales.orders` BigQuery table, but regional managers should only see rows for their own region and must not see the `credit_card_hash` column. How do you enforce this without creating separate tables?</summary>
 
 **Answer:** **BigQuery Granular IAM (Column-Level Access + Row-Level Security)** — Apply column-level security to hide `credit_card_hash` and row-level security policies to filter by region, while granting read permissions on the single `project.dataset.table`.
+</details>
+
+<details>
+<summary><strong>Q9:</strong> An enterprise has distributed data across multiple teams and wants to break data silos, enable business-context data discovery, unify security/classification/lifecycle policies with distributed ownership, and separate raw lake access (engineers/data scientists) from refined data access (analysts). Which Google Cloud solution and pattern fit best?</summary>
+
+**Answer:** **Knowledge Catalog (formerly Dataplex / Dataplex Universal Catalog) with the Lake & Zone Access Pattern** — Centralizes metadata discovery, governance, and lifecycle policies while preserving distributed ownership, restricting data engineers and data scientists to the **Raw zone** and exposing refined data to all users (including analysts) in the **Curated zone**.
 </details>
