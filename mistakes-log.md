@@ -21,6 +21,7 @@ Use this log during your 15-day sprint to turn every missed practice question in
 | Date | Domain | Missed Topic | My Wrong Choice (Distractor) | Correct GCP Answer | Decisive Exam Signal | Related Note |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-25 | Case Study | Dedicated Interconnect 99.99% SLA Topology | 2 Dedicated Interconnects across 2 edge availability domains in 1 metro (99.9% SLA) | **4 Dedicated Interconnects across 2 edge availability domains in 2 metros** | *"99.99% SLA requires 4 connections across 2 edge availability domains in 2 metros; 2 connections in 1 metro = 99.9% SLA"* | [KnightMotives Automotive](https://services.google.com/fh/files/misc/v6.1_pca_knightmotives_automotive_case_study_english.pdf) |
+| 2026-12-26 | Storage & Databases | Cloud Storage Autoclass & Cloud CDN for Media | Object Lifecycle Management to Archive after 30 days + Cloud Run function to copy back to Standard (triggers 365-day early-deletion & retrieval fees on viral resurfaces) | **Cloud Storage Autoclass (terminal Archive) + Cloud CDN behind Global External Application Load Balancer** | *"Unpredictable access patterns (AI-driven viral resurfacing) + growing media storage + minimal ops = Cloud Storage Autoclass (zero early-deletion/retrieval fees) + Cloud CDN"* | [Altostrat Media](https://services.google.com/fh/files/misc/v6.1_pca_altostrat_media_case_study_english.pdf) |
 
 ## 3. When NOT to Use (Personal Trap Checklist)
 
