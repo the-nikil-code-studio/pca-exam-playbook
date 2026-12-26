@@ -3,9 +3,9 @@ title: Data Engineering & Analytics
 domain: Data Engineering & Analytics
 order: 5
 examWeight: High
-tags: [dataflow, dataproc, cloud-composer, bigquery, bigtable, datastream, pubsub, cloud-storage, object-tables, el, elt, etl, pipelines]
+tags: [dataflow, dataproc, cloud-composer, bigquery, bigtable, datastream, pubsub, cloud-storage, object-tables, data-lake, data-warehouse, alloydb, el, elt, etl, pipelines]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide to Data Engineering on Google Cloud—covering data engineer responsibilities, source-to-sink pipeline stages, data formats, pipeline patterns (EL, ELT, ETL), core services (Cloud Storage, Pub/Sub, Dataflow, Dataproc, Cloud Composer, BigQuery, Bigtable, Datastream), replication, and workflow automation.
+summary: Progressive PCA guide to Data Engineering on Google Cloud—covering data engineer responsibilities, source-to-sink pipeline stages, data formats, Data Lake vs. Data Warehouse, BigQuery architecture & IAM, pipeline patterns (EL, ELT, ETL), core services, replication, and workflow automation.
 ---
 
 # Data Engineering & Analytics
@@ -13,15 +13,16 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Trace data from **Data Source → Data Sink** across the **4 Pipeline Stages** (*Replicate & Migrate → Ingest → Transform → Store*): ingest into **Cloud Storage** (data lake / unstructured) or **Pub/Sub** (async messaging), pick the transform pattern (**EL**, **ELT** in **BigQuery**, or **ETL** via **Dataflow** / **Dataproc**), land in **BigQuery** or **Bigtable**, and orchestrate with **Cloud Composer**.
+> **PCA Shortcut:** Trace data from **Data Source → Data Sink** across the **4 Pipeline Stages** (*Replicate & Migrate → Ingest → Transform → Store*): land raw multi-format assets in a **Cloud Storage Data Lake** (or stream via **Pub/Sub**), pick the transform pattern (**EL**, **ELT** in **BigQuery**, or **ETL** via **Dataflow** / **Dataproc**), serve curated analytics from a **BigQuery Data Warehouse** (`project.dataset.table`) or **Bigtable**, and orchestrate with **Cloud Composer**.
 
-- **Data lake ingestion for diverse/unstructured data sources (documents, images, audio)** → **Cloud Storage** *(+ **BigQuery Object Tables** for read-only metadata access)*
+- **Data lake ingestion for diverse/unstructured data sources (static websites, uploads, images, videos, docs, audio)** → **Cloud Storage** *(HTTP / ranged GETs, up to `5 TB/object`, 4 classes; + **BigQuery Object Tables** for read-only metadata access)*
 - **Asynchronous messaging ingestion delivering events/data from external systems** → **Pub/Sub**
+- **Structured operational databases feeding pipelines (no one-size-fits-all)** → **Cloud SQL** (managed relational), **AlloyDB** (high-perf PostgreSQL), **Spanner** (global horizontal relational), **Firestore** (serverless NoSQL docs) — see [Storage & Databases](./storage-and-databases.md)
 - **Unified serverless batch + streaming ETL / Apache Beam** → **Dataflow**
 - **Managed Apache Spark / Hadoop lift-and-shift or existing Spark jobs** → **Dataproc** *(Managed service for Apache Spark)*
 - **Workflow orchestration, DAG scheduling, and pipeline automation (Apache Airflow)** → **Cloud Composer** *(Managed service for Apache Airflow)*
-- **Serverless OLAP data warehouse, structured tabular sink & SQL-based ELT transformations** → **BigQuery**
-- **High-throughput, `<10ms` wide-column NoSQL analytical/operational sink (`>1 TB`)** → **Bigtable**
+- **Serverless OLAP data warehouse, built-in ML/geospatial/BI, SQL ELT & granular IAM** → **BigQuery** *(scans TB in seconds, PB in minutes; `project.dataset.table`)*
+- **High-throughput, `<10ms` wide-column NoSQL key-value/analytical sink (`>1 TB`)** → **Bigtable**
 - **Serverless Change Data Capture (CDC) & operational database replication** → **Datastream**
 
 ### Hard Numbers & SLA Cheat Strip
@@ -30,8 +31,11 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | --- | --- | --- |
 | **4 Pipeline Stages (Source → Sink)** | **1. Replicate & Migrate** → **2. Ingest** (`GCS` / `Pub/Sub`) → **3. Transform** (`EL` / `ELT` / `ETL`) → **4. Store** (`BigQuery` / `Bigtable`) | Anchors which Google Cloud service owns each boundary from raw source to production sink |
 | **2 Primary Data Formats** | **Structured** (tabular: tables, rows, columns) · **Unstructured** (non-tabular: docs, images, audio) | Routes unstructured assets to **Cloud Storage** (with optional read-only **BigQuery Object Tables**) vs. structured sinks |
+| **Cloud Storage Object Limit & Classes** | **Up to 5 TB/object** · **4 Classes:** `Standard` · `Nearline` · `Coldline` · `Archive` · HTTP ranged `GET`s | Object name is the only key; select storage class by expected access frequency |
+| **BigQuery Speed, Naming & Interfaces** | **TB in seconds · PB in minutes** · **`project.dataset.table`** · **3 Interfaces:** Console SQL, `bq` CLI, REST API (**7 languages**) | Confirms BigQuery for massive OLAP scans and exact resource referencing/IAM scoping |
+| **BigQuery IAM Granularity** | **Dataset · Table · View · Column** *(+ Row-Level Security)* · Min **read permission** on target table/view | Enforces least-privilege analytics governance without duplicating tables |
 | **Core Pipeline Patterns** | **3 Patterns:** `EL` · `ELT` · `ETL` | Determines whether transformation happens never (staging), in-warehouse (BigQuery), or in-flight (Dataflow/Dataproc) |
-| **Bigtable Scale & Latency** | **`>1 TB`** datasets · **`<10ms`** latency | Separates Bigtable (wide-column NoSQL sink) from BigQuery (interactive SQL OLAP) |
+| **Bigtable Scale & Latency** | **`>1 TB`** datasets · **consistent `<10ms`** latency | Separates Bigtable (wide-column NoSQL sink) from BigQuery (interactive SQL OLAP) |
 | **Open-Source Managed Equivalents** | **Dataflow** = Apache Beam · **Dataproc** = Apache Spark/Hadoop · **Cloud Composer** = Apache Airflow | Eliminates self-managed VM distractors when prompts ask for managed open-source tooling |
 | **Data Engineering Lifecycle** | **6 Core Focus Areas:** Tasks/Components → Replication/Migration → EL → ELT → ETL → Automation | Maps end-to-end data platform design from ingestion through automated production workflows |
 
@@ -50,14 +54,17 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | **Data Engineering on Google Cloud** | The discipline of building data pipelines to prepare, transform, manage, and store data assets for dashboards, reports, ML models, and data-driven business decisions. | Foundation |
 | **Data Source vs. Data Sink** | **Data source** is the starting point holding raw, unprocessed data from any system/app; **Data sink** is the final reservoir storing processed, usable data for analysis and decision-making. | Foundation |
 | **Structured vs. Unstructured Data** | **Structured** is tabular data (tables, rows, columns); **Unstructured** is non-tabular data (documents, images, audio) primarily stored in Cloud Storage. | Foundation |
-| **Cloud Storage (Ingestion Data Lake)** | Object-based data lake at the **Ingest** stage holding diverse raw and unstructured data sources for downstream processing. | Foundation |
+| **Data Lake** | Vast, centralized repository storing raw, unprocessed data across unstructured, semi-structured, and structured formats for flexible data science, app, and BI use cases. | Foundation |
+| **Data Warehouse** | Structured repository storing pre-processed, aggregated data from multiple sources, optimized for long-term business analysis, querying, and reporting (often standalone). | Foundation |
+| **Cloud Storage (Ingestion Data Lake)** | Object store built for availability, durability, scalability, and consistency—accessed via HTTP (including ranged `GET`s) with object name as the only key and 4 access-frequency classes. | Foundation |
 | **Pub/Sub** | Asynchronous messaging service at the **Ingest** stage that reliably delivers event/message streams from external systems into Google Cloud. | Foundation |
 | **Extract and Load (EL)** | Pipeline pattern that extracts data from sources and loads it directly into target storage (e.g., Cloud Storage or BigQuery) without upfront transformation. | Foundation |
-| **BigQuery** | Serverless, petabyte-scale analytical data warehouse acting as a **Store** data sink and SQL engine for in-warehouse transformations. | Foundation |
+| **BigQuery** | Serverless, petabyte-scale OLAP data warehouse with built-in ML, geospatial analysis, and BI, scanning terabytes in seconds and petabytes in minutes. | Foundation |
+| **BigQuery Hierarchy & Granular IAM** | Organizes tables inside datasets scoped to a project (`project.dataset.table`) with IAM applied at dataset, table, view, or column level (plus row-level security). | Intermediate |
 | **BigQuery Object Tables** | Read-only metadata tables in BigQuery that reference unstructured objects stored in Cloud Storage without copying the raw files. | Intermediate |
 | **Datastream** | Serverless Change Data Capture (CDC) and replication service for streaming continuous database changes into Google Cloud destinations. | Intermediate |
 | **Extract, Load, and Transform (ELT)** | Pipeline pattern that loads raw data into the analytical destination (typically BigQuery) first, then transforms it in place using SQL/warehouse compute. | Intermediate |
-| **Bigtable** | Fully managed wide-column NoSQL database serving as a low-latency, high-throughput **Store** data sink at terabyte-to-petabyte scale. | Intermediate |
+| **Bigtable** | Fully managed wide-column NoSQL database serving as a low-latency (`<10ms`), high-throughput key-value **Store** data sink at terabyte-to-petabyte scale. | Intermediate |
 | **Extract, Transform, and Load (ETL)** | Pipeline pattern that extracts data, transforms/cleans/enriches it in flight (e.g., via Dataflow or Dataproc), and loads the processed output into the destination. | Advanced |
 | **Dataflow** | Fully managed, serverless execution service for unified batch and streaming data processing built on Apache Beam. | Advanced |
 | **Dataproc** | Managed Google Cloud service for running Apache Spark and Apache Hadoop clusters/jobs for big data processing and ETL. | Advanced |
@@ -66,10 +73,10 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
 1. **Data Engineer Role, Formats & Source-to-Sink Foundation (Module 1):** Data engineers convert raw, unactionable data from **Data Sources** (structured tabular or unstructured files) into production-ready **Data Sinks** powering dashboards, reports, and ML models—enforcing data currency, accuracy, and operational processes across **4 Pipeline Stages**: *Replicate & Migrate → Ingest → Transform → Store*.
-2. **Stage 1 — Data Replication & Migration (Module 2):** Bring data from external or internal operational systems into Google Cloud using managed migration and continuous CDC tools such as **Datastream** for further refinement.
-3. **Stage 2 — Ingest (Making Data Available Downstream):** Land incoming data as a usable data source via **Cloud Storage** (data lake for batch/unstructured files) or **Pub/Sub** (asynchronous messaging delivering events from external systems).
+2. **Stage 1 — Data Replication & Migration (Module 2):** Bring data from external or internal operational systems (e.g., **Cloud SQL**, **AlloyDB**, **Spanner**, **Firestore**, or on-prem databases) into Google Cloud using managed migration and continuous CDC tools such as **Datastream** for further refinement.
+3. **Stage 2 — Ingest into a Data Lake or Message Bus:** Land incoming multi-format raw data into a **Cloud Storage** data lake (unstructured, semi-structured, or structured objects up to 5 TB via HTTP) or stream events asynchronously from external systems via **Pub/Sub**.
 4. **Stage 3 — Transform via EL, ELT, or ETL (Modules 3–5):** Adjust, modify, join, or customize data to match downstream reporting or ML requirements—loading raw directly (**EL**), transforming in-warehouse with SQL (**ELT** in **BigQuery**), or transforming in flight with **Dataflow** (serverless Apache Beam) or **Dataproc** (managed Apache Spark) (**ETL**).
-5. **Stage 4 — Store into Final Data Sinks:** Deposit processed data in its final form into a **Data Sink** such as **BigQuery** (serverless data warehouse) or **Bigtable** (highly scalable NoSQL database), or reference unstructured Cloud Storage objects via **BigQuery Object Tables**.
+5. **Stage 4 — Store into Final Data Sinks & Govern Access:** Deposit processed, aggregated data into a **BigQuery** data warehouse (`project.dataset.table`, governed by dataset/table/view/column IAM and row-level security) or **Bigtable** (`<10ms` NoSQL key-value sink), or query unstructured Cloud Storage assets via **BigQuery Object Tables**.
 6. **Workflow Automation & Production Operations (Module 6):** Automate, schedule, and coordinate dependencies across replication, ingestion, transformation, and storage tasks using **Cloud Composer** (managed Apache Airflow) to operationalize pipelines in production settings.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
@@ -86,17 +93,22 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
   - *Data Sink (Final Stop):* The curated reservoir where processed and transformed data is stored and readily available for future use, analysis, and decision-making.
   - *Structured Data:* Tabular information organized into tables, rows, and columns (natural fit for **BigQuery** and relational/NoSQL structured sinks).
   - *Unstructured Data:* Non-tabular assets such as documents, images, and audio files—primarily suited for **Cloud Storage**, with optional **BigQuery** integration via **Object Tables** (*read-only metadata tables* referencing unstructured objects stored in Cloud Storage).
+- **Data Lake vs. Data Warehouse & Structured Storage Landscape (Foundation):**
+  - *Data Lake:* Vast, centralized repository storing raw, unprocessed data across **unstructured, semi-structured, and structured** formats; supports flexible use cases including data science, applications, and business decision-making (implemented on **Cloud Storage**).
+  - *Data Warehouse:* Structured repository storing **pre-processed, aggregated** data from multiple sources; optimized for long-term business analysis, querying, and reporting; often operates as a standalone system independent of other storage solutions (implemented on **BigQuery**).
+  - *Structured Data Storage & Database Services (No One-Size-Fits-All):* Select based on application and workload requirements—**Cloud SQL** (managed relational), **AlloyDB** (fully managed, high-performance PostgreSQL), **Spanner** (relational with strong consistency + horizontal scalability), **Firestore** (serverless NoSQL document DB for auto-scaling & easy app dev), **BigQuery** (serverless enterprise OLAP data warehouse), and **Bigtable** (high-performance NoSQL for fast key-value lookups with consistent `<10ms` latency). *(See [Storage & Databases](./storage-and-databases.md) for deep limits and SLAs.)*
 - **Ingestion Layer — Cloud Storage & Pub/Sub (Foundation):**
-  - *Cloud Storage (Data Lake):* Acts as the batch/file ingestion landing zone holding diverse structured and unstructured data sources before transformation or archival.
+  - *Cloud Storage (Data Lake & Object Store):* Built for availability, durability, scalability, and consistency; ideal for unstructured data, static websites, user uploads, images, videos, objects, and blobs. Accessed via **HTTP requests** (including **ranged `GET`s** for partial reads); **object name is the only key**; supports object metadata while treating object content as unstructured bytes. Max object size is **up to 5 TB** per object across **4 storage classes** differentiated by expected access frequency (**Standard**, **Nearline**, **Coldline**, **Archive**).
   - *Pub/Sub (Async Messaging):* Decouples external producers from downstream pipelines by asynchronously delivering streaming messages and events into Google Cloud.
-- **BigQuery (Foundation):**
-  - *Role:* Serverless enterprise data warehouse serving as a primary **Store** data sink and landing zone for **EL** and **ELT** architectures.
-  - *Why It Matters:* Eliminates cluster sizing, transforms raw loaded datasets directly inside the warehouse using standard SQL, and bridges unstructured Cloud Storage files via read-only **Object Tables**.
+- **BigQuery (Foundation → Intermediate):**
+  - *Role & Built-In Capabilities:* Fully managed, serverless enterprise data warehouse for OLAP workloads, big data exploration/processing, and BI reporting—with built-in **Machine Learning**, **Geospatial Analysis**, and **Business Intelligence**.
+  - *Performance & Interfaces:* Scans **terabytes in seconds** and **petabytes in minutes**. Accessible via **3 interfaces**: (1) **Google Cloud console SQL editor**, (2) **`bq` CLI** (Google Cloud SDK), and (3) **REST API** (supporting **7 programming languages**).
+  - *Hierarchy & Access Control (IAM):* Tables are organized into datasets scoped to a GCP project and referenced in SQL, CLI, or code as **`project.dataset.table`**. IAM is applied at the **dataset, table, view, or column level** *(plus **row-level security**)*; querying requires at least **read permissions** on the target table or view. Also bridges unstructured Cloud Storage files via read-only **Object Tables**.
 - **Datastream (Intermediate):**
   - *Role:* Serverless Change Data Capture (CDC) and replication service.
   - *Why It Matters:* Supports the **Replicate & Migrate** stage by continuously streaming changes from operational databases into Google Cloud storage or analytics sinks without heavy manual scripting.
 - **Bigtable (Intermediate):**
-  - *Role:* Managed wide-column NoSQL database for high-throughput, low-latency workloads (`>1 TB`, `<10ms`).
+  - *Role:* High-performance wide-column NoSQL database for fast key-value lookups with consistent `<10ms` latency (`>1 TB`).
   - *Why It Matters:* Serves as a high-speed **Store** data sink for streaming **ETL** pipelines (e.g., IoT telemetry, time-series, financial feeds) where BigQuery's OLAP latency is too high.
 - **Dataflow (Advanced):**
   - *Role:* Serverless, auto-scaling batch and stream processing service (Apache Beam).
@@ -123,10 +135,17 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 
 | Data Format | Structure & Examples | Primary GCP Storage | Analytics Integration & Exam Pro Tips |
 | --- | --- | --- | --- |
-| **Structured Data** | Tabular: tables, rows, and columns (transactions, metrics, logs) | **BigQuery** (OLAP) · **Bigtable** (wide-column NoSQL) | Direct SQL querying in BigQuery or `<10ms` key-based access in Bigtable |
-| **Unstructured Data** | Non-tabular: documents, images, audio files | **Cloud Storage** (object data lake) | Use **BigQuery Object Tables** (*read-only metadata tables*) to query/analyze unstructured GCS objects without duplicating files |
+| **Structured Data** | Tabular: tables, rows, and columns (transactions, metrics, logs) | **BigQuery** (OLAP) · **Bigtable** (`<10ms` NoSQL) · **Cloud SQL / AlloyDB / Spanner / Firestore** (operational) | Direct SQL querying in BigQuery or `<10ms` key-value lookups in Bigtable |
+| **Unstructured Data** | Non-tabular: documents, images, videos, audio, static websites, uploads | **Cloud Storage** (object data lake, up to `5 TB/object`, HTTP ranged `GET`s) | Use **BigQuery Object Tables** (*read-only metadata tables*) to query/analyze unstructured GCS objects without duplicating files |
 
-### 3C. Pipeline Pattern Selection (EL vs. ELT vs. ETL)
+### 3C. Data Lake vs. Data Warehouse
+
+| Architecture | Data State & Formats | Primary Purpose & Consumers | Typical GCP Service | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **Data Lake** | Raw, unprocessed data (**unstructured, semi-structured & structured**) | Flexible exploration: data science, applications, ML, business decision-making | **Cloud Storage** *(4 access-frequency classes)* | Central landing zone before schema is finalized; supports ranged HTTP reads & object metadata |
+| **Data Warehouse** | Pre-processed, aggregated **structured** data from multiple sources | Long-term business analysis, SQL querying, BI reporting (often standalone) | **BigQuery** *(built-in ML, geospatial, BI)* | Scans TB in seconds / PB in minutes; enforce least privilege via dataset/table/view/column/row IAM |
+
+### 3D. Pipeline Pattern Selection (EL vs. ELT vs. ETL)
 
 | Pattern | Processing Order | Primary GCP Services | Best When | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
@@ -134,13 +153,13 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | **ELT** *(Extract, Load & Transform)* | Source → Load Raw → Transform in Warehouse | BigQuery (SQL transformations) | Transformations can be expressed in SQL and you want serverless, low-ops analytics | Default modern pattern for BigQuery when no pre-load masking or complex streaming logic is needed |
 | **ETL** *(Extract, Transform & Load)* | Source → Transform in Flight → Load Curated | Dataflow (Beam) or Dataproc (Spark) → BigQuery / Bigtable | Streaming event enrichment, PII redaction before landing, or existing Spark/Hadoop logic | Choose **Dataflow** for greenfield/streaming serverless; **Dataproc** for existing Spark jobs |
 
-### 3D. Core Data Engineering Services Selection
+### 3E. Core Data Engineering Services Selection
 
 | Service | Open-Source / Category | Primary Pipeline Role | Ideal Workloads | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
 | **Datastream** | Serverless CDC Replication | Replication & Migration / EL | Continuous database replication into BigQuery or Cloud Storage | Pick for minimal-downtime CDC sync from operational DBs |
-| **BigQuery** | Serverless OLAP Warehouse | EL / ELT Target & SQL Engine | Petabyte-scale analytics, BI reporting, SQL-based ELT | Decoupled storage & compute; avoid for `<10ms` row-level OLTP lookups |
-| **Bigtable** | Wide-Column NoSQL | High-Speed Sink / Serving | `>1 TB`, `<10ms` IoT, time-series, AdTech, streaming sinks | Not a relational DB and not for ad-hoc SQL joins; pair with Dataflow |
+| **BigQuery** | Serverless OLAP Warehouse | EL / ELT Target & SQL Engine | Petabyte-scale analytics, BI, ML, geospatial (`project.dataset.table`) | Scans TB in sec / PB in min; IAM down to column + row level; avoid for OLTP |
+| **Bigtable** | Wide-Column NoSQL | High-Speed Sink / Serving | `>1 TB`, consistent `<10ms` key-value lookups, IoT, time-series | Not a relational DB and not for ad-hoc SQL joins; pair with Dataflow |
 | **Dataflow** | Managed Apache Beam | ETL (Batch & Streaming) | Unified batch/stream transforms, windowing, serverless autoscaling | Default GCP choice for greenfield ETL and real-time stream processing |
 | **Dataproc** | Managed Apache Spark / Hadoop | ETL & Big Data Migration | Lift-and-shift Hadoop/Spark jobs, PySpark/Scala pipelines | Pick when prompt explicitly mentions existing Spark/Hadoop investments |
 | **Cloud Composer** | Managed Apache Airflow | Workflow Automation / Orchestration | Scheduling & orchestrating complex multi-service DAG pipelines | Orchestrates jobs—never executes heavy data transformations itself |
@@ -149,6 +168,8 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
+> - **BigQuery Hierarchy & IAM Governance:** Always reference tables as `project.dataset.table`. Apply least-privilege IAM at the **dataset, table, view, or column level** (plus **row-level security**) instead of copying tables per team; querying always requires at least **read permissions** on the target table or view.
+> - **Cloud Storage Data Lake Mechanics:** Objects are addressed solely by **object name** (the only key), accessed over **HTTP** (supporting **ranged `GET`s** for partial reads without downloading entire multi-TB files), and tiered across **4 storage classes** (`Standard`, `Nearline`, `Coldline`, `Archive`) by access frequency.
 > - **Ingest Stage Split (`Cloud Storage` vs. `Pub/Sub`):** Use **Cloud Storage** as the data lake landing zone for files and diverse/unstructured sources; use **Pub/Sub** for asynchronous, decoupled message/event delivery from external systems.
 > - **Unstructured Data in BigQuery:** **BigQuery Object Tables** are *read-only metadata tables* referencing unstructured objects stored in **Cloud Storage**—they enable BigQuery analytics/ML over images, audio, and documents without moving the underlying blobs out of GCS.
 > - **Orchestrator vs. Processor:** **Cloud Composer** (Airflow) *orchestrates* and schedules tasks; **Dataflow** or **Dataproc** *executes* heavy data transformations. Never put heavy compute inside Airflow workers.
@@ -159,10 +180,13 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
 
 > [!NOTE]
-> **Visual-First Rule:** Visual 01 above maps the 3 pipeline patterns and 6 core services. Visual 02 below traces the 4 end-to-end pipeline stages from **Data Source** to **Data Sink** alongside structured vs. unstructured data formats. The complementary Mermaid flowchart routes exam prompts to the right transform pattern and orchestrator.
+> **Visual-First Rule:** Visual 01 above maps the 3 pipeline patterns and 6 core services. Visual 02 traces the 4 end-to-end pipeline stages from **Data Source** to **Data Sink**, and Visual 03 contrasts **Data Lake vs. Data Warehouse** alongside **BigQuery's** interfaces, hierarchy, and IAM model. The complementary Mermaid flowchart routes exam prompts to the right transform pattern and orchestrator.
 
 ![Four Pipeline Stages: Data Source to Data Sink](./images/data-engineering-and-analytics/02-source-to-sink-pipeline-stages.png)
 *Visual Bridge: Connects raw Data Sources through the 4 pipeline stages (Replicate & Migrate → Ingest → Transform → Store) into production Data Sinks while separating Structured vs. Unstructured data handling.*
+
+![Data Lake vs. Data Warehouse & BigQuery Architecture](./images/data-engineering-and-analytics/03-data-lake-vs-warehouse-and-bigquery.png)
+*Visual Bridge: Contrasts the Cloud Storage Data Lake against the BigQuery Data Warehouse and anchors BigQuery's 3 access interfaces, `project.dataset.table` hierarchy, and granular IAM controls.*
 
 ```mermaid
 flowchart LR
@@ -185,12 +209,14 @@ flowchart LR
 > [!CAUTION]
 > Classic PCA exam distractors to eliminate immediately:
 
+- **Do NOT confuse a Data Lake with a Data Warehouse:** Use a **Data Lake** (**Cloud Storage**) for vast, raw, multi-format data (unstructured/semi-structured/structured) supporting flexible data science; use a **Data Warehouse** (**BigQuery**) for pre-processed, aggregated structured data optimized for long-term BI querying and reporting.
+- **Do NOT duplicate BigQuery tables just to restrict sensitive columns or rows for different teams:** Use BigQuery's native **column-level IAM**, **authorized views**, and **row-level security** instead of maintaining redundant table copies.
 - **Do NOT assume BigQuery Object Tables store or allow modifying unstructured files directly:** Object tables are *read-only metadata tables* pointing to unstructured objects stored in **Cloud Storage**—never try to ingest/mutate binary media directly inside standard BigQuery tables.
 - **Do NOT confuse Ingest services with Store (Data Sink) services:** **Pub/Sub** (asynchronous messaging) and **Cloud Storage** (raw data lake) handle the **Ingest** stage; **BigQuery** (warehouse) and **Bigtable** (NoSQL) serve as curated **Store** data sinks.
 - **Do NOT use Cloud Composer to process gigabytes/terabytes of data directly:** Composer is a workflow *orchestrator* (Apache Airflow) for scheduling and dependency management—delegate actual data processing to **Dataflow**, **Dataproc**, or **BigQuery**.
 - **Do NOT use Dataproc for greenfield serverless streaming pipelines:** Managing Spark clusters adds unnecessary ops overhead when **Dataflow** provides fully serverless, autoscaling unified batch + stream processing.
 - **Do NOT use ELT (load raw into BigQuery first) when compliance forbids raw PII from entering the warehouse:** Use an **ETL** pipeline (**Dataflow**) to transform/mask sensitive fields in flight before writing to **BigQuery**.
-- **Do NOT confuse BigQuery vs. Bigtable:** **BigQuery** is for serverless SQL OLAP analytics; **Bigtable** is for `>1 TB`, `<10ms` wide-column NoSQL operational/time-series workloads without SQL joins.
+- **Do NOT confuse BigQuery vs. Bigtable:** **BigQuery** is for serverless SQL OLAP analytics; **Bigtable** is for `>1 TB`, `<10ms` wide-column NoSQL key-value/time-series workloads without SQL joins.
 - **Do NOT confuse Datastream vs. Dataflow:** **Datastream** performs serverless CDC database replication (EL); **Dataflow** performs programmable batch/stream transformations (ETL).
 
 ## 6. Case Study Links & 60-Second Scenario Drill
@@ -198,8 +224,8 @@ flowchart LR
 ### Official PCA Case Study Mapping
 
 - **[Altostrat Media](../case-studies/pdfs/altostrat_media_case_study.pdf):** *High-volume media analytics, unstructured media assets, and content insights pipelines* → **Cloud Storage** (unstructured data lake + **BigQuery Object Tables**) and **Dataflow** / **BigQuery** analytical pipelines orchestrated via **Cloud Composer**.
-- **[Cymbal Retail](../case-studies/pdfs/cymbal_retail_case_study.pdf):** *Modernizing retail reporting and syncing operational store/inventory data for analytics* → **Datastream** (CDC replication) + **ELT** into **BigQuery** for downstream BI.
-- **[KnightMotives Automotive](../case-studies/pdfs/knightmotives_automotive_case_study.pdf):** *Ingesting high-throughput vehicle telemetry streams alongside fleet analytics* → **Pub/Sub** (async ingestion) + **Dataflow** streaming **ETL** writing low-latency telemetry to **Bigtable** and analytical aggregates to **BigQuery**.
+- **[Cymbal Retail](../case-studies/pdfs/cymbal_retail_case_study.pdf):** *Modernizing retail reporting and syncing operational store/inventory data for analytics* → **Datastream** (CDC replication) + **ELT** into **BigQuery** (with dataset/column/row-level IAM for regional store analysts) for downstream BI.
+- **[KnightMotives Automotive](../case-studies/pdfs/knightmotives_automotive_case_study.pdf):** *Ingesting high-throughput vehicle telemetry streams alongside fleet analytics* → **Pub/Sub** (async ingestion) + **Dataflow** streaming **ETL** writing low-latency telemetry to **Bigtable** and geospatial/fleet aggregates to **BigQuery**.
 - **Cross-Domain Links:** [Storage & Databases](./storage-and-databases.md) · [Architecture & Design](./architecture-and-design.md) · [Networking & Hybrid](./networking-and-hybrid.md)
 
 ### 60-Second Scenario Drill (Active Recall)
@@ -238,4 +264,16 @@ flowchart LR
 <summary><strong>Q6:</strong> External applications continuously emit order events that must be decoupled and delivered asynchronously into a Google Cloud data pipeline before transformation. Which service belongs at the Ingest stage?</summary>
 
 **Answer:** **Pub/Sub** — Asynchronous messaging system purpose-built for delivering streaming data from external systems into downstream GCP pipelines; **Cloud Storage** is for batch/file data-lake landing.
+</details>
+
+<details>
+<summary><strong>Q7:</strong> Data scientists need a centralized repository for raw images, JSON logs, and CSV dumps for exploratory ML, while finance needs pre-processed, aggregated tables for quarterly BI reporting. How should you split the storage architecture?</summary>
+
+**Answer:** **Cloud Storage (Data Lake) + BigQuery (Data Warehouse)** — Store raw multi-format data in the Cloud Storage data lake for flexible data science, and land pre-processed, aggregated structured data in BigQuery for fast long-term BI querying.
+</details>
+
+<details>
+<summary><strong>Q8:</strong> Analysts in different regions must query the same `corp-prod.sales.orders` BigQuery table, but regional managers should only see rows for their own region and must not see the `credit_card_hash` column. How do you enforce this without creating separate tables?</summary>
+
+**Answer:** **BigQuery Granular IAM (Column-Level Access + Row-Level Security)** — Apply column-level security to hide `credit_card_hash` and row-level security policies to filter by region, while granting read permissions on the single `project.dataset.table`.
 </details>
