@@ -3,9 +3,9 @@ title: Storage & Databases Selection
 domain: Storage & Databases
 order: 4
 examWeight: High
-tags: [cloud-storage, autoclass, cloud-sql, spanner, firestore, bigtable, bigquery, polyglot]
+tags: [cloud-storage, autoclass, cloud-sql, alloydb, spanner, firestore, bigtable, bigquery, polyglot]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide covering Cloud Storage, Cloud SQL, Spanner, Firestore, Bigtable, and BigQuery—from foundational concepts and service details to hard limits and polyglot trade-offs.
+summary: Progressive PCA guide covering Cloud Storage, Cloud SQL, AlloyDB, Spanner, Firestore, Bigtable, and BigQuery—from foundational concepts and service details to hard limits and polyglot trade-offs.
 ---
 
 # Storage & Databases Selection
@@ -13,11 +13,12 @@ summary: Progressive PCA guide covering Cloud Storage, Cloud SQL, Spanner, Fires
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Match the **data shape, scale, and consistency**: immutable BLOBs (`>10 MB`) → **Cloud Storage**; regional relational OLTP (`<=64 TB`) → **Cloud SQL**; global horizontal ACID relational (`99.999% SLA`) → **Spanner**; real-time mobile/web sync & offline cache → **Firestore**; `>1 TB` high-throughput `<10ms` wide-column/IoT → **Bigtable**; serverless OLAP analytics → **BigQuery**.
+> **PCA Shortcut:** Match the **data shape, scale, and consistency**: immutable BLOBs (`>10 MB`) → **Cloud Storage**; regional relational OLTP (`<=64 TB`) → **Cloud SQL** (or **AlloyDB** for high-performance PostgreSQL); global horizontal ACID relational (`99.999% SLA`) → **Spanner**; real-time mobile/web sync & offline cache → **Firestore**; `>1 TB` high-throughput `<10ms` wide-column/IoT → **Bigtable**; serverless OLAP analytics → **BigQuery**.
 
-- **Immutable objects/BLOBs (`>10 MB` media, backups, archives, pipeline intermediates, up to 5 TiB/object)** → **Cloud Storage**
+- **Immutable objects/BLOBs (`>10 MB` media, static websites, uploads, backups, archives, up to 5 TiB/object, HTTP ranged `GET`s)** → **Cloud Storage**
 - **Unpredictable object access patterns needing automated tiering without manual rules** → **Cloud Storage Autoclass**
 - **Managed regional relational OLTP (MySQL, PostgreSQL, SQL Server, up to 64 TB, read replicas)** → **Cloud SQL**
+- **Fully managed, high-performance PostgreSQL database service** → **AlloyDB**
 - **Global horizontally scalable relational OLTP, strong external consistency, live schema updates, `99.999%` SLA** → **Spanner**
 - **Serverless NoSQL document DB for mobile/web/AI apps with real-time sync, offline caching, ACID txns** → **Firestore**
 - **`>1 TB` wide-column NoSQL, `<10ms` low latency, IoT/AdTech/finance time-series, HBase API, `Data Boost`** → **Bigtable**
@@ -50,6 +51,7 @@ summary: Progressive PCA guide covering Cloud Storage, Cloud SQL, Spanner, Fires
 | **Autoclass** | Bucket-level GCS feature that automatically transitions idle objects to colder storage classes and promotes them back to Standard on access. | Foundation |
 | **Storage Transfer Service / Transfer Appliance** | Managed online batch transfer (`STS`, cloud/HTTP/regions) vs. leased `~1 PB` offline rackable server (`Transfer Appliance`) for massive ingestion. | Foundation |
 | **Cloud SQL** | Fully managed regional relational database service for MySQL, PostgreSQL, and SQL Server with automated patching, backups, and read replicas. | Intermediate |
+| **AlloyDB** | Fully managed, high-performance PostgreSQL-compatible relational database service for demanding enterprise workloads. | Intermediate |
 | **Firestore** | Serverless NoSQL document database (collections/documents) with real-time device sync, offline local caching, and strong consistency. | Intermediate |
 | **Bigtable** | Managed wide-column NoSQL database separating compute from Colossus storage for `>1 TB`, `<10ms` high-throughput time-series/IoT workloads. | Advanced |
 | **Bigtable Data Boost** | Serverless, isolated compute layer for running batch/analytical reads on Bigtable without impacting live application serving latency. | Advanced |
@@ -58,14 +60,14 @@ summary: Progressive PCA guide covering Cloud Storage, Cloud SQL, Spanner, Fires
 
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
-1. **Unstructured Object Foundation:** Start with **Cloud Storage** for immutable files, media, backups, and pipeline staging—choosing **Region / Dual-Region / Multi-Region** placement, **IAM/ACLs**, **Versioning**, and **Lifecycle / Autoclass** rules.
-2. **Regional Operational Databases (Intermediate):** Store structured relational app data in **Cloud SQL** (MySQL/PostgreSQL/SQL Server) or flexible mobile/web JSON documents in **Firestore** (with offline sync and real-time listeners).
+1. **Unstructured Object Foundation:** Start with **Cloud Storage** for immutable files, media, static websites, backups, and pipeline staging—choosing **Region / Dual-Region / Multi-Region** placement, **IAM/ACLs**, **Versioning**, and **Lifecycle / Autoclass** rules.
+2. **Regional Operational Databases (Intermediate):** Store structured relational app data in **Cloud SQL** (MySQL/PostgreSQL/SQL Server) or **AlloyDB** (high-performance PostgreSQL), or flexible mobile/web JSON documents in **Firestore** (with offline sync and real-time listeners).
 3. **Global & Petabyte Scale (Advanced):** When regional relational limits (`64 TB` or single-primary writes) break, graduate to **Spanner**; for `>1 TB` high-throughput `<10ms` NoSQL/IoT streams, use **Bigtable**; feed analytical sinks into **BigQuery** under the **Polyglot Rule**.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
 - **Cloud Storage (Foundation):**
-  - *Object Model & Placement:* Stores immutable objects (not file/folder hierarchies or raw disk blocks) inside globally unique buckets placed in **Region**, **Dual-Region**, or **Multi-Region** locations to minimize latency and provide geo-redundancy.
+  - *Object Model & Placement:* Stores immutable objects (not file/folder hierarchies or raw disk blocks) inside globally unique buckets placed in **Region**, **Dual-Region**, or **Multi-Region** locations for availability, durability, scalability, and consistency. Accessed via **HTTP requests** (including **ranged `GET`s** for partial reads); **object name is the only key**; supports object metadata while treating object content as unstructured bytes (ideal for static websites, user uploads, images, videos, and blobs).
   - *Storage Classes:* All classes share unlimited size, no min object size, uniform APIs/tools, server-side encryption at rest, HTTPS/TLS in transit, and no minimum fee: **Standard** (hot/short-lived), **Nearline** (~once/month, 30d min), **Coldline** (<=once/90d, 90d min), **Archive** (<once/year, 365d min, higher access/ops cost). **Autoclass** automates cooling/promotion.
   - *Access, Versioning & Lifecycle:* **IAM** (inherited project → bucket → object) handles most access control; **ACLs** provide fine-grained overrides. **Versioning** preserves overwritten objects so you can list/restore/permanently delete; **Lifecycle Management** auto-expires or prunes old versions by age, cutoff date, or max retained count.
   - *Ingestion & Integrations:* `gcloud storage`, Console drag-and-drop, **Storage Transfer Service** (other clouds/regions/HTTP(S)), **Transfer Appliance** (~1 PB rackable server), plus native links to BigQuery/Cloud SQL import/export, App Engine assets/logs, Firestore backups, and Compute Engine images/startup scripts.
@@ -98,8 +100,9 @@ summary: Progressive PCA guide covering Cloud Storage, Cloud SQL, Spanner, Fires
 | Option / Family | Ideal Workloads | Scale, Perf & Pricing | HA / DR & Security | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
 | **Cloud SQL** | Managed relational OLTP for web apps & existing MySQL / PostgreSQL / SQL Server systems | Up to **128 vCPUs, 864 GiB RAM, 64 TB** storage (Enterprise Plus); vertical scale + read replicas | Managed patching, updates, backups (1–365 retention / Backup & DR), encryption, per-instance firewall | Scales reads via **read replicas**, **NOT horizontal write sharding**; place Compute Engine in same zone for lowest latency |
+| **AlloyDB** | High-performance enterprise PostgreSQL workloads exceeding standard Cloud SQL performance | Fully managed high-performance PostgreSQL engine with decoupled storage/compute | Managed HA, backups, and encryption | Pick when prompt asks for **high-performance managed PostgreSQL** without moving to Spanner |
 | **Spanner** | Mission-critical global OLTP needing horizontal writes, strong ACID consistency, multi-model (graph/vector/full-text) | Petabytes; tens of thousands+ reads/writes/sec; GoogleSQL & PostgreSQL interfaces; live schema updates | Multi-region synchronous replication, **up to 99.999% SLA** (regional options available); external consistency | Pick when you **outgrow Cloud SQL's single-instance write/64 TB limits** or need global active-active ACID consistency |
-| **BigQuery** *(Boundary)* | OLAP data warehousing, BI reporting, interactive SQL big-data analytics | Petabytes; serverless columnar analytics | Multi-region durability; native `Cloud Storage` import/export | Sits at the **storage/processing boundary**—never pick for OLTP transactions |
+| **BigQuery** *(Boundary)* | OLAP data warehousing, BI reporting, interactive SQL big-data analytics | Petabytes; serverless columnar analytics (TB in seconds, PB in minutes) | Multi-region durability; dataset/table/view/column IAM + row-level security; native `Cloud Storage` import/export | Sits at the **storage/processing boundary**—never pick for OLTP transactions; see [Data Engineering & Analytics](./data-engineering-and-analytics.md) |
 
 ### Key Sub-Concepts & Exam Pro Tips
 
@@ -151,7 +154,7 @@ flowchart LR
 - **[Cymbal Retail](../case-studies/pdfs/cymbal_retail_case_study.pdf):** *Consistent e-commerce inventory/checkout + unified sales analytics* → `Spanner` (or `Cloud SQL` for regional catalogs) + `Cloud Storage` (product media) + `BigQuery` (omnichannel BI).
 - **[EHR Healthcare](../case-studies/pdfs/ehr_healthcare_case_study.pdf):** *HIPAA-compliant relational patient records + long-term clinical archives* → `Cloud SQL` / `Spanner` (encrypted, IAM-governed) + `Cloud Storage` (`Coldline`/`Archive` lifecycle rules).
 - **[KnightMotives Automotive](../case-studies/pdfs/knightmotives_automotive_case_study.pdf):** *High-volume connected-vehicle telemetry + autonomous driving datasets* → `Dataflow Streaming` → `Bigtable` (real-time `<10ms` serving + `Data Boost`) + `BigQuery` (fleet analytics) + `Cloud Storage` (raw sensor staging).
-- **Cross-Domain Links:** Connect these data tiers with [Architecture & Design](./architecture-and-design.md) (Polyglot design principles) and [Networking & Hybrid](./networking-and-hybrid.md) (`Cloud CDN` origins & hybrid data ingestion over Interconnect).
+- **Cross-Domain Links:** Connect these data tiers with [Data Engineering & Analytics](./data-engineering-and-analytics.md) (Data Lake vs. Data Warehouse, BigQuery IAM & pipelines), [Architecture & Design](./architecture-and-design.md) (Polyglot design principles), and [Networking & Hybrid](./networking-and-hybrid.md) (`Cloud CDN` origins & hybrid data ingestion over Interconnect).
 
 ### 60-Second Scenario Drill (Active Recall)
 
