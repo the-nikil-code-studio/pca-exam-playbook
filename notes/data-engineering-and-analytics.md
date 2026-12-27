@@ -3,9 +3,9 @@ title: Data Engineering & Analytics
 domain: Data Engineering & Analytics
 order: 5
 examWeight: High
-tags: [dataflow, dataproc, cloud-composer, bigquery, bigtable, datastream, pubsub, cloud-storage, object-tables, data-lake, data-warehouse, alloydb, knowledge-catalog, dataplex, metadata-management, analytics-hub, bigquery-sharing, el, elt, etl, pipelines]
+tags: [dataflow, dataproc, cloud-composer, bigquery, bigtable, datastream, cdc, storage-transfer-service, transfer-appliance, gcloud-storage, dms, data-migration, pubsub, cloud-storage, object-tables, data-lake, data-warehouse, alloydb, knowledge-catalog, dataplex, metadata-management, analytics-hub, bigquery-sharing, el, elt, etl, pipelines]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide to Data Engineering on Google Cloud—covering data engineer responsibilities, source-to-sink pipeline stages, data formats, Data Lake vs. Data Warehouse, BigQuery architecture & IAM, Knowledge Catalog (Dataplex) metadata governance & lake zones, Analytics Hub (BigQuery Sharing), pipeline patterns (EL, ELT, ETL), core services, replication, and workflow automation.
+summary: Progressive PCA guide to Data Engineering on Google Cloud—covering data engineer responsibilities, source-to-sink pipeline stages, data formats, Data Lake vs. Data Warehouse, BigQuery architecture & IAM, Knowledge Catalog (Dataplex) metadata governance & lake zones, Analytics Hub (BigQuery Sharing), replication & migration tools (gcloud storage, Storage Transfer Service, Transfer Appliance, Datastream CDC, DMS, Dataflow), pipeline patterns (EL, ELT, ETL), core services, and workflow automation.
 ---
 
 # Data Engineering & Analytics
@@ -25,13 +25,21 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 - **Workflow orchestration, DAG scheduling, and pipeline automation (Apache Airflow)** → **Cloud Composer** *(Managed service for Apache Airflow)*
 - **Serverless OLAP data warehouse, built-in ML/geospatial/BI, SQL ELT & granular IAM** → **BigQuery** *(scans TB in seconds, PB in minutes; `project.dataset.table`)*
 - **High-throughput, `<10ms` wide-column NoSQL key-value/analytical sink (`>1 TB`)** → **Bigtable**
-- **Serverless Change Data Capture (CDC) & operational database replication** → **Datastream**
+- **Small-to-medium, ad-hoc online transfers into Cloud Storage (file systems, object stores, HDFS)** → **`gcloud storage` CLI** (`gcloud storage cp`)
+- **Large online & scheduled recurring transfers from on-prem, Amazon S3, Azure Blob Storage, or HDFS into Cloud Storage** → **Storage Transfer Service (STS)** *(up to tens of Gbps)*
+- **Massive offline data migrations or bandwidth-constrained networks** → **Transfer Appliance** *(ship physical hardware; `1 TB @ 100 Mbps ≈ ~30 hrs` vs `100 Gbps ≈ ~2 min`)*
+- **Continuous online CDC replication of relational databases (Oracle, MySQL, PostgreSQL, SQL Server) into Cloud Storage or BigQuery** → **Datastream** *(batch historical backfill + streaming ongoing changes)*
+- **Seamless relational database workload migration (Oracle, MySQL, PostgreSQL, SQL Server) into Cloud SQL or AlloyDB** → **Database Migration Service (DMS)** *(use **Dataflow** ETL & Templates for non-relational/NoSQL DBs, custom formats, or complex migrations)*
 
 ### Hard Numbers & SLA Cheat Strip
 
 | Metric / Cutoff | Exact Exam Value | Why It Matters on PCA |
 | --- | --- | --- |
 | **4 Pipeline Stages (Source → Sink)** | **1. Replicate & Migrate** → **2. Ingest** (`GCS` / `Pub/Sub`) → **3. Transform** (`EL` / `ELT` / `ETL`) → **4. Store** (`BigQuery` / `Bigtable`) | Anchors which Google Cloud service owns each boundary from raw source to production sink |
+| **Bandwidth vs. Data Size Trade-Off** | **1 TB @ 100 Gbps ≈ `~2 minutes`** · **1 TB @ 100 Mbps ≈ `~30 hours`** | Decides online transfer (`gcloud storage` / Storage Transfer Service) vs. offline **Transfer Appliance** |
+| **Storage Transfer Service Throughput** | **Up to tens of Gbps** · Built-in **scheduled, recurring transfers** | Routes large online or multi-cloud (S3, Azure Blob, HDFS, on-prem) transfers to STS over manual scripts |
+| **Datastream Source Log Capture** | **Oracle** (`LogMiner`) · **MySQL** (`binlog`) · **PostgreSQL** (`Logical decoding / WAL`) · **SQL Server** (`Transaction logs`) | Identifies supported relational CDC sources and log-based capture mechanics |
+| **Datastream Outputs & Event Structure** | **Avro / JSON** (`Cloud Storage`) or **BigQuery tables** · **3 parts:** `Generic metadata` + `Source-specific metadata` + `Payload` | Captures `INSERT`/`UPDATE`/`DELETE` with lineage and unified type mapping (`DECIMAL` normalization) |
 | **2 Primary Data Formats** | **Structured** (tabular: tables, rows, columns) · **Unstructured** (non-tabular: docs, images, audio) | Routes unstructured assets to **Cloud Storage** (with optional read-only **BigQuery Object Tables**) vs. structured sinks |
 | **Cloud Storage Object Limit & Classes** | **Up to 5 TB/object** · **4 Classes:** `Standard` · `Nearline` · `Coldline` · `Archive` · HTTP ranged `GET`s | Object name is the only key; select storage class by expected access frequency |
 | **BigQuery Speed, Naming & Interfaces** | **TB in seconds · PB in minutes** · **`project.dataset.table`** · **3 Interfaces:** Console SQL, `bq` CLI, REST API (**7 languages**) | Confirms BigQuery for massive OLAP scans and exact resource referencing/IAM scoping |
@@ -61,16 +69,20 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | **Data Lake** | Vast, centralized repository storing raw, unprocessed data across unstructured, semi-structured, and structured formats for flexible data science, app, and BI use cases. | Foundation |
 | **Data Warehouse** | Structured repository storing pre-processed, aggregated data from multiple sources, optimized for long-term business analysis, querying, and reporting (often standalone). | Foundation |
 | **Cloud Storage (Ingestion Data Lake)** | Object store built for availability, durability, scalability, and consistency—accessed via HTTP (including ranged `GET`s) with object name as the only key and 4 access-frequency classes. | Foundation |
+| **`gcloud storage` CLI (`gcloud storage cp`)** | Command-line tool for small-to-medium, one-off/ad-hoc online transfers directly into Cloud Storage from on-premises sources (file systems, object stores, HDFS). | Foundation |
 | **Pub/Sub** | Asynchronous messaging service at the **Ingest** stage that reliably delivers event/message streams from external systems into Google Cloud. | Foundation |
 | **Extract and Load (EL)** | Pipeline pattern that extracts data from sources and loads it directly into target storage (e.g., Cloud Storage or BigQuery) without upfront transformation. | Foundation |
 | **BigQuery** | Serverless, petabyte-scale OLAP data warehouse with built-in ML, geospatial analysis, and BI, scanning terabytes in seconds and petabytes in minutes. | Foundation |
 | **BigQuery Hierarchy & Granular IAM** | Organizes tables inside datasets scoped to a project (`project.dataset.table`) with IAM applied at dataset, table, view, or column level (plus row-level security). | Intermediate |
 | **BigQuery Object Tables** | Read-only metadata tables in BigQuery that reference unstructured objects stored in Cloud Storage without copying the raw files. | Intermediate |
-| **Datastream** | Serverless Change Data Capture (CDC) and replication service for streaming continuous database changes into Google Cloud destinations. | Intermediate |
+| **Storage Transfer Service (STS)** | Managed online transfer service (up to tens of Gbps) for migrating large datasets and scheduled, recurring transfers from on-prem, Amazon S3, Azure Blob Storage, and HDFS into Cloud Storage. | Intermediate |
+| **Transfer Appliance** | Google-provided physical hardware appliance (multiple capacity sizes) for massive offline data migrations when network bandwidth is a bottleneck. | Intermediate |
+| **Database Migration Service (DMS)** | Managed service for seamless workload/database migration from Oracle, MySQL, PostgreSQL, and SQL Server into Cloud SQL or AlloyDB (and BigQuery for analytics targets). | Intermediate |
+| **Datastream** | Serverless Change Data Capture (CDC) service for continuous online replication of relational databases (Oracle, MySQL, PostgreSQL, SQL Server) into Cloud Storage or BigQuery, supporting both batch historical backfill and streaming changes. | Intermediate |
 | **Extract, Load, and Transform (ELT)** | Pipeline pattern that loads raw data into the analytical destination (typically BigQuery) first, then transforms it in place using SQL/warehouse compute. | Intermediate |
 | **Bigtable** | Fully managed wide-column NoSQL database serving as a low-latency (`<10ms`), high-throughput key-value **Store** data sink at terabyte-to-petabyte scale. | Intermediate |
 | **Extract, Transform, and Load (ETL)** | Pipeline pattern that extracts data, transforms/cleans/enriches it in flight (e.g., via Dataflow or Dataproc), and loads the processed output into the destination. | Advanced |
-| **Dataflow** | Fully managed, serverless execution service for unified batch and streaming data processing built on Apache Beam. | Advanced |
+| **Dataflow** | Fully managed, serverless execution service for unified batch and streaming data processing built on Apache Beam (also handles NoSQL/non-relational DBs, custom formats, and complex migrations via ETL & Templates). | Advanced |
 | **Dataproc** | Managed Google Cloud service for running Apache Spark and Apache Hadoop clusters/jobs for big data processing and ETL. | Advanced |
 | **Cloud Composer** | Fully managed workflow orchestration service built on Apache Airflow to author, schedule, and monitor multi-step data pipelines. | Advanced |
 | **Knowledge Catalog** *(formerly Dataplex / Dataplex Universal Catalog)* | Comprehensive data management and metadata governance solution to centrally discover, manage, monitor, and govern distributed organizational data. | Advanced |
@@ -80,7 +92,7 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
 1. **Data Engineer Role, Formats & Source-to-Sink Foundation (Module 1):** Data engineers convert raw, unactionable data from **Data Sources** (structured tabular or unstructured files) into production-ready **Data Sinks** powering dashboards, reports, and ML models—enforcing data currency, accuracy, and operational processes across **4 Pipeline Stages**: *Replicate & Migrate → Ingest → Transform → Store*.
-2. **Stage 1 — Data Replication & Migration (Module 2):** Bring data from external or internal operational systems (e.g., **Cloud SQL**, **AlloyDB**, **Spanner**, **Firestore**, or on-prem databases) into Google Cloud using managed migration and continuous CDC tools such as **Datastream** for further refinement.
+2. **Stage 1 — Data Replication & Migration (Module 2):** Bring data from external or internal systems (on-premises or multi-cloud file systems, object stores, HDFS, and relational databases) into Google Cloud based on dataset size, bandwidth, and transfer velocity: use **`gcloud storage cp`** for small-to-medium ad-hoc online copies, **Storage Transfer Service** for large/scheduled online transfers (up to tens of Gbps), **Transfer Appliance** for massive offline migrations over constrained networks, **Database Migration Service (DMS)** for seamless relational DB migrations into Cloud SQL/AlloyDB, **Dataflow** (ETL & Templates) for non-relational/NoSQL or custom-format migrations, and **Datastream** for continuous CDC replication (backfill + streaming) into Cloud Storage or BigQuery.
 3. **Stage 2 — Ingest into a Data Lake or Message Bus:** Land incoming multi-format raw data into a **Cloud Storage** data lake (unstructured, semi-structured, or structured objects up to 5 TB via HTTP) or stream events asynchronously from external systems via **Pub/Sub**.
 4. **Stage 3 — Transform via EL, ELT, or ETL (Modules 3–5):** Adjust, modify, join, or customize data to match downstream reporting or ML requirements—loading raw directly (**EL**), transforming in-warehouse with SQL (**ELT** in **BigQuery**), or transforming in flight with **Dataflow** (serverless Apache Beam) or **Dataproc** (managed Apache Spark) (**ETL**).
 5. **Stage 4 — Store, Govern & Share Externally:** Deposit processed, aggregated data into a **BigQuery** data warehouse (`project.dataset.table`, governed by dataset/table/view/column IAM and row-level security) or **Bigtable** (`<10ms` NoSQL key-value sink), query unstructured Cloud Storage assets via **BigQuery Object Tables**, govern distributed lakes/zones (**Raw → Curated**) with **Knowledge Catalog (formerly Dataplex)**, and share or monetize analytics-ready datasets in place across organizations via **Analytics Hub (BigQuery Sharing)**.
@@ -107,13 +119,33 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 - **Ingestion Layer — Cloud Storage & Pub/Sub (Foundation):**
   - *Cloud Storage (Data Lake & Object Store):* Built for availability, durability, scalability, and consistency; ideal for unstructured data, static websites, user uploads, images, videos, objects, and blobs. Accessed via **HTTP requests** (including **ranged `GET`s** for partial reads); **object name is the only key**; supports object metadata while treating object content as unstructured bytes. Max object size is **up to 5 TB** per object across **4 storage classes** differentiated by expected access frequency (**Standard**, **Nearline**, **Coldline**, **Archive**).
   - *Pub/Sub (Async Messaging):* Decouples external producers from downstream pipelines by asynchronously delivering streaming messages and events into Google Cloud.
+- **Replication & Migration Architecture & Bulk Transfer Tools (Foundation → Intermediate):**
+  - *Pipeline Stage Role:* Brings data from external or internal systems (on-premises or multi-cloud: file systems, object stores, HDFS, relational databases) into Google Cloud for transformation and storage; supports **one-off transfers**, **scheduled replications**, and **change data capture (CDC)** landing in **Cloud Storage** or **BigQuery**.
+  - *Bandwidth vs. Data Size Trade-Off:* Migration speed depends heavily on dataset size and available network bandwidth—**1 TB over a 100 Gbps network ≈ ~2 minutes**, whereas **1 TB over a 100 Mbps network ≈ ~30 hours**. Route smaller datasets to online tools (`gcloud storage` or Storage Transfer Service) and massive datasets or bandwidth-constrained environments to **Transfer Appliance** (offline).
+  - **`gcloud storage` CLI:** Best for **small-to-medium, ad-hoc online transfers** directly into Cloud Storage from on-premises sources (file systems, object stores, HDFS); **`gcloud storage cp`** is the primary command for one-off/ad-hoc copies.
+  - **Storage Transfer Service (STS):** Online migration of **large datasets** from on-premises, multi-cloud file systems, object stores (**Amazon S3**, **Azure Blob Storage**), and **HDFS** into Cloud Storage; delivers **high throughput (up to tens of Gbps)** with built-in support for **scheduled, recurring transfers**.
+  - **Transfer Appliance:** Google-provided **physical hardware appliance** (available in multiple capacity sizes) for **massive offline data migrations**—load data locally and ship back to Google Cloud when dataset volume is very large or network bandwidth is constrained.
+  - **Database Migration Service (DMS):** Seamless workload/database migration from **Oracle, MySQL, PostgreSQL, and SQL Server** into **Cloud SQL** or **AlloyDB** (and **BigQuery** for analytics targets).
+  - **Dataflow (ETL & Templates for Migration):** Handles **non-relational/NoSQL databases**, **custom data formats**, and **complex migrations** into targets like **Cloud SQL**, **AlloyDB**, or **BigQuery**.
 - **BigQuery (Foundation → Intermediate):**
   - *Role & Built-In Capabilities:* Fully managed, serverless enterprise data warehouse for OLAP workloads, big data exploration/processing, and BI reporting—with built-in **Machine Learning**, **Geospatial Analysis**, and **Business Intelligence**.
   - *Performance & Interfaces:* Scans **terabytes in seconds** and **petabytes in minutes**. Accessible via **3 interfaces**: (1) **Google Cloud console SQL editor**, (2) **`bq` CLI** (Google Cloud SDK), and (3) **REST API** (supporting **7 programming languages**).
   - *Hierarchy & Access Control (IAM):* Tables are organized into datasets scoped to a GCP project and referenced in SQL, CLI, or code as **`project.dataset.table`**. IAM is applied at the **dataset, table, view, or column level** *(plus **row-level security**)*; querying requires at least **read permissions** on the target table or view. Also bridges unstructured Cloud Storage files via read-only **Object Tables**.
-- **Datastream (Intermediate):**
-  - *Role:* Serverless Change Data Capture (CDC) and replication service.
-  - *Why It Matters:* Supports the **Replicate & Migrate** stage by continuously streaming changes from operational databases into Google Cloud storage or analytics sinks without heavy manual scripting.
+- **Datastream — Continuous CDC Replication (Intermediate):**
+  - *Role & Velocities:* Serverless continuous online replication (**CDC**) of on-premises or multi-cloud relational databases (**Oracle, MySQL, PostgreSQL, SQL Server**) into Google Cloud (**Cloud Storage** or **BigQuery**), supporting both **batch (historical backfill)** and **streaming (ongoing changes)** velocities.
+  - *Granularity & Connectivity:* Flexible connectivity options with selective replication at the **schema, table, or column level**.
+  - *Integration Patterns:* Direct replication into **BigQuery** for near real-time analytics, custom transformations via **Dataflow** before loading into BigQuery, event-driven architectures, and **Dataflow templates** for database replication/migration.
+  - *Source Log Capture (WAL / Transaction Logs):*
+    - **Oracle** → **LogMiner**
+    - **MySQL** → **Binary log (`binlog`)**
+    - **PostgreSQL** → **Logical decoding (WAL)**
+    - **SQL Server** → **Transaction logs**
+  - *Change Processing & Output Formats:* Captures **`INSERT`**, **`UPDATE`**, and **`DELETE`** events and writes structured **Avro** or **JSON** files (Cloud Storage) or streams directly into **BigQuery** tables.
+  - *3-Part Event Message Structure:*
+    1. **Generic metadata** — Context such as source table, timestamps, and general event info.
+    2. **Source-specific metadata** — Origin and data lineage details (database name, schema, table, change type e.g. `INSERT`, system-specific identifiers).
+    3. **Payload** — Key-value pairs representing column names and their changed values.
+  - *Unified Data Type Mapping:* Normalizes heterogeneous source types to a consistent intermediate type, then converts to destination-native types—e.g., Sources (**Oracle `NUMBER`**, **MySQL `DECIMAL`**, **PostgreSQL `NUMERIC`**, **SQL Server `DECIMAL`**) → Datastream unified **`DECIMAL`** → Destinations (**Avro `decimal`**, **JSON `number`**, **BigQuery `NUMERIC`**).
 - **Bigtable (Intermediate):**
   - *Role:* High-performance wide-column NoSQL database for fast key-value lookups with consistent `<10ms` latency (`>1 TB`).
   - *Why It Matters:* Serves as a high-speed **Store** data sink for streaming **ETL** pipelines (e.g., IoT telemetry, time-series, financial feeds) where BigQuery's OLAP latency is too high.
@@ -148,7 +180,7 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 
 | Stage | Goal in Lifecycle | Primary GCP Services / Patterns | Exam Pro Tips |
 | --- | --- | --- | --- |
-| **1. Replicate & Migrate** | Bring data from external or internal systems into Google Cloud for refinement | Datastream (CDC), Storage Transfer Service | Focuses on moving existing operational or on-prem datasets into GCP |
+| **1. Replicate & Migrate** | Bring data from external or internal systems into Google Cloud for refinement | `gcloud storage`, **Storage Transfer Service**, **Transfer Appliance**, **Datastream** (CDC), **DMS**, **Dataflow** | Choose by dataset size, bandwidth (`1 TB @ 100 Gbps ≈ 2m` vs `100 Mbps ≈ 30h`), transfer frequency, and DB vs. file source |
 | **2. Ingest** | Make incoming data available as a data source for downstream pipelines | **Cloud Storage** (data lake) · **Pub/Sub** (async messaging) | Pick **GCS** for file/batch/unstructured landing; **Pub/Sub** for decoupled real-time event streams |
 | **3. Transform** | Adjust, modify, join, or customize data to match downstream reporting/ML needs | **EL**, **ELT** (BigQuery SQL), **ETL** (Dataflow / Dataproc) | Choose pattern based on complexity, latency, compliance, and existing Spark code |
 | **4. Store** | Deposit processed data in its final form into a production **Data Sink** | **BigQuery** (data warehouse) · **Bigtable** (NoSQL) | **BigQuery** for OLAP/BI/ML analytics; **Bigtable** for `<10ms`, `>1 TB` high-throughput serving |
@@ -195,10 +227,25 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | **Curated Zone** *(Data Lake)* | Refined, validated, and governed data ready for downstream consumption | **All users (including Analysts)** | Standard destination for trusted dashboards, BI queries, and org-wide self-service analytics |
 | **Analytics Hub** *(BigQuery Sharing)* | Managed publish/subscribe data exchange for **in-place, zero-copy** sharing, usage monitoring & monetization | Internal teams, external partners & **Google-provided datasets** | Pick when sharing/monetizing BigQuery datasets externally without copying data or building custom monetization infra |
 
+### 3G. Data Replication & Migration Tool Selection (Size, Transfer Type & Source)
+
+| Tool / Service | Dataset Size & Velocity | Transfer Mode & Sources | Target Destinations | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **`gcloud storage` CLI** (`gcloud storage cp`) | Small-to-medium, ad-hoc | Online one-off copies from on-prem file systems, object stores, HDFS | **Cloud Storage** | Default for quick, ad-hoc CLI uploads without recurring schedules |
+| **Storage Transfer Service (STS)** | Large datasets (up to **tens of Gbps**) | Online one-off & **scheduled, recurring** transfers from on-prem, **Amazon S3**, **Azure Blob Storage**, **HDFS** | **Cloud Storage** | Pick for large online or multi-cloud/scheduled transfers into GCS |
+| **Transfer Appliance** | Massive datasets / slow links | **Offline** physical hardware (multiple capacity sizes); load locally & ship to Google Cloud | **Cloud Storage** | Pick when bandwidth is the bottleneck (`1 TB @ 100 Mbps ≈ ~30 hrs` vs `100 Gbps ≈ ~2 min`) |
+| **Datastream** | Continuous **CDC** (batch historical backfill + streaming changes) | Online log-based capture: **Oracle** (`LogMiner`), **MySQL** (`binlog`), **PostgreSQL** (`WAL` logical decoding), **SQL Server** (`Transaction logs`) | **Cloud Storage** (Avro/JSON) or **BigQuery** (direct or via **Dataflow**) | Selective replication at **schema/table/column** level; unified `DECIMAL` type mapping |
+| **Database Migration Service (DMS)** | Operational DB workload migration | Seamless relational database migration from **Oracle, MySQL, PostgreSQL, SQL Server** | **Cloud SQL**, **AlloyDB** *(and **BigQuery** for analytics targets)* | Default for lifting operational relational DBs into managed Cloud SQL / AlloyDB |
+| **Dataflow (ETL & Templates)** | Complex / custom-format migrations | Managed Apache Beam ETL & pre-built migration templates for **non-relational/NoSQL DBs** & custom formats | **Cloud SQL**, **AlloyDB**, or **BigQuery** | Pick when migrating NoSQL/non-relational sources or needing custom in-flight transforms |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
+> - **Bandwidth vs. Data Size Rule:** Always check transfer time before picking online vs. offline—**1 TB over 100 Gbps ≈ ~2 minutes** (use `gcloud storage` or **Storage Transfer Service**), whereas **1 TB over 100 Mbps ≈ ~30 hours** (massive datasets over constrained links require **Transfer Appliance**).
+> - **Datastream CDC Mechanics:** Captures **`INSERT`**, **`UPDATE`**, and **`DELETE`** from **Oracle** (`LogMiner`), **MySQL** (`binlog`), **PostgreSQL** (WAL logical decoding), and **SQL Server** (transaction logs) with **schema/table/column** granularity; outputs **Avro/JSON** (GCS) or streams directly to **BigQuery** (or through **Dataflow** for custom transforms).
+> - **Datastream Event Structure & Unified Type Mapping:** Every CDC event has **3 parts** (*Generic metadata*, *Source-specific metadata* for lineage, and *Payload* key-value columns). Heterogeneous source types (Oracle `NUMBER`, MySQL/SQL Server `DECIMAL`, PostgreSQL `NUMERIC`) normalize to Datastream's unified **`DECIMAL`** before mapping to destination-native types (Avro `decimal`, JSON `number`, BigQuery `NUMERIC`).
+> - **Database Migration Split (`DMS` vs. `Datastream` vs. `Dataflow`):** Use **DMS** for seamless relational DB workload migration into **Cloud SQL / AlloyDB**; use **Datastream** for continuous CDC replication (backfill + streaming) into **BigQuery / GCS**; use **Dataflow** (ETL & Templates) for **non-relational/NoSQL** databases, custom formats, or complex migrations.
 > - **Cross-Org Data Sharing (`Analytics Hub` / BigQuery Sharing):** Solves the 4 external sharing challenges (*security/permissions, pipeline destination options, freshness/accuracy, usage monitoring*) via a **publish/subscribe data exchange** that shares datasets **in place without copying**, enables self-service discovery (including Google-provided datasets), and supports built-in **data monetization**.
 > - **Centralized Governance + Distributed Ownership:** Use **Knowledge Catalog (formerly Dataplex / Dataplex Universal Catalog)** to unify metadata, security policies, classification, and lifecycle across silos while letting domain teams retain ownership—and separate **Raw zone** (engineers/data scientists) from **Curated zone** (all users/analysts).
 > - **BigQuery Hierarchy & IAM Governance:** Always reference tables as `project.dataset.table`. Apply least-privilege IAM at the **dataset, table, view, or column level** (plus **row-level security**) instead of copying tables per team; querying always requires at least **read permissions** on the target table or view.
@@ -213,7 +260,7 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
 
 > [!NOTE]
-> **Visual-First Rule:** Visual 01 above maps the 3 pipeline patterns and 6 core services. Visual 02 traces the 4 end-to-end pipeline stages from **Data Source** to **Data Sink**, Visual 03 contrasts **Data Lake vs. Data Warehouse** alongside **BigQuery's** interfaces, hierarchy, and IAM model, Visual 04 anchors **Knowledge Catalog (Dataplex)** metadata governance and **Raw vs. Curated** lake zones, and Visual 05 maps **Analytics Hub (BigQuery Sharing)** for zero-copy cross-organization exchange. The complementary Mermaid flowchart routes exam prompts to the right transform pattern and orchestrator.
+> **Visual-First Rule:** Visual 01 above maps the 3 pipeline patterns and 6 core services. Visual 02 traces the 4 end-to-end pipeline stages from **Data Source** to **Data Sink**, Visual 03 contrasts **Data Lake vs. Data Warehouse** alongside **BigQuery's** interfaces, hierarchy, and IAM model, Visual 04 anchors **Knowledge Catalog (Dataplex)** metadata governance and **Raw vs. Curated** lake zones, Visual 05 maps **Analytics Hub (BigQuery Sharing)** for zero-copy cross-organization exchange, and Visual 06 anchors **Replication, Migration Tool Selection & Datastream CDC Architecture**. The complementary Mermaid flowchart routes exam prompts to the right transform pattern and orchestrator.
 
 ![Four Pipeline Stages: Data Source to Data Sink](./images/data-engineering-and-analytics/02-source-to-sink-pipeline-stages.png)
 *Visual Bridge: Connects raw Data Sources through the 4 pipeline stages (Replicate & Migrate → Ingest → Transform → Store) into production Data Sinks while separating Structured vs. Unstructured data handling.*
@@ -226,6 +273,9 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 
 ![Analytics Hub (BigQuery Sharing) Cross-Org Data Exchange](./images/data-engineering-and-analytics/05-analytics-hub-bigquery-sharing.png)
 *Visual Bridge: Solves the 4 cross-organization data sharing challenges with zero-copy in-place publish/subscribe sharing, provider usage monitoring, self-service discovery, and built-in monetization.*
+
+![Data Replication, Migration & Datastream CDC Architecture](./images/data-engineering-and-analytics/06-replication-migration-and-datastream-cdc.png)
+*Visual Bridge: Pairs bulk migration tool selection (gcloud storage, Storage Transfer Service, Transfer Appliance, DMS vs. Dataflow) with Datastream's log-based CDC pipeline, unified type mapping, and 3-part event structure.*
 
 ```mermaid
 flowchart LR
@@ -258,7 +308,10 @@ flowchart LR
 - **Do NOT use Dataproc for greenfield serverless streaming pipelines:** Managing Spark clusters adds unnecessary ops overhead when **Dataflow** provides fully serverless, autoscaling unified batch + stream processing.
 - **Do NOT use ELT (load raw into BigQuery first) when compliance forbids raw PII from entering the warehouse:** Use an **ETL** pipeline (**Dataflow**) to transform/mask sensitive fields in flight before writing to **BigQuery**.
 - **Do NOT confuse BigQuery vs. Bigtable:** **BigQuery** is for serverless SQL OLAP analytics; **Bigtable** is for `>1 TB`, `<10ms` wide-column NoSQL key-value/time-series workloads without SQL joins.
-- **Do NOT confuse Datastream vs. Dataflow:** **Datastream** performs serverless CDC database replication (EL); **Dataflow** performs programmable batch/stream transformations (ETL).
+- **Do NOT confuse Datastream vs. Dataflow:** **Datastream** performs serverless CDC database replication (EL); **Dataflow** performs programmable batch/stream transformations (ETL) and handles non-relational/NoSQL or custom-format migrations.
+- **Do NOT use `gcloud storage cp` for large scheduled multi-cloud transfers or massive bandwidth-constrained migrations:** `gcloud storage cp` is for small-to-medium, ad-hoc online transfers; use **Storage Transfer Service** (up to tens of Gbps) for large/scheduled online transfers (on-prem, S3, Azure Blob, HDFS) and **Transfer Appliance** for massive offline migrations over slow links (`1 TB @ 100 Mbps ≈ ~30 hours`).
+- **Do NOT confuse Database Migration Service (DMS) vs. Datastream vs. Dataflow for database migrations:** Use **DMS** for seamless relational DB workload migrations (Oracle, MySQL, PostgreSQL, SQL Server) into **Cloud SQL / AlloyDB**; use **Datastream** for continuous CDC replication (backfill + streaming) into **Cloud Storage** (Avro/JSON) or **BigQuery**; use **Dataflow** (ETL & Templates) for **non-relational/NoSQL** databases or custom data formats.
+- **Do NOT write custom polling scripts to capture relational DB changes into BigQuery:** Use **Datastream** to read native source transaction logs (Oracle `LogMiner`, MySQL `binlog`, PostgreSQL `WAL` logical decoding, SQL Server transaction logs) with selective schema/table/column replication and unified type mapping.
 
 ## 6. Case Study Links & 60-Second Scenario Drill
 
@@ -329,4 +382,22 @@ flowchart LR
 <summary><strong>Q10:</strong> A retail analytics provider wants to share and monetize live BigQuery datasets with external partner organizations without copying data, while tracking subscriber usage and ensuring partners always see fresh data. Which service should they use?</summary>
 
 **Answer:** **Analytics Hub (BigQuery Sharing)** — Provides a managed publish/subscribe data exchange that shares datasets **in place without copying**, enables provider usage monitoring and security governance, supports self-service discovery, and includes built-in data monetization without custom monetization infrastructure.
+</details>
+
+<details>
+<summary><strong>Q11:</strong> You must migrate three datasets into Cloud Storage: (a) a 50 GB one-off local directory upload, (b) nightly recurring transfers of multi-terabyte files from Amazon S3 and on-prem HDFS over a high-speed link, and (c) 200 TB of archival files from a remote facility with only a 100 Mbps WAN link. Which transfer tool fits each?</summary>
+
+**Answer:** **(a) `gcloud storage cp`**, **(b) Storage Transfer Service (STS)**, and **(c) Transfer Appliance** — `gcloud storage cp` handles small-to-medium ad-hoc copies; STS delivers up to tens of Gbps with scheduled recurring transfers from S3/Azure/HDFS/on-prem; and at 100 Mbps (`1 TB ≈ ~30 hours`), 200 TB would take months online, making offline **Transfer Appliance** the right choice.
+</details>
+
+<details>
+<summary><strong>Q12:</strong> A retailer needs near real-time analytics in BigQuery from on-premises Oracle and PostgreSQL databases, replicating only selected tables/columns (both historical backfill and ongoing `INSERT`/`UPDATE`/`DELETE` changes) with consistent numeric data types. Which service and source log mechanisms apply?</summary>
+
+**Answer:** **Datastream** — Performs serverless CDC (batch backfill + streaming changes) using **Oracle LogMiner** and **PostgreSQL logical decoding (WAL)**, supports selective schema/table/column replication, and normalizes Oracle `NUMBER` and PostgreSQL `NUMERIC` through its unified `DECIMAL` type into BigQuery `NUMERIC`.
+</details>
+
+<details>
+<summary><strong>Q13:</strong> An engineering team is migrating an operational PostgreSQL database to AlloyDB with minimal downtime, and also migrating a legacy NoSQL database with custom document formats into BigQuery. Which two migration services should they choose?</summary>
+
+**Answer:** **Database Migration Service (DMS)** for PostgreSQL → AlloyDB, and **Dataflow (ETL & Templates)** for the non-relational/NoSQL custom-format migration into BigQuery — DMS specializes in seamless relational database migrations into Cloud SQL/AlloyDB, whereas Dataflow handles non-relational/NoSQL sources and custom data formats.
 </details>
