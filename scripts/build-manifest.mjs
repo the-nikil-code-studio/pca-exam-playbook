@@ -16,7 +16,7 @@ const OUTPUT_FILE = path.join(ROOT, 'content-manifest.json');
 const COLLECTIONS = [
   { id: 'topics', label: 'Topics', dir: 'notes', order: 1 },
   { id: 'exam-guide', label: 'Exam Guide', dir: 'exam-guide', pdfOnly: true, order: 2 },
-  { id: 'case-studies', label: 'Case Studies', dir: 'case-studies', pdfOnly: true, order: 3 },
+  { id: 'case-studies', label: 'Case Studies', dir: 'case-studies', includePdfs: true, order: 3 },
   { id: 'mistakes-log', label: 'Mistakes Log', file: 'mistakes-log.md', dir: 'mistakes-log', order: 4 },
   { id: 'learning-plan', label: 'Learning Plan', dir: 'learning-plan', order: 5 },
   { id: 'architect-references', label: 'Architect References', file: 'architect-references.md', dir: 'architect-references', order: 6 }
@@ -273,7 +273,7 @@ async function main() {
       const absDir = path.join(ROOT, col.dir);
 
       if (col.pdfOnly) {
-        // PDF-only sections (Exam Guide & Case Studies) are sourced directly from official PDFs
+        // PDF-only sections (e.g., Exam Guide) are sourced directly from official PDFs
         const pdfFiles = await collectFiles(absDir, '.pdf');
         for (const pdfFile of pdfFiles) {
           const rel = path.relative(ROOT, pdfFile).split(path.sep).join('/');
@@ -289,7 +289,19 @@ async function main() {
           if (!seen.has(rel)) {
             seen.add(rel);
             const entry = await buildEntry(file, col);
+            if (entry.pdf) linkedPdfs.add(entry.pdf);
             items.push(entry);
+          }
+        }
+
+        if (col.includePdfs) {
+          const pdfFiles = await collectFiles(absDir, '.pdf');
+          for (const pdfFile of pdfFiles) {
+            const rel = path.relative(ROOT, pdfFile).split(path.sep).join('/');
+            if (!seen.has(rel) && !linkedPdfs.has(rel)) {
+              seen.add(rel);
+              items.push(await buildStandalonePdfEntry(pdfFile, col));
+            }
           }
         }
       }
