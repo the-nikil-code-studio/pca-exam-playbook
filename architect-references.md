@@ -1,7 +1,7 @@
 ---
 title: Architect Reference Links
 order: 1
-tags: [references, locations, zones, regions, networking, architecture, topologies, well-architected-framework, ai-ml, cloud-tpu, bigquery-ml]
+tags: [references, locations, zones, regions, networking, architecture, topologies, well-architected-framework, ai-ml, genai, ai-agents, adk, cloud-tpu, bigquery-ml]
 summary: Curated Google Cloud documentation, global infrastructure maps, and official training PDFs for Cloud Architects.
 ---
 
@@ -30,6 +30,21 @@ Curated official Google Cloud references, global infrastructure locations, and a
 - [AI and ML in BigQuery: Introduction](https://docs.cloud.google.com/bigquery/docs/bqml-introduction?hl=en) — Official BigQuery ML guide covering in-warehouse SQL model creation, evaluation, and prediction.
 - [BigQuery GoogleSQL Query Syntax](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax?hl=en) — Official BigQuery SQL reference for data preparation, `JOIN`s, and ML queries.
 - [Google Models](https://docs.cloud.google.com/gemini/platform/models/google-models) — Official catalog and reference for Google's foundation models (Gemini, Imagen, Veo, and specialized models) on Google Cloud.
+
+### Agents & Generative AI on Google Cloud
+
+- [Agents Whitepaper (Kaggle)](https://www.kaggle.com/whitepaper-agents) — Google's companion guide on AI agent architectures, tools, and orchestration loops.
+- **Generative AI on Agent Platform** *(URL pending)* — Overview of Generative AI capabilities on Gemini Enterprise Agent Platform.
+- [Google AI Models](https://docs.cloud.google.com/gemini/platform/models#overview-of-generative-ai-on-vertex-ai) — Overview of Generative AI models on Google Cloud / Vertex AI.
+- [Gemini Enterprise](https://docs.cloud.google.com/gemini/platform/models#overview-of-generative-ai-on-vertex-ai) — Enterprise Gen AI workspace and agent platform documentation.
+- [Introduction to Prompting](https://docs.cloud.google.com/gemini/platform/models/prompts/introduction-prompt-design) — Official Google Cloud guide to prompt design, structure, and iteration best practices.
+- [AI and Machine Learning Solutions](https://cloud.google.com/solutions/ai?hl=en) — Reference architectures and industry solutions for AI and ML on Google Cloud.
+- [Agent Development Kit (ADK): Quickstart and Tutorials](https://adk.dev/) — Pro-code framework documentation, quickstarts, and multi-agent tutorials.
+
+### Google Research Papers
+
+- [Attention Is All You Need: The Transformer Paper](https://www.skills.google/paths/12/course_templates/593/video/647926) — Foundational 2017 Google research paper introducing the Transformer architecture.
+- [Agents: Google Whitepaper (PDF)](https://drive.google.com/file/d/1W8EnoPXRLTQesfjvb-b3Zj-dnBf1f--n/view) — Official Google whitepaper on AI agents, core components, and agentic systems.
 
 ### Future Learning Prospects
 
