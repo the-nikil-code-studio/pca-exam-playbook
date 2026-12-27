@@ -39,7 +39,7 @@ Always route notes into one (or more) of these **9 living Master Notes**—never
 - **Zero Hallucinations:** Ground every technical fact, limit, SLA, pricing/discount figure, and recommendation in the user's fed notes, NotebookLM sources, and official Google Cloud documentation. Never invent numbers—omit unconfirmed figures or mark them `[Verify in NotebookLM]`.
 - **Progressive Ordering:** Always order content **Foundation → Intermediate → Advanced** within every section while preserving the canonical Exam Guide order.
 - **Non-Destructive Merge (Existing Notes):**
-  - **NEVER remove or drop** existing Foundations entries, Decision Matrix rows, Hard Numbers, Exam Pro Tips, Anti-Patterns, Case Study mappings, Scenario Drills, or `.png` visuals.
+  - **NEVER remove, drop, or over-fill** existing Foundations entries, Decision Matrix rows, Hard Numbers, Exam Pro Tips, Anti-Patterns, Case Study mappings, Scenario Drills, or `.png` visuals. Never try to cram newly merged topics into an existing `.png`—preserve existing visuals intact and add new sequential `.png` visual(s) instead.
   - Deduplicate only identical points while preserving richer detail.
   - Keep Decision Matrices modular: insert sub-topic mini-matrices (`### 3A.`, `### 3B.`, `### 3C.`) with **3–6 rows max** each in progressive order instead of bloating one mega-table.
   - Cross-link intersecting domains with relative `.md` links (e.g., `[Storage & Databases](./storage-and-databases.md)`).
@@ -64,13 +64,14 @@ Follow `templates/topic-note-template.md` strictly:
   - Include **3–6 active-recall flashcards** using `<details><summary><strong>Q1:</strong> ...</summary>...</details>` blocks (preserve existing Qs when merging).
 
 ### 4. Generate & Verify Visual-First `.png` Infographics
-1. Invoke the `image-generator` subagent to create a clean, high-contrast 16:9 infographic (Google Cloud slide / sketchnote aesthetic: white `#FFFFFF` background, Google Blue/Red/Yellow/Green accents, legible labels, zero clutter).
-2. Save sequentially under `notes/images/<domain-slug>/` (`01-...png`, `02-...png`, `03-...png`, etc.). If `image-generator` outputs a `.jpg` in the artifact directory, convert and copy it to the target `.png` path using:
-   ```bash
-   sips -s format png <source.jpg> --out notes/images/<domain-slug>/<NN-slug>.png
-   ```
-3. Inspect the saved `.png` with `read_file` to verify spelling, legibility, and layout before finishing.
-4. Embed via relative path `![Caption](./images/<domain-slug>/<filename>.png)` with a 1-line `*Visual Bridge:*` caption.
+1. **Plan Visual Count (Multi-Visual When Required, Never Over-Fill):**
+   - **Never over-fill existing visuals:** Keep all existing `.png` infographics in `notes/images/<domain-slug>/` untouched; always add new sequential `.png` file(s) for newly merged concepts rather than regenerating/cramming new material into an existing image.
+   - **One focused visual budget per image:** Keep every 16:9 infographic clean, scannable, and generously spaced (**1 core mental model or 2–4 crisp panels max**, concise labels, zero dense walls of text).
+   - **Split into multiple visuals (`2+`) when genuinely required:** If the raw notes cover multiple distinct, visually rich sub-topics (e.g., a model/service portfolio taxonomy *plus* a separate end-to-end architecture, lifecycle, or decision flow) that would become cramped in one slide, generate **2 or more focused sequential `.png` infographics** instead of forcing everything into one overcrowded image. Use **1 visual** when the notes form a single cohesive diagram, and **0 new visuals** only for tiny text-only corrections already covered by existing visuals.
+2. **Generate Each Visual:** Invoke the `image-generator` subagent (or `generate_image` tool) for each planned 16:9 infographic (Google Cloud slide / sketchnote aesthetic: white `#FFFFFF` background, Google Blue/Red/Yellow/Green accents, legible labels, zero clutter).
+3. **Save Sequentially as `.png`:** Save under `notes/images/<domain-slug>/` (`01-...png`, `02-...png`, `03-...png`, etc.). If generation outputs a `.jpg` in the artifact directory, convert and copy it to the target `.png` path (using `sips -s format png <source.jpg> --out <target.png>` on macOS, or Python Pillow / `ffmpeg` on Linux).
+4. **Verify Every Saved `.png`:** Inspect each saved `.png` with `read_file` / `view_file` to verify spelling, legibility, whitespace, and layout before finishing—regenerate any image that looks cramped or has text errors.
+5. **Embed with Visual Bridges:** Embed each `.png` in progressive order via relative path `![Caption](./images/<domain-slug>/<filename>.png)` with a 1-line `*Visual Bridge:*` caption linking it into the domain's visual storyline.
 
 ### 5. Update Tracker, Rebuild Manifest & Verify
 1. Update matching course row(s) in `learning-plan/day-wise-study-plan.md`:
