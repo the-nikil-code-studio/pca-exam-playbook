@@ -3,9 +3,9 @@ title: AI, ML & Generative AI on Google Cloud
 domain: AI, ML & Generative AI
 order: 6
 examWeight: High
-tags: [ai-ml, genai, bigquery-ml, gemini, veo, imagen, ai-agents, automl, pretrained-apis, vertex-ai, looker, ai-architecture, multimodal]
+tags: [ai-ml, genai, bigquery-ml, gemini, veo, imagen, ai-agents, automl, pretrained-apis, vertex-ai, looker, ai-architecture, multimodal, cloud-tpu, bigquery-external-tables, data-to-ai, supervised-learning, unsupervised-learning, deep-learning, llms]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, predictive/generative/agentic AI, the no-code to code-based spectrum, cross-service AI application pipelines, and the end-to-end AI workflow.
+summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, decoupled AI infrastructure & Cloud TPUs, AI/ML/Deep Learning/GenAI model taxonomy, the no-code to code-based spectrum, 6-stage Data-to-AI pipelines, and the end-to-end AI workflow.
 ---
 
 # AI, ML & Generative AI on Google Cloud
@@ -13,13 +13,20 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, predic
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Start with the **least operational overhead** that solves the problem: ready-made ML tasks → **Pretrained APIs** (low-code); structured data already in BigQuery → **BigQuery ML** (SQL); custom datasets with minimal coding → **AutoML (Vertex AI)** or **Gemini Enterprise / Agent Builder** (no-code); bespoke model architectures → **Custom Training (Vertex AI)**; multimodal ingestion & reasoning → **Gemini** (plus **Imagen** for images, **Veo** for video); autonomous action-taking → **AI Agents**; real-time operational KPI dashboards → **Looker**.
+> **PCA Shortcut:** Match the **learning task & lowest operational overhead**: labeled categorical outcome → **Supervised Classification** (*logistic regression*); labeled continuous numeric forecast → **Supervised Regression** (*linear regression*); unlabeled grouping → **Unsupervised Clustering** (*k-means*); co-purchased items → **Association** (*Apriori*); feature compression → **Dimensionality Reduction** (*PCA*). On GCP: ready-made ML → **Pretrained APIs**; SQL in warehouse → **BigQuery ML** (+ **External Tables** for GCS); minimal-code custom → **AutoML** / **Gemini Enterprise**; bespoke code → **Vertex AI Custom Training / Notebooks**; matrix multiplication at scale → **Cloud TPUs**; multimodal GenAI → **Gemini / Imagen / Veo**; autonomous actions → **AI Agents**; KPI dashboards → **Looker**.
 
+- **Labeled categorical prediction (e.g., cat vs. dog)** → **Supervised Learning → Classification** *(e.g., Logistic Regression)*
+- **Labeled continuous numeric prediction (e.g., sales forecast, future customer spend)** → **Supervised Learning → Regression** *(e.g., Linear Regression — NOT logistic regression)*
+- **Unlabeled customer segmentation / grouping similar items** → **Unsupervised Learning → Clustering** *(e.g., k-means clustering)*
+- **Co-purchased item correlations (shelf placement, promotions)** → **Unsupervised Learning → Association** *(e.g., Apriori)*
+- **Compressing many features for model efficiency (e.g., simplifying insurance quotes)** → **Unsupervised Learning → Dimensionality Reduction** *(e.g., Principal Component Analysis / PCA)*
 - **Forecasting, classification, or predicting outcomes from historical data (sales, traffic, churn, segmentation)** → **Predictive AI (Traditional / Discriminative AI)**
+- **Faster, more energy-efficient domain-specific silicon for ML matrix multiplication** → **Cloud TPUs** *(introduced 2016)*
+- **Querying unstructured Cloud Storage data (logs, images) or semi-structured JSON directly from a warehouse** → **BigQuery** *(via External Tables for GCS)*
 - **SQL analysts building predictive ML models directly where structured data lives (zero data movement)** → **BigQuery ML**
 - **Common ML capabilities via API calls without training a custom model** → **Pretrained APIs** *(Low-Code)*
 - **Custom ML or enterprise AI agent apps with minimal/no code** → **AutoML (Vertex AI)** / **Gemini Enterprise & Vertex AI Agent Builder** *(No-Code)*
-- **Managed ML development platform, notebook-based code customization & custom training** → **Vertex AI / Gemini Enterprise Agent Platform** *(Code-Based)*
+- **Managed ML development platform, notebook-based SQL pulls from BigQuery & custom training** → **Vertex AI / Gemini Enterprise Agent Platform** *(Studio, AutoML, Workbench Notebooks)*
 - **Multimodal data acquisition (text, image, video), summarization & general-purpose content generation** → **Gemini Multimodal**
 - **Specialized image generation** → **Imagen** · **Specialized video generation** → **Veo**
 - **Structured prediction + interactive exploration or personalized content** → **Hybrid AI Pattern** *(chain Predictive AI output directly as prompt input to Generative AI)*
@@ -30,11 +37,13 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, predic
 
 | Architectural Axis | Exact PCA Selection Rule | Why It Matters on PCA |
 | --- | --- | --- |
-| **3-Layer AI Architecture** | **Layer 1 Infrastructure** (Compute/Networking/Storage/Data) → **Layer 2 AI Development** (Vertex AI / Agent Platform, Gemini, BQML for devs/engineers/data scientists) → **Layer 3 Applications & Solutions** (turnkey apps for business users/analysts) | Maps services and target personas across full-stack enterprise AI designs |
+| **AI Model Hierarchy & ML Taxonomy** | **AI ⊃ ML ⊃ Deep Learning ⊃ GenAI / LLMs** · **Supervised (Labeled):** Classification (`logistic`) / Regression (`linear`) · **Unsupervised (Unlabeled):** Clustering (`k-means`) / Association (`Apriori`) / Dim. Reduction (`PCA`) | Directly defeats logistic-vs-linear regression and labeled-vs-unlabeled exam traps |
+| **3-Layer AI Architecture** | **Layer 1 AI Infrastructure** (Networking/Security → Decoupled Compute & Storage → Managed Data & AI) → **Layer 2 AI Development** (Vertex AI / Agent Platform, Gemini, BQML for devs/engineers/data scientists) → **Layer 3 Applications & Solutions** (turnkey apps for business users/analysts) | Maps services, infra tiers, and target personas across full-stack enterprise AI designs |
+| **AI Compute Silicon** | **CPUs & GPUs** (general-purpose) vs. **Cloud TPUs** *(since 2016; domain-specific ASICs for matrix multiplication)* | Pick **Cloud TPUs** when speed and energy efficiency for large-scale ML/AI training & inference matter |
 | **AI Paradigm & Hybrid Split** | **Predictive (Discriminative)** (analyze & predict) · **Generative** (summarize, create multimodal content) · **Hybrid** (Predictive output → GenAI prompt) · **Agentic** (take actions) | Prevents using an LLM alone for tabular forecasting or missing Predictive → GenAI chaining |
 | **Development Effort Ladder** | **No-Code** (AutoML / Gemini Enterprise) → **Low-Code** (Pretrained APIs) → **Code-Based** (BigQuery ML SQL / Custom Training) | PCA favors the simplest managed option unless custom code or SQL-in-warehouse is required |
 | **Foundation Model Routing** | **Gemini** (multimodal general-purpose) · **Imagen** (images) · **Veo** (video) | Eliminates wrong-modality distractors in GenAI design questions |
-| **End-to-End AI Lifecycle & App Pipeline** | **Dev Workflow:** `Data Prep` → `Model Dev` → `Model Serving` · **App Pipeline:** `Multimodal Input` → `Prediction & Generation` → `Visual Output` | Anchors MLOps, cross-service data-to-AI pipelines, and real-time BI reporting questions |
+| **End-to-End Workflows** | **Dev Lifecycle:** `Data Prep` → `Model Dev` → `Model Serving` · **Data-to-AI:** `Ingest/Process` → `Store` → `Analyze (SQL/NoSQL)` → `Visualize` → `Activate with AI` | Anchors MLOps, cross-service data-to-AI orchestration, and real-time BI reporting questions |
 
 ![AI, ML & Generative AI Development Spectrum on Google Cloud](./images/ai-ml-and-genai/01-ai-ml-genai-spectrum.png)
 *Visual Bridge: Anchors Google Cloud's AI/ML paradigms (Predictive, Generative, Agentic), foundation models (Gemini, Imagen, Veo), no-code to code-based options, and the 3-stage AI workflow on one page.*
@@ -48,34 +57,66 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, predic
 
 | Concept / Service | 1-Line Definition & Role | Progressive Layer |
 | --- | --- | --- |
-| **Google Cloud AI Heritage & Responsible AI** | Production-proven AI stack (Search, Maps, Workspace + Gemini/Vertex AI/Gemini Notebook) guided by **Responsible AI** (bold innovation, responsible development/deployment, collaborative progress). | Foundation |
-| **Google Cloud 3-Layer AI Architecture** | End-to-end stack from **Layer 1: AI Infrastructure** (compute/networking/storage/data) → **Layer 2: AI Development** (devs/engineers/data scientists) → **Layer 3: Applications & Solutions** (business users/analysts). | Foundation |
+| **AI → ML → Deep Learning → GenAI/LLMs** | Nested hierarchy: **AI** (mimic human intelligence) ⊃ **ML** (learn patterns from data without explicit rules) ⊃ **Deep Learning** (deep neural networks with intermediate layers) ⊃ **GenAI / LLMs** (create new content). | Foundation |
+| **Supervised Learning (Labeled Data)** | Task-driven, goal-oriented ML trained on **labeled data**: **Classification** (categorical outcome, e.g., logistic regression) & **Regression** (continuous numeric outcome, e.g., linear regression). | Foundation |
+| **Unsupervised Learning (Unlabeled Data)** | Data-driven ML discovering structure in **unlabeled data**: **Clustering** (`k-means`), **Association** (`Apriori`), and **Dimensionality Reduction** (`Principal Component Analysis / PCA`). | Foundation |
+| **Google Cloud AI Heritage & Responsible AI** | Production-proven AI stack (Google founded 1998; Google Cloud launched 2008; Search/Maps/Workspace + Gemini/Vertex AI) guided by **Responsible AI** (bold innovation, responsible development/deployment, collaborative progress). | Foundation |
+| **Google Cloud 3-Layer AI Architecture** | End-to-end stack from **Layer 1: AI Infrastructure** → **Layer 2: AI Development** (devs/engineers/data scientists) → **Layer 3: Applications & Solutions** (business users/analysts). | Foundation |
+| **AI Infrastructure 3 Sub-Tiers** | Bottom-to-top base: **Networking & Security** → **Decoupled Compute & Storage** (scale independently) → **Managed Data & AI Products** (no infra ops). | Foundation |
+| **Compute Spectrum (Control vs. Convenience)** | **Compute Engine** (highest control, like physical server) → **GKE** (containerized control + managed orchestration) → **Cloud Run** (serverless convenience). | Foundation |
+| **AI Compute Silicon (CPUs, GPUs, Cloud TPUs)** | General-purpose **CPUs/GPUs** vs. **Cloud TPUs** (introduced 2016): domain-specific chips for ML matrix multiplication—faster and more energy-efficient. | Foundation |
 | **Predictive (Discriminative) vs. Generative AI** | Predictive AI learns from historical data to classify/forecast; Generative AI summarizes, uncovers correlations, and creates new multimodal content mirroring training patterns. | Foundation |
-| **AI Infrastructure & Fundamentals** | Underlying Google Cloud compute, networking, storage, data, and AI product foundation establishing how AI works ("why before the how"). | Foundation |
-| **BigQuery & BigQuery ML** | Cloud data warehouse and SQL-based ML engine bridging data and AI directly where structured data resides. | Foundation |
+| **BigQuery, External Tables & BigQuery ML** | Flagship data warehouse for structured & semi-structured (`JSON`) data, querying unstructured **Cloud Storage** files via **external tables**, plus embedded SQL **BigQuery ML**. | Foundation |
 | **Pretrained APIs** | Low-code, ready-made Google Cloud ML capabilities integrated via API calls without training custom models. | Foundation |
 | **Foundation Models (Gemini, Imagen, Veo)** | Core Google Cloud generative models: **Gemini** (multimodal acquisition/reasoning/generation), **Imagen** (image generation), and **Veo** (video generation). | Intermediate |
 | **Prompt Engineering & Multimodality** | Core GenAI techniques: crafting inputs to steer model outputs (**Prompt Engineering**) and ingesting/generating across text, images, and video (**Multimodality**). | Intermediate |
 | **No-Code AI Solutions** | **AutoML** (hosted under Vertex AI) and **Gemini Enterprise / Vertex AI Agent Builder** for building AI apps and models without writing code. | Intermediate |
-| **Vertex AI / Gemini Enterprise Agent Platform** | Unified end-to-end ML/AI development platform with foundational models, notebooks, deployment pipelines, BigQuery integration, custom training, and **AI code assistants** (explain, generate, debug code). | Intermediate |
+| **Vertex AI / Gemini Enterprise Agent Platform** | Unified AI development platform (**Vertex AI Studio / Agent Studio**, **AutoML**, **Workbench / Agent Platform Notebooks** pulling BigQuery data via SQL, deployment pipelines, and **AI code assistants**). | Intermediate |
 | **Looker** | Business Intelligence (BI) and visualization layer displaying real-time operational KPIs and executive dashboards on top of AI/analytics outputs. | Intermediate |
 | **Hybrid AI Pattern (Predictive + Generative)** | Architecture pattern that chains **Predictive AI** outputs (e.g., churn scores, customer segments) directly into **Generative AI** prompts (e.g., sales chatbot, personalized campaigns). | Advanced |
 | **AI Agents (Agentic AI)** | Autonomous assistants integrating with external/downstream applications to execute automated decisions (e.g., updating routes, triggering campaigns, querying BI tools). | Advanced |
-| **End-to-End AI Workflows & App Pipelines** | Standard dev lifecycle (**Data Preparation** → **Model Development** → **Model Serving**) and app pipeline (**Multimodal Input** → **Prediction & Generation** → **Visual Output**). | Advanced |
+| **Data-to-AI & End-to-End AI Workflows** | **6-Stage Data-to-AI** (`Ingest/Process` → `Store` → `Analyze SQL/NoSQL` → `Visualize` → `Activate with AI`), **3-Stage Dev Lifecycle** (`Data Prep` → `Model Dev` → `Model Serving`), and **3-Stage App Pipeline**. | Advanced |
 
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
-1. **Understand the 3-Layer AI Stack & Responsible AI ("Why Before the How"):** Google Cloud's AI architecture builds upward from **Layer 1: AI Infrastructure** (compute, networking, storage, data tools) → **Layer 2: AI Development** (Vertex AI / Agent Platform, Gemini, BigQuery ML, notebooks & AI code assistants for developers/engineers/data scientists) → **Layer 3: Applications & Solutions** (out-of-the-box apps letting non-technical business users and analysts prototype rapidly), all anchored in Google's **Responsible AI principles**.
-2. **Match Paradigm to Business Outcome (Intermediate):** Use **Predictive (Discriminative) AI** for historical classification/forecasting (sales, traffic, churn, segmentation) and **Generative AI** (**Gemini Multimodal**, **Imagen**, **Veo**) for summarization, multimodal content creation, chatbots, and campaign automation—guided by **Prompt Engineering**.
-3. **Chain Hybrid AI & Operationalize End-to-End (Advanced):** Choose the lowest-effort build option (**No-Code → Low-Code → Code-Based**), chain **Predictive AI outputs as prompt inputs to Generative AI** (e.g., churn scores → sales chatbot; segments → personalized content), add **AI Agents** for downstream actions and **Looker** for real-time KPIs, and ship via **Data Preparation → Model Development → Model Serving**.
+1. **Build on Decoupled AI Infrastructure & Domain-Specific Silicon ("Why Before the How"):** Layer 1 stacks **Networking & Security** at the base, **Decoupled Compute & Storage** in the middle (scaling Compute Engine/GKE/Cloud Run and Cloud Storage independently, accelerated by **Cloud TPUs** for matrix multiplication), and **Managed Data & AI Products** on top—all anchored in Google's **Responsible AI principles**.
+2. **Select the Right Model Family & Orchestrate Data-to-AI (Intermediate):** Route problems across **AI ⊃ ML ⊃ Deep Learning ⊃ GenAI/LLMs** (Supervised Classification/Regression vs. Unsupervised Clustering/Association/Dimensionality Reduction) and build them with **BigQuery ML**, **Vertex AI AutoML**, or **Vertex AI Custom Training**. Move data from **Ingest & Process** (`Pub/Sub`, `Dataflow`, `Managed Service for Apache Spark`, `Cloud Data Fusion`) → **Store** (`Cloud Storage`) → **Analyze** (SQL/NoSQL) → **Visualize** (`Looker`) → **Activate with AI**.
+3. **Chain Hybrid AI & Operationalize End-to-End (Advanced):** Choose the lowest-effort build option (**No-Code → Low-Code → Code-Based**), chain **Predictive AI outputs as prompt inputs to Generative AI** (e.g., churn scores → sales chatbot; segments → personalized content), add **AI Agents** for downstream actions, and ship via **Data Preparation → Model Development → Model Serving**.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
+- **AI Models Hierarchy & ML Learning Taxonomy (Foundation):**
+  - *Nested Hierarchy:* **Artificial Intelligence (AI)** is the umbrella term for any technique mimicking human intelligence (e.g., robots, self-driving cars). **Machine Learning (ML)** is a subset where computers learn patterns from data without explicit programming (contrasting with traditional rule-based programming). **Deep Learning / Deep Neural Networks** is a subset of ML adding intermediate layers between input and output to learn complex representations at depth. **Generative AI (GenAI)** uses foundation models like **Large Language Models (LLMs)** (a type of deep learning model) to predict, interpret, interact with language, and create new content.
+  - *Supervised Learning (Task-Driven · Labeled Data):* Every training example includes the known answer/label (e.g., labeled cat vs. dog photos):
+    - **Classification:** Predicts a **categorical** variable (e.g., cat vs. dog) using models such as **logistic regression**.
+    - **Regression:** Predicts a **numeric / continuous** variable (e.g., forecasting product sales or future customer spending from purchase history) using models such as **linear regression**.
+  - *Unsupervised Learning (Data-Driven · Unlabeled Data):* Discovers hidden structure or patterns with no labels provided (e.g., grouping unlabeled dog breed photos):
+    - **Clustering:** Groups data points with similar characteristics (e.g., customer segmentation without predefined labels or manual stereotypes) using models such as **k-means clustering**.
+    - **Association:** Identifies underlying item correlations/relationships (e.g., co-purchased grocery items for shelf placement or promotions) using algorithms such as **Apriori**.
+    - **Dimensionality Reduction:** Reduces dataset features/dimensions to improve model efficiency (e.g., combining age, driving violation history, and car type to simplify insurance quote calculation) using techniques such as **Principal Component Analysis (PCA)**.
+  - *Google Cloud Model-Building Options:* Available across **BigQuery ML** (SQL directly on warehouse data), **AutoML** (low-code automated training in Vertex AI), and **Custom Training** (full code/framework control in Vertex AI).
 - **Why Google Cloud for AI & 3-Layer AI Architecture (Foundation):**
-  - *Heritage & Responsible AI:* Combines production-proven AI heritage (**Google Search, Google Maps, Workspace**), GenAI/ML innovation (**Gemini, Vertex AI / Agent Platform, Gemini Notebook**), and **Responsible AI principles** (*bold innovation, responsible development/deployment, collaborative progress*).
-  - *Layer 1 — AI Infrastructure (Foundation):* Advanced compute, networking, and storage technologies paired with data tools forming the scalable base for all predictive and generative AI workloads.
-  - *Layer 2 — AI Development Layer:* Unified end-to-end AI development environment (**Vertex AI / Vertex AI Agent Builder** / Agent Platform) built for **developers, engineers, and data scientists**—powered by foundational models (e.g., Gemini), streamlined deployment pipelines, **AI code assistants** (explain, generate, debug code), and seamless integration with **BigQuery / BigQuery ML** for a unified data-to-AI workflow.
+  - *Heritage & Responsible AI:* Google (founded 1998, data/AI focus) launched Google Cloud in 2008 for secure, flexible compute and storage—combining production-proven AI heritage (**Google Search, Google Maps, Workspace**), GenAI/ML innovation (**Gemini, Vertex AI / Agent Platform, Gemini Notebook**), and **Responsible AI principles** (*bold innovation, responsible development/deployment, collaborative progress*).
+  - *Layer 1 — AI Infrastructure (3 Sub-Tiers, Bottom → Top):*
+    1. **Base Tier (Networking & Security):** Foundation supporting all Google infrastructure and applications.
+    2. **Middle Tier (Decoupled Compute & Storage):** Decoupled so compute and storage scale independently based on demand *(key architectural distinction vs. desktop computing)*. Compute spans **Compute Engine** (highest control, comparable to managing a physical server) → **GKE** (containerized workload control + managed orchestration) → **Cloud Run** (serverless convenience).
+    3. **Top Tier (Managed Data & AI Products):** Managed services to ingest, store, process, and deliver insights, data pipelines, and ML models without managing or scaling underlying infrastructure.
+  - *Layer 2 — AI Development Layer:* Unified end-to-end AI development environment (**Vertex AI / Agent Platform**, including **Agent Studio / Vertex AI Studio**, **AutoML**, and **Agent Platform Notebooks / Vertex AI Workbench**) built for **developers, engineers, and data scientists**—powered by foundational models (e.g., Gemini), streamlined deployment pipelines, **AI code assistants** (explain, generate, debug code), and seamless integration with **BigQuery / BigQuery ML** (including pulling BigQuery data directly into Notebooks via SQL).
   - *Layer 3 — Applications & Solutions (Top Layer):* Out-of-the-box AI applications and tools enabling **non-technical business users and analysts** to rapidly prototype ideas and run automated workflows without building custom models.
+- **AI Compute Hardware — CPUs & GPUs vs. Cloud TPUs (Foundation):**
+  - *CPUs & GPUs:* General-purpose hardware that may not scale adequately or efficiently enough to meet rapid AI/ML demand.
+  - *Tensor Processing Units (TPUs) & Cloud TPUs:* Introduced by Google in **2016** as customized, application-specific (domain-specific) chips tailored for ML workloads like **matrix multiplication**. **Cloud TPUs** are faster and more energy-efficient than GPUs and CPUs for AI/ML and are integrated across Google products to deliver supercomputing performance to Google Cloud customers.
+- **Storage & Database Fit by Data Type + BigQuery External Tables (Foundation):**
+  - *Unstructured Data:* **Cloud Storage** is the best fit for documents, images, and audio files.
+  - *Structured Data (tables, rows, columns):* **BigQuery**, **AlloyDB for PostgreSQL**, and other relational databases (`Cloud SQL`, `Spanner`).
+  - *BigQuery Multi-Structure Bridge:* Built for structured data, highly optimized for semi-structured data (e.g., **JSON**), and able to query **unstructured data in Cloud Storage** (e.g., log files, images) via **external tables** that provide a structured reference without copying files.
+- **6-Stage Data-to-AI Workflow (Intermediate):**
+  - *1. Ingest & Process (batch & real-time from diverse sources):* **Pub/Sub**, **Dataflow**, **Managed Service for Apache Spark**, **Cloud Data Fusion**.
+  - *2. Store:* **Cloud Storage**.
+  - *3. Analyze (SQL databases):* **BigQuery**, **AlloyDB**, **Cloud SQL**, **Spanner**.
+  - *4. Analyze (NoSQL databases):* **Bigtable**, **Firestore**.
+  - *5. Visualize:* **Looker**.
+  - *6. Activate with AI:* Train predictive models for forecasting (**BigQuery ML**, **Vertex AI**) or use generative AI (**Gemini**, **AI Agents**) for content creation and action.
 - **Predictive (Traditional / Discriminative) AI vs. Generative AI & Hybrid Chaining (Foundation → Advanced):**
   - *Predictive AI (Traditional / Discriminative AI):* Learns from existing/historical data to classify information or predict future outcomes based on historical patterns (*analyzes and predicts*). Best fit: **sales forecasting, traffic prediction for route optimization, customer churn forecasting, and customer segmentation**.
   - *Generative AI:* Goes beyond analysis to summarize, uncover complex correlations, take action, and generate new multimodal content (text, images, video) mirroring training data patterns. Best fit: **customer response generation, marketing campaign automation, chatbots, and personalized content creation**.
@@ -84,14 +125,14 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, predic
     - Identify **customer segments** (Predictive AI) → generate **personalized marketing content** per segment (Generative AI).
 - **AI Foundations & BigQuery ML (Foundation):**
   - *Course Scope & Mindset:* Spans both **predictive AI** and **generative AI**, progressing from core infrastructure fundamentals ("why before the how") to building and deploying intelligent systems.
-  - *BigQuery & BigQuery ML:* Cloud data warehousing, analytics, and hands-on SQL-based ML letting data analysts and engineers build and run models directly inside **BigQuery** where structured data already lives—avoiding data export pipelines and external ML cluster management.
+  - *BigQuery & BigQuery ML + Notebook Integration:* Cloud data warehousing, analytics, and embedded SQL commands to train ML models directly inside **BigQuery** where structured data resides—while **Agent Platform Notebooks (Vertex AI Workbench)** can pull data directly from BigQuery via SQL for advanced model training.
 - **Generative AI & Foundation Models (Intermediate):**
   - *Core Models:* **Gemini Multimodal** handles multimodal data acquisition (text, image, video) and general-purpose generation/reasoning; **Imagen** specializes in image generation; **Veo** specializes in video generation.
   - *Core Techniques:* **Prompt Engineering** crafts structured instructions/inputs to guide and optimize model outputs; **Multimodality** enables models to process and generate across multiple data types (text, images, video, etc.) seamlessly.
 - **AI Development Options — No-Code to Code-Based (Intermediate → Advanced):**
   - *No-Code Solutions:* **Gemini Enterprise app** and **Agent Platform AutoML** enable building AI solutions without writing code *(Note: on current Google Cloud, AutoML is hosted under **Vertex AI**, and enterprise agent apps are built with **Gemini Enterprise / Vertex AI Agent Builder**)*.
   - *Low-Code Solutions:* **Pretrained APIs** allow developers to integrate ready-made Google Cloud ML capabilities via simple API calls without gathering training datasets or training custom models.
-  - *Code-Based Solutions:* Provide full control for custom workloads through **BigQuery ML** (SQL-based development on structured BigQuery data) and **Vertex AI / Gemini Enterprise Agent Platform** (notebook-based code customization, AI code assistants, and custom model training—note that PCA exam blueprints and docs still commonly reference the core ML platform as **Vertex AI** alongside newer Gemini Enterprise / Agent Platform branding).
+  - *Code-Based Solutions:* Provide full control for custom workloads through **BigQuery ML** (SQL-based development on structured BigQuery data) and **Vertex AI / Gemini Enterprise Agent Platform** (**Agent Studio / Vertex AI Studio**, **AutoML**, **Notebooks / Vertex AI Workbench**, AI code assistants, and custom model training—note that PCA exam blueprints and docs still commonly reference the core ML platform as **Vertex AI** alongside newer Gemini Enterprise / Agent Platform branding).
 - **AI Agents & Looker Integration (Advanced):**
   - *AI Agents (Agentic AI):* Go beyond content generation to integrate with external/downstream applications and execute automated decisions (e.g., dynamically updating routes, triggering marketing campaigns, querying BI tools).
   - *Looker:* BI and visualization layer displaying real-time operational KPIs (e.g., revenue, operating margin, per-unit performance) and city/fleet dashboards.
@@ -105,7 +146,17 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, predic
 
 ## 3. Decision Matrices & Trade-Offs (Basics → Advanced)
 
-### 3A. AI Development Options Spectrum (No-Code → Low-Code → Code-Based)
+### 3A. ML Learning Types & Classic Algorithm Selection Matrix
+
+| Learning Type & Task | Data Requirement | Target / Goal | Classic Algorithm | Concrete Exam Example & GCP Fit |
+| --- | --- | --- | --- | --- |
+| **Supervised → Classification** | Labeled data *(task-driven)* | Predict a **categorical** variable | **Logistic Regression** | Classify cat vs. dog photos; available in BigQuery ML, Vertex AI AutoML & Custom Training |
+| **Supervised → Regression** | Labeled data *(task-driven)* | Predict a **continuous numeric** variable | **Linear Regression** | Forecast product sales or future customer spending from purchase history *(trap: NOT logistic regression)* |
+| **Unsupervised → Clustering** | Unlabeled data *(data-driven)* | Group similar data points into segments | **k-means Clustering** | Discover customer segments from unlabeled purchase data without manual stereotypes |
+| **Unsupervised → Association** | Unlabeled data *(data-driven)* | Find underlying item correlations | **Apriori** | Identify co-purchased grocery items for shelf placement or targeted promotions |
+| **Unsupervised → Dimensionality Reduction** | Unlabeled data *(data-driven)* | Reduce feature count for model efficiency | **Principal Component Analysis (PCA)** | Combine age, driving violation history & car type to simplify insurance quote calculations |
+
+### 3B. AI Development Options Spectrum (No-Code → Low-Code → Code-Based)
 
 | Development Tier | Google Cloud Options | Ideal Workloads & Team Persona | Build vs. Control Trade-Off | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
@@ -114,7 +165,7 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, predic
 | **Code-Based (SQL)** | **BigQuery ML** | SQL analysts & data engineers running ML directly on structured tables in **BigQuery** | No data movement out of BigQuery; constrained to SQL-supported models | Pick immediately when data is already in **BigQuery** and the team knows **SQL** (not Python/ML frameworks) |
 | **Code-Based (Custom)** | **Custom Training (Vertex AI Custom Training)** | ML engineers needing bespoke model architectures, custom code, and fine-grained training control | Maximum flexibility & customization; highest engineering/MLOps effort | Only pick when Pretrained APIs, AutoML, and BigQuery ML cannot meet custom architecture requirements |
 
-### 3B. AI Paradigms & Foundation Models Selection Matrix
+### 3C. AI Paradigms & Foundation Models Selection Matrix
 
 | Paradigm / Model | Primary Purpose | Modalities & Capabilities | Typical Enterprise Use Cases | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
@@ -124,7 +175,7 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, predic
 | **Hybrid AI** *(Predictive → Generative)* | Chain structured predictions directly into GenAI prompts | Combines tabular ML outputs with LLM/multimodal generation | Churn scores → sales chatbot; customer segments → personalized marketing content | Exam signal: *"forecast/segment AND generate personalized content or chatbot exploration"* |
 | **AI Agents** *(Agentic AI)* | Autonomous assistants that take actions on a user's behalf | Combines foundation models with action execution across systems | Enterprise workflow automation, dynamic rerouting, self-service transactions | Exam signal: *"go beyond content generation"* or *"actively take actions"* → **AI Agents** |
 
-### 3C. Cross-Service Product Fit in the Google Cloud AI Stack
+### 3D. Cross-Service Product Fit in the Google Cloud AI Stack
 
 | GCP Product / Service | AI Stack Layer | Role in End-to-End AI App Pipeline | Example Capability (Coffee on Wheels) | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
@@ -134,21 +185,40 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, predic
 | **AI Agents** | Applications & Solutions | Autonomous downstream execution & external app integration | Dynamically updates truck routes, triggers targeted email campaigns, queries BI tools | Pick when the system must **trigger external actions**, not just generate text or predictions |
 | **Looker** | Applications & Solutions | Real-time BI dashboards & operational KPI visualization | Displays city/truck revenue, operating margin, truck count, revenue/truck & underperforming items | Use **Looker** for governed real-time operational dashboards and executive reporting |
 
+### 3E. AI Infrastructure, Compute Silicon & Data-to-AI Matrix
+
+| Infrastructure / Data Layer | Google Cloud Options | Core Trade-Off / Role | Ideal AI/ML Scenario | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **Compute Spectrum** | **Compute Engine** → **GKE** → **Cloud Run** | Control (VM/OS like physical server) vs. Convenience (serverless managed infra) | Custom ML runtimes (`GCE`), containerized microservices/ML (`GKE`), event-driven inference (`Cloud Run`) | Compute & storage are **decoupled** on GCP so each scales independently |
+| **AI Compute Silicon** | **CPUs & GPUs** vs. **Cloud TPUs** *(since 2016)* | General-purpose silicon vs. domain-specific ASICs built for **matrix multiplication** | Large-scale ML/AI training & inference needing supercomputing speed & energy efficiency → **Cloud TPUs** | Cloud TPUs are faster and more energy-efficient than GPUs/CPUs for AI/ML workloads |
+| **Storage & BigQuery Multi-Structure** | **Cloud Storage** · **BigQuery** (+ External Tables) · **AlloyDB / Relational** | Unstructured blobs (`GCS`) vs. structured/semi-structured (`BigQuery`, `AlloyDB`) | Querying unstructured GCS files (logs, images) & semi-structured `JSON` alongside structured warehouse tables | **BigQuery External Tables** let you query unstructured GCS data without copying it |
+| **6-Stage Data-to-AI Workflow** | **Ingest/Process** (`Pub/Sub`, `Dataflow`, `Spark`, `Data Fusion`) → **Store** (`GCS`) → **Analyze** (`SQL` / `NoSQL`) → **Visualize** (`Looker`) → **Activate** (`BQML`, `Vertex AI`, `Gemini`) | End-to-end managed data pipeline feeding predictive & generative AI without infra ops | Enterprise analytics pipelines bridging streaming/batch ingestion to live BI and ML/AI | **Vertex AI Workbench / Agent Platform Notebooks** pull data directly from BigQuery via SQL |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
+> - **Logistic vs. Linear Regression Trap:** Despite having "regression" in its name, **logistic regression** solves **Classification** (categorical outcomes); use **linear regression** for continuous numeric **Regression** (e.g., future customer spending or sales forecasting).
+> - **Decoupled Compute & Storage:** Unlike desktop computing, Google Cloud decouples compute from storage in AI Infrastructure Tier 2 so both scale independently on demand.
+> - **Cloud TPUs vs. CPUs/GPUs:** Introduced in **2016**, **Cloud TPUs** are custom domain-specific chips purpose-built for ML matrix multiplication—offering faster performance and higher energy efficiency than general-purpose CPUs/GPUs.
+> - **BigQuery Unstructured Bridge + Notebooks:** **BigQuery** natively handles structured tables and semi-structured `JSON`, queries unstructured **Cloud Storage** files (logs, images) via **external tables**, runs embedded SQL ML (**BigQuery ML**), and feeds **Vertex AI Workbench / Agent Platform Notebooks** directly via SQL.
 > - **AI Approach Decision Flow:** Forecasting/classification from historical data → **Predictive (Discriminative) AI**; multimodal content/summarization/automation → **Generative AI**; both structured prediction + interactive exploration or personalized content → **Hybrid Pattern** (pass Predictive output directly into GenAI prompt).
 > - **Managed-First Rule:** Always evaluate in order: **Pretrained APIs** (low-code) → **BigQuery ML** (if data is in BigQuery & team knows SQL) / **AutoML** (no-code) → **Custom Training** (only when bespoke code/control is explicitly required).
-> - **Course Naming vs. Current GCP Naming:** Older or transitional course slides may mention *"Agent Platform AutoML"* or *"Gemini Enterprise Agent Platform (formerly Vertex AI)"*; map these mentally to **Vertex AI**, **Vertex AI AutoML / Custom Training**, and **Gemini Enterprise / Vertex AI Agent Builder**.
+> - **Course Naming vs. Current GCP Naming:** Course slides may reference *"Agent Studio on Gemini Enterprise Agent Platform"*, *"Agent Platform AutoML"*, or *"Agent Platform Notebooks"*; map these mentally to **Vertex AI Studio**, **Vertex AI AutoML**, **Vertex AI Workbench**, and **Gemini Enterprise / Vertex AI Agent Builder**.
 > - **Hybrid Predictive + Generative + Agentic Pattern:** Real-world PCA architectures rarely use just one AI type—pair **BigQuery ML** (forecasting/routing) + **Gemini Multimodal** (multimodal ingestion & campaign generation) + **AI Agents** (automated downstream actions) + **Looker** (real-time KPI dashboards).
 > - **Workflow Dependency & Responsible AI:** Model quality is bounded by **Data Preparation**—never jump straight to **Model Development** or **Model Serving** without clean data, and ground enterprise AI deployments in **Responsible AI principles** (*bold innovation, responsible development/deployment, collaborative progress*).
 > - **Prompt Engineering Before Fine-Tuning/Custom Training:** For Generative AI tasks using **Gemini**, start with **Prompt Engineering** and **Multimodality** before investing in expensive custom model training.
 
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
 
+![AI Models Hierarchy & Machine Learning Taxonomy](./images/ai-ml-and-genai/04-ai-ml-models-and-learning-taxonomy.png)
+*Visual Bridge: Maps the nested AI ⊃ ML ⊃ Deep Learning ⊃ GenAI/LLMs hierarchy alongside Supervised (Classification/Regression) vs. Unsupervised (Clustering/Association/Dimensionality Reduction) algorithms and GCP model-building options.*
+
 ![Google Cloud AI Architecture Stack & End-to-End App Pipeline](./images/ai-ml-and-genai/02-ai-architecture-and-use-case-pipeline.png)
 *Visual Bridge: Maps the 3-layer Google Cloud AI architecture stack (Infrastructure → Development Platforms → Applications & Solutions) directly onto the 3-stage Coffee on Wheels / Data Beans production AI pipeline.*
+
+![Google Cloud AI Infrastructure, Hardware & Data-to-AI Workflow](./images/ai-ml-and-genai/03-ai-infrastructure-tpus-and-data-to-ai.png)
+*Visual Bridge: Zooms into Layer 1 AI Infrastructure (3 sub-tiers, decoupled compute/storage, Cloud TPUs vs. CPUs/GPUs, BigQuery external tables) and connects them to the 6-stage Data-to-AI workflow.*
 
 ```mermaid
 flowchart LR
@@ -194,9 +264,13 @@ flowchart LR
 > [!CAUTION]
 > Classic PCA exam distractors to eliminate immediately:
 
+- **Do NOT pick Logistic Regression for continuous numeric forecasting (sales, future customer spend):** **Logistic regression** is for **Classification** (categorical outcomes); use **Linear regression** for continuous numeric **Regression**.
+- **Do NOT pick Supervised Learning when your dataset has no labels:** Discovering customer segments from unlabeled purchase data requires **Unsupervised Learning** (**Clustering → k-means**), not supervised classification.
+- **Do NOT assume BigQuery can only query structured relational tables:** BigQuery is optimized for semi-structured `JSON` and can query **unstructured data in Cloud Storage** (log files, images) via **external tables** without duplicating data.
+- **Do NOT default to general-purpose CPUs/GPUs for massive matrix-multiplication ML workloads when Cloud TPUs fit:** **Cloud TPUs** are purpose-built domain-specific silicon delivering superior speed and energy efficiency for large-scale AI/ML.
 - **Do NOT use Generative AI alone for structured tabular forecasting or churn scoring:** Use **Predictive (Traditional / Discriminative) AI** (e.g., BigQuery ML) to analyze historical data and predict outcomes—then chain its output into a **Generative AI** prompt if you also need a chatbot or personalized campaign copy.
 - **Do NOT build a Custom Training pipeline when Pretrained APIs or AutoML suffice:** Writing custom ML training code for standard vision, speech, or tabular tasks violates Google Cloud's managed-first principle and inflates time-to-market and ops overhead.
-- **Do NOT export BigQuery tables to external compute clusters just to train standard SQL-supported ML models:** Use **BigQuery ML** directly where the data resides to avoid unnecessary ETL pipelines, data duplication, and egress/compute overhead.
+- **Do NOT export BigQuery tables to external compute clusters just to train standard SQL-supported ML models:** Use **BigQuery ML** directly where the data resides (or pull directly via SQL into **Vertex AI Workbench / Agent Platform Notebooks** for advanced training) to avoid unnecessary ETL pipelines and data duplication.
 - **Do NOT confuse Generative AI with Agentic AI (AI Agents):** Standard **Generative AI** creates new content (text, images, video); **AI Agents** go further by integrating with downstream apps to autonomously execute decisions (e.g., updating routes, triggering campaigns, querying BI tools).
 - **Do NOT confuse Foundation Model roles (`Gemini` vs. `Imagen` vs. `Veo`):** Use **Gemini** for general-purpose multimodal acquisition/reasoning/generation, **Imagen** for specialized image generation, and **Veo** for specialized video generation.
 - **Do NOT rely solely on a generative model for real-time operational KPI monitoring:** Pair AI outputs with **Looker** for governed, real-time BI dashboards (revenue, margin, fleet metrics) rather than asking an LLM to replace a BI visualization layer.
@@ -206,10 +280,10 @@ flowchart LR
 
 ### Official PCA Case Study Mapping
 
-- **[Altostrat Media](../case-studies/pdfs/altostrat_media_case_study.pdf):** *Rich media catalog, content workflows, and multimodal asset processing* → Leverage **Pretrained APIs** for ready-made media intelligence and **Gemini / Imagen / Veo** for multimodal generative workflows.
-- **[Cymbal Retail](../case-studies/pdfs/cymbal_retail_case_study.pdf):** *Structured retail/analytics data and customer experience modernization* → Run SQL-based predictive models directly in **BigQuery ML** for demand/customer analytics, monitor store KPIs in **Looker**, and evaluate **AI Agents (Gemini Enterprise / Vertex AI Agent Builder)** for autonomous customer or employee assistance.
-- **[KnightMotives Automotive](../case-studies/pdfs/knightmotives_automotive_case_study.pdf):** *High-scale connected vehicle data & specialized ML workloads* → Follow the full **Data Preparation → Model Development → Model Serving** workflow, using **Vertex AI Custom Training** when bespoke models are needed beyond no-code/low-code tools.
-- **Cross-Domain Links:** Connect data pipelines and warehousing in [Data Engineering & Analytics](./data-engineering-and-analytics.md), dataset storage in [Storage & Databases](./storage-and-databases.md), and Well-Architected principles in [Architecture & Design](./architecture-and-design.md).
+- **[Altostrat Media](../case-studies/pdfs/altostrat_media_case_study.pdf):** *Rich media catalog, content workflows, and multimodal asset processing* → Store raw media in **Cloud Storage**, reference via **BigQuery External Tables**, and leverage **Pretrained APIs** plus **Gemini / Imagen / Veo** for multimodal generative workflows.
+- **[Cymbal Retail](../case-studies/pdfs/cymbal_retail_case_study.pdf):** *Structured retail/analytics data and customer experience modernization* → Run SQL-based predictive models directly in **BigQuery ML** for demand/customer analytics (e.g., **linear regression** for spend forecasting, **k-means** for customer segmentation), monitor store KPIs in **Looker**, and evaluate **AI Agents (Gemini Enterprise / Vertex AI Agent Builder)** for autonomous customer or employee assistance.
+- **[KnightMotives Automotive](../case-studies/pdfs/knightmotives_automotive_case_study.pdf):** *High-scale connected vehicle data & specialized ML workloads* → Follow the 6-stage **Data-to-AI** workflow (`Pub/Sub` / `Dataflow` → `Cloud Storage` → `BigQuery` / `Bigtable`), using **Vertex AI Custom Training** and **Cloud TPUs** when bespoke, high-scale matrix-multiplication models are needed.
+- **Cross-Domain Links:** Connect data pipelines and warehousing in [Data Engineering & Analytics](./data-engineering-and-analytics.md), dataset storage in [Storage & Databases](./storage-and-databases.md), networking foundations in [Networking & Hybrid](./networking-and-hybrid.md), and Well-Architected principles in [Architecture & Design](./architecture-and-design.md).
 
 ### 60-Second Scenario Drill (Active Recall)
 
@@ -253,4 +327,28 @@ flowchart LR
 <summary><strong>Q7:</strong> A retail company wants to predict which customers are most likely to churn next quarter and immediately give its sales reps a conversational chatbot to explore those at-risk accounts and draft personalized retention emails. Which AI architecture pattern should you choose?</summary>
 
 **Answer:** **Hybrid AI Pattern (Predictive → Generative Chaining)** — Use **Predictive (Discriminative) AI** (e.g., BigQuery ML) to forecast churn and segment customers, then feed those structured predictions directly as prompt input into **Generative AI (Gemini)** to power the sales chatbot and personalized retention outreach.
+</details>
+
+<details>
+<summary><strong>Q8:</strong> An AI research team's deep learning workloads are bottlenecked by heavy matrix multiplication on general-purpose CPUs and GPUs, and they need faster performance with better energy efficiency on Google Cloud. What compute hardware should you recommend?</summary>
+
+**Answer:** **Cloud TPUs (Tensor Processing Units)** — Google's domain-specific chips (introduced in 2016) purpose-built for ML matrix multiplication, delivering higher speed and energy efficiency than general-purpose CPUs/GPUs.
+</details>
+
+<details>
+<summary><strong>Q9:</strong> Data scientists want to analyze structured sales tables, semi-structured JSON payloads, and unstructured log files and images stored in Cloud Storage—then pull the curated dataset directly via SQL into managed notebooks for advanced custom model training without building custom copy scripts. Which combination should you use?</summary>
+
+**Answer:** **BigQuery (with External Tables pointing to Cloud Storage)** + **Vertex AI Workbench / Agent Platform Notebooks** — BigQuery handles structured/JSON data and queries unstructured GCS files via external tables, while managed notebooks pull directly from BigQuery via SQL.
+</details>
+
+<details>
+<summary><strong>Q10:</strong> An e-commerce team wants to predict each customer's exact dollar spending next quarter using labeled historical purchase amounts. Which learning type, task, and classic algorithm should they select?</summary>
+
+**Answer:** **Supervised Learning → Regression → Linear Regression** — The target (future spend) is a continuous numeric value with labeled historical data; **logistic regression** is a classic trap meant for categorical **Classification**.
+</details>
+
+<details>
+<summary><strong>Q11:</strong> A retailer has unlabeled purchase logs and wants to (a) group shoppers into natural segments without predefined labels, (b) discover co-purchased grocery items for shelf placement, and (c) compress dozens of customer/vehicle features to speed up quote scoring. Which unsupervised techniques match each task?</summary>
+
+**Answer:** **(a) Clustering (`k-means`)**, **(b) Association (`Apriori`)**, and **(c) Dimensionality Reduction (`Principal Component Analysis / PCA`)** — All three operate on unlabeled data to uncover hidden structure, correlations, or compact feature representations.
 </details>
