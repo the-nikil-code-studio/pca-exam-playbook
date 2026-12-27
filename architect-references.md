@@ -24,9 +24,14 @@ Curated official Google Cloud references, global infrastructure locations, and a
 
 ## AI Foundations in Google Cloud
 
-- [Google Cloud Products: Overall, AI and Machine Learning (`cloud.google.com/products/ai`)](https://cloud.google.com/products/ai?hl=en) — Official overview of Google Cloud's AI, ML, and Generative AI product portfolio.
-- [Google's AI Principles (`ai.google/principles`)](https://ai.google/principles/) — Responsible AI principles guiding bold innovation, responsible development/deployment, and collaborative progress.
-- [Cloud TPUs (`cloud.google.com/tpu`)](https://cloud.google.com/tpu?hl=en) — Google's domain-specific Tensor Processing Units built for high-speed, energy-efficient ML matrix multiplication.
-- [AI and ML in BigQuery: Introduction (`docs.cloud.google.com/bigquery/docs/bqml-introduction`)](https://docs.cloud.google.com/bigquery/docs/bqml-introduction?hl=en) — Official BigQuery ML guide covering in-warehouse SQL model creation, evaluation, and prediction.
-- [BigQuery GoogleSQL Query Syntax (`docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax`)](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax?hl=en) — Official BigQuery SQL reference for data preparation, `JOIN`s, and ML queries.
-- [Google Models (`docs.cloud.google.com/gemini/platform/models/google-models`)](https://docs.cloud.google.com/gemini/platform/models/google-models) — Official catalog and reference for Google's foundation models (Gemini, Imagen, Veo, and specialized models) on Google Cloud.
+- [Google Cloud Products: Overall, AI and Machine Learning](https://cloud.google.com/products/ai?hl=en) — Official overview of Google Cloud's AI, ML, and Generative AI product portfolio.
+- [Google's AI Principles](https://ai.google/principles/) — Responsible AI principles guiding bold innovation, responsible development/deployment, and collaborative progress.
+- [Cloud TPUs](https://cloud.google.com/tpu?hl=en) — Google's domain-specific Tensor Processing Units built for high-speed, energy-efficient ML matrix multiplication.
+- [AI and ML in BigQuery: Introduction](https://docs.cloud.google.com/bigquery/docs/bqml-introduction?hl=en) — Official BigQuery ML guide covering in-warehouse SQL model creation, evaluation, and prediction.
+- [BigQuery GoogleSQL Query Syntax](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax?hl=en) — Official BigQuery SQL reference for data preparation, `JOIN`s, and ML queries.
+- [Google Models](https://docs.cloud.google.com/gemini/platform/models/google-models) — Official catalog and reference for Google's foundation models (Gemini, Imagen, Veo, and specialized models) on Google Cloud.
+
+### Future Learning Prospects
+
+- [Create Embeddings, Vector Search, and RAG with BigQuery](https://www.skills.google/course_templates/1210) — Google Skills course on building end-to-end RAG pipelines using embeddings, vector search, and Gemini directly in BigQuery.
+- [Vector Search and Embeddings](https://www.skills.google/course_templates/939) — Google Skills course covering text embeddings, Vertex AI / Gemini Enterprise Agent Platform Vector Search, grounded agents, and hybrid search.
