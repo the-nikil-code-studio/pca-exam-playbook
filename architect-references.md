@@ -1,7 +1,7 @@
 ---
 title: Architect Reference Links
 order: 1
-tags: [references, locations, zones, regions, networking, architecture, topologies, well-architected-framework]
+tags: [references, locations, zones, regions, networking, architecture, topologies, well-architected-framework, ai-ml, cloud-tpu, bigquery-ml]
 summary: Curated Google Cloud documentation, global infrastructure maps, and official training PDFs for Cloud Architects.
 ---
 
@@ -21,3 +21,12 @@ Curated official Google Cloud references, global infrastructure locations, and a
 ## Google Cloud Well-Architected Framework
 
 - [Google Cloud Well-Architected Framework (`docs.cloud.google.com/architecture/framework`)](https://docs.cloud.google.com/architecture/framework) — Official Google Cloud architectural blueprint covering the 6 pillars (Operational Excellence, Security/Privacy/Compliance, Reliability, Cost Optimization, Performance Optimization, Sustainability) and design principles.
+
+## AI Foundations in Google Cloud
+
+- [Google Cloud Products: Overall, AI and Machine Learning (`cloud.google.com/products/ai`)](https://cloud.google.com/products/ai?hl=en) — Official overview of Google Cloud's AI, ML, and Generative AI product portfolio.
+- [Google's AI Principles (`ai.google/principles`)](https://ai.google/principles/) — Responsible AI principles guiding bold innovation, responsible development/deployment, and collaborative progress.
+- [Cloud TPUs (`cloud.google.com/tpu`)](https://cloud.google.com/tpu?hl=en) — Google's domain-specific Tensor Processing Units built for high-speed, energy-efficient ML matrix multiplication.
+- [AI and ML in BigQuery: Introduction (`docs.cloud.google.com/bigquery/docs/bqml-introduction`)](https://docs.cloud.google.com/bigquery/docs/bqml-introduction?hl=en) — Official BigQuery ML guide covering in-warehouse SQL model creation, evaluation, and prediction.
+- [BigQuery GoogleSQL Query Syntax (`docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax`)](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax?hl=en) — Official BigQuery SQL reference for data preparation, `JOIN`s, and ML queries.
+- [Google Models (`docs.cloud.google.com/gemini/platform/models/google-models`)](https://docs.cloud.google.com/gemini/platform/models/google-models) — Official catalog and reference for Google's foundation models (Gemini, Imagen, Veo, and specialized models) on Google Cloud.

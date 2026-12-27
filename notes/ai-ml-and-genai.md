@@ -3,9 +3,9 @@ title: AI, ML & Generative AI on Google Cloud
 domain: AI, ML & Generative AI
 order: 6
 examWeight: High
-tags: [ai-ml, genai, bigquery-ml, gemini, veo, imagen, ai-agents, automl, pretrained-apis, vertex-ai, looker, ai-architecture, multimodal, cloud-tpu, bigquery-external-tables, data-to-ai, supervised-learning, unsupervised-learning, deep-learning, llms, mlops, gemini-code-assist, one-hot-encoding]
+tags: [ai-ml, genai, bigquery-ml, gemini, veo, imagen, ai-agents, automl, pretrained-apis, vertex-ai, looker, ai-architecture, multimodal, cloud-tpu, bigquery-external-tables, data-to-ai, supervised-learning, unsupervised-learning, deep-learning, llms, mlops, gemini-code-assist, one-hot-encoding, transformers, model-garden, agent-garden, gemini-notebook]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, decoupled AI infrastructure & Cloud TPUs, AI/ML/Deep Learning/GenAI model taxonomy, BigQuery ML 5-phase SQL workflows, the no-code to code-based spectrum, 6-stage Data-to-AI pipelines, and the end-to-end AI workflow.
+summary: Progressive PCA guide to Google Cloud's 3-layer AI & Gen AI stacks, decoupled AI infrastructure & Cloud TPUs, AI/ML/Deep Learning/GenAI model taxonomy, BigQuery ML 5-phase SQL workflows, the no-code to code-based spectrum, 6-stage Data-to-AI pipelines, and the end-to-end AI workflow.
 ---
 
 # AI, ML & Generative AI on Google Cloud
@@ -13,7 +13,7 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, decoup
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Match the **learning task & lowest operational overhead**: labeled categorical outcome → **Supervised Classification** (*logistic regression*); labeled continuous numeric forecast → **Supervised Regression** (*linear regression*); unlabeled grouping → **Unsupervised Clustering** (*k-means*); co-purchased items → **Association** (*Apriori*); feature compression → **Dimensionality Reduction** (*PCA*). On GCP: ready-made ML → **Pretrained APIs**; SQL in warehouse → **BigQuery ML** (`CREATE MODEL` → `ML.EVALUATE` → `ML.PREDICT`, auto one-hot encoding, start simple before DNNs) + **External Tables** for GCS; minimal-code custom → **AutoML** / **Gemini Enterprise**; bespoke code → **Vertex AI Custom Training / Notebooks**; matrix multiplication at scale → **Cloud TPUs**; multimodal GenAI → **Gemini / Imagen / Veo**; autonomous actions → **AI Agents**; KPI dashboards → **Looker**.
+> **PCA Shortcut:** Match the **learning task & lowest operational overhead**: labeled categorical outcome → **Supervised Classification** (*logistic regression*); labeled continuous numeric forecast → **Supervised Regression** (*linear regression*); unlabeled grouping → **Unsupervised Clustering** (*k-means*); co-purchased items → **Association** (*Apriori*); feature compression → **Dimensionality Reduction** (*PCA*). On GCP: ready-made ML → **Pretrained APIs**; SQL in warehouse → **BigQuery ML** (`CREATE MODEL` → `ML.EVALUATE` → `ML.PREDICT`, auto one-hot encoding, start simple before DNNs) + **External Tables** for GCS; no-code business apps → **Gemini Enterprise app / Gemini Notebook**; GenAI prototyping/fine-tuning/catalogs → **Agent Studio / Agent Garden / Model Garden**; bespoke code → **Vertex AI Custom Training / Notebooks**; matrix multiplication at scale → **Cloud TPUs**; multimodal GenAI → **Gemini / Imagen / Veo**; autonomous actions → **AI Agents**; KPI dashboards → **Looker**.
 
 - **Labeled categorical prediction (e.g., cat vs. dog, future purchase)** → **Supervised Learning → Classification** *(e.g., Logistic Regression)*
 - **Labeled continuous numeric prediction (e.g., sales forecast, future customer spend)** → **Supervised Learning → Regression** *(e.g., Linear Regression — NOT logistic regression)*
@@ -25,12 +25,12 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, decoup
 - **Querying unstructured Cloud Storage data (logs, images) or semi-structured JSON directly from a warehouse** → **BigQuery** *(via External Tables for GCS)*
 - **SQL analysts building predictive ML models directly where structured data lives (zero data movement, auto parameter tuning, auto one-hot encoding, MLOps & Gemini Code Assist)** → **BigQuery ML** (`CREATE MODEL` → `ML.EVALUATE` → `ML.PREDICT`)
 - **Common ML capabilities via API calls without training a custom model** → **Pretrained APIs** *(Low-Code)*
-- **Custom ML or enterprise AI agent apps with minimal/no code** → **AutoML (Vertex AI)** / **Gemini Enterprise & Vertex AI Agent Builder** *(No-Code)*
+- **No-code AI agents & knowledge workspaces for business users** → **Gemini Enterprise app** · **Gemini Notebook** *(Gen AI Stack Layer 3)*
+- **Prototyping AI agents, discovering/deploying prebuilt agents, or accessing/fine-tuning foundation models** → **Agent Studio** · **Agent Garden** · **Model Garden** *(Gen AI Stack Layer 2)*
 - **Managed ML development platform, notebook-based SQL pulls from BigQuery & custom training** → **Vertex AI / Gemini Enterprise Agent Platform** *(Studio, AutoML, Workbench Notebooks)*
-- **Multimodal data acquisition (text, image, video), summarization & general-purpose content generation** → **Gemini Multimodal**
-- **Specialized image generation** → **Imagen** · **Specialized video generation** → **Veo**
+- **Multimodal content generation (text, code, images, speech, video, 3D) & data acquisition** → **Gemini Multimodal** *(plus **Imagen** for images, **Veo** for video)*
 - **Structured prediction + interactive exploration or personalized content** → **Hybrid AI Pattern** *(chain Predictive AI output directly as prompt input to Generative AI)*
-- **Autonomous assistants integrating with downstream apps to execute decisions (rerouting, campaigns, BI queries)** → **AI Agents (Agentic AI)**
+- **Autonomous, goal-oriented workflows (travel booking, scheduling, clinical diagnosis assist, rerouting, campaigns)** → **AI Agents (Agentic AI)**
 - **Real-time operational KPI dashboards & BI visualization on top of AI/analytics outputs** → **Looker**
 
 ### Key Decision Cutoffs & Cheat Strip
@@ -39,6 +39,7 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, decoup
 | --- | --- | --- |
 | **AI Model Hierarchy & ML Taxonomy** | **AI ⊃ ML ⊃ Deep Learning ⊃ GenAI / LLMs** · **Supervised (Labeled):** Classification (`logistic`) / Regression (`linear`) · **Unsupervised (Unlabeled):** Clustering (`k-means`) / Association (`Apriori`) / Dim. Reduction (`PCA`) | Directly defeats logistic-vs-linear regression and labeled-vs-unlabeled exam traps |
 | **BigQuery ML 5-Phase SQL Flow** | **1. ETL** (native connectors + `JOIN`) → **2. Features** (auto **one-hot encoding**) → **3. `CREATE MODEL`** → **4. `ML.EVALUATE`** (accuracy/precision/recall) → **5. `ML.PREDICT`** (`predicted_<label>` + confidence) | Tests exact SQL commands, output naming, and **Benchmark-First** (simple baseline before DNN) |
+| **Gen AI Evolution & 3-Layer Gen AI Stack** | **Timeline:** `2017` Transformer → `2023` Multimodal Gemini → `2026` Agentic AI · **Stack:** `L1` Foundation Models (`Gemini`) → `L2` AI Dev (`Agent Studio`, `Agent Garden`, `Model Garden`) → `L3` AI Apps (`Gemini Enterprise app`, `Gemini Notebook`) | Routes GenAI prototyping/fine-tuning (`L2`) vs. no-code business user tools (`L3`) cleanly |
 | **3-Layer AI Architecture** | **Layer 1 AI Infrastructure** (Networking/Security → Decoupled Compute & Storage → Managed Data & AI) → **Layer 2 AI Development** (Vertex AI / Agent Platform, Gemini, BQML for devs/engineers/data scientists) → **Layer 3 Applications & Solutions** (turnkey apps for business users/analysts) | Maps services, infra tiers, and target personas across full-stack enterprise AI designs |
 | **AI Compute Silicon** | **CPUs & GPUs** (general-purpose) vs. **Cloud TPUs** *(since 2016; domain-specific ASICs for matrix multiplication)* | Pick **Cloud TPUs** when speed and energy efficiency for large-scale ML/AI training & inference matter |
 | **AI Paradigm & Hybrid Split** | **Predictive (Discriminative)** (analyze & predict) · **Generative** (summarize, create multimodal content) · **Hybrid** (Predictive output → GenAI prompt) · **Agentic** (take actions) | Prevents using an LLM alone for tabular forecasting or missing Predictive → GenAI chaining |
@@ -69,20 +70,23 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, decoup
 | **Predictive (Discriminative) vs. Generative AI** | Predictive AI learns from historical data to classify/forecast; Generative AI summarizes, uncovers correlations, and creates new multimodal content mirroring training patterns. | Foundation |
 | **BigQuery, External Tables & BigQuery ML** | Dual-service cloud data warehouse (independent storage & SQL compute over Google's high-speed internal network) for structured/JSON data, unstructured **Cloud Storage** external tables, and embedded SQL **BigQuery ML** (`CREATE MODEL`, `ML.EVALUATE`, `ML.PREDICT`) with auto one-hot encoding, MLOps & Gemini Code Assist. | Foundation |
 | **Pretrained APIs** | Low-code, ready-made Google Cloud ML capabilities integrated via API calls without training custom models. | Foundation |
-| **Foundation Models (Gemini, Imagen, Veo)** | Core Google Cloud generative models: **Gemini** (multimodal acquisition/reasoning/generation), **Imagen** (image generation), and **Veo** (video generation). | Intermediate |
-| **Prompt Engineering & Multimodality** | Core GenAI techniques: crafting inputs to steer model outputs (**Prompt Engineering**) and ingesting/generating across text, images, and video (**Multimodality**). | Intermediate |
+| **Foundation Models (Gemini, Imagen, Veo)** | Gen AI Stack Layer 1 core intelligence on Google AI infra: **Gemini** (multimodal language/images/video), **Imagen** (images), and **Veo** (video). | Intermediate |
+| **Prompt Engineering & Multimodality** | Core GenAI techniques: crafting **prompts** (questions/instructions) to steer outputs and generating across **text, code, images, speech, video, and 3D assets**. | Intermediate |
+| **Google's Gen AI Evolution Timeline** | Key milestones: **2017** (Transformer architecture created by Google) → **2023** (natively multimodal Gemini era) → **2026** (platform-centric Agentic AI era). | Intermediate |
+| **Gen AI Stack Layer 2 (AI Development)** | Developer/architect tooling to prototype, fine-tune, and deploy agents/models: **Agent Studio**, **Agent Garden**, and **Gemini Enterprise Agent Platform Model Garden**. | Intermediate |
+| **Gen AI Stack Layer 3 (No-Code AI Apps)** | Top-layer no-code products for business users: **Gemini Enterprise app** (no-code AI agent creation) and **Gemini Notebook** (no-code AI app & knowledge workspace). | Intermediate |
 | **No-Code AI Solutions** | **AutoML** (hosted under Vertex AI) and **Gemini Enterprise / Vertex AI Agent Builder** for building AI apps and models without writing code. | Intermediate |
 | **Vertex AI / Gemini Enterprise Agent Platform** | Unified AI development platform (**Vertex AI Studio / Agent Studio**, **AutoML**, **Workbench / Agent Platform Notebooks** pulling BigQuery data via SQL, deployment pipelines, and **AI code assistants**). | Intermediate |
 | **Looker** | Business Intelligence (BI) and visualization layer displaying real-time operational KPIs and executive dashboards on top of AI/analytics outputs. | Intermediate |
 | **Hybrid AI Pattern (Predictive + Generative)** | Architecture pattern that chains **Predictive AI** outputs (e.g., churn scores, customer segments) directly into **Generative AI** prompts (e.g., sales chatbot, personalized campaigns). | Advanced |
-| **AI Agents (Agentic AI)** | Autonomous assistants integrating with external/downstream applications to execute automated decisions (e.g., updating routes, triggering campaigns, querying BI tools). | Advanced |
+| **AI Agents (Agentic AI)** | Autonomous, goal-oriented assistants integrating with external/downstream applications (travel booking, scheduling, clinical diagnosis assist, route updates, campaigns, BI queries). | Advanced |
 | **Data-to-AI & End-to-End AI Workflows** | **6-Stage Data-to-AI** (`Ingest/Process` → `Store` → `Analyze SQL/NoSQL` → `Visualize` → `Activate with AI`), **3-Stage Dev Lifecycle** (`Data Prep` → `Model Dev` → `Model Serving`), and **3-Stage App Pipeline**. | Advanced |
 
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
 1. **Build on Decoupled AI Infrastructure & Domain-Specific Silicon ("Why Before the How"):** Layer 1 stacks **Networking & Security** at the base, **Decoupled Compute & Storage** in the middle (scaling Compute Engine/GKE/Cloud Run and Cloud Storage independently, accelerated by **Cloud TPUs** for matrix multiplication), and **Managed Data & AI Products** on top—all anchored in Google's **Responsible AI principles**.
 2. **Select the Right Model Family & Orchestrate Data-to-AI (Intermediate):** Route problems across **AI ⊃ ML ⊃ Deep Learning ⊃ GenAI/LLMs** (Supervised Classification/Regression vs. Unsupervised Clustering/Association/Dimensionality Reduction) and build them with **BigQuery ML**, **Vertex AI AutoML**, or **Vertex AI Custom Training**. Move data from **Ingest & Process** (`Pub/Sub`, `Dataflow`, `Managed Service for Apache Spark`, `Cloud Data Fusion`) → **Store** (`Cloud Storage`) → **Analyze** (SQL/NoSQL) → **Visualize** (`Looker`) → **Activate with AI**.
-3. **Chain Hybrid AI & Operationalize End-to-End (Advanced):** Choose the lowest-effort build option (**No-Code → Low-Code → Code-Based**), chain **Predictive AI outputs as prompt inputs to Generative AI** (e.g., churn scores → sales chatbot; segments → personalized content), add **AI Agents** for downstream actions, and ship via **Data Preparation → Model Development → Model Serving**.
+3. **Scale Across the 3-Layer Gen AI Stack & Operationalize End-to-End (Advanced):** Build on **Foundation Models (`Gemini`)** → prototype/fine-tune/deploy via **Layer 2 (`Agent Studio`, `Agent Garden`, `Model Garden`)** or empower business users with **Layer 3 (`Gemini Enterprise app`, `Gemini Notebook`)**, chain **Predictive AI outputs into Generative AI prompts**, add **AI Agents** for goal-oriented actions, and ship via **Data Preparation → Model Development → Model Serving**.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
@@ -120,7 +124,7 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, decoup
   - *6. Activate with AI:* Train predictive models for forecasting (**BigQuery ML**, **Vertex AI**) or use generative AI (**Gemini**, **AI Agents**) for content creation and action.
 - **Predictive (Traditional / Discriminative) AI vs. Generative AI & Hybrid Chaining (Foundation → Advanced):**
   - *Predictive AI (Traditional / Discriminative AI):* Learns from existing/historical data to classify information or predict future outcomes based on historical patterns (*analyzes and predicts*). Best fit: **sales forecasting, traffic prediction for route optimization, customer churn forecasting, and customer segmentation**.
-  - *Generative AI:* Goes beyond analysis to summarize, uncover complex correlations, take action, and generate new multimodal content (text, images, video) mirroring training data patterns. Best fit: **customer response generation, marketing campaign automation, chatbots, and personalized content creation**.
+  - *Generative AI:* Goes beyond analysis to summarize, uncover complex correlations, take action, and generate new multimodal content (text, code, images, speech, video, 3D assets) mirroring training data patterns. Best fit: **customer response generation, marketing campaign automation, chatbots, meeting summaries, research reports, and personalized content creation**.
   - *Hybrid AI Pattern (Predictive + Generative Chaining):* Feed structured Predictive AI outputs directly into a Generative AI prompt when business outcomes require both forecasting and interactive/personalized content:
     - Predict **customer churn** (Predictive AI) → power a **sales-team chatbot** to explore those churn predictions (Generative AI).
     - Identify **customer segments** (Predictive AI) → generate **personalized marketing content** per segment (Generative AI).
@@ -133,9 +137,14 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, decoup
     4. **Phase 4 — Evaluate (`ML.EVALUATE`):** Run against an evaluation dataset to measure performance across metrics including **accuracy**, **precision**, and **recall**.
     5. **Phase 5 — Generate Predictions (`ML.PREDICT`):** Invoke on the trained model once performance is satisfactory to return predictions in **`predicted_<label_column>`** along with **prediction confidence scores**.
   - *Supported Models & Benchmark-First Strategy:* Supports **logistic regression** (classification), **linear regression** (regression), **k-means clustering** (unsupervised), **time-series forecasting**, and **Deep Neural Networks (DNN)**. Always follow the **Benchmark-First Best Practice**—start with a simple model (logistic or linear regression) for a fast baseline before investing heavy time and compute in complex models like DNNs.
-- **Generative AI & Foundation Models (Intermediate):**
-  - *Core Models:* **Gemini Multimodal** handles multimodal data acquisition (text, image, video) and general-purpose generation/reasoning; **Imagen** specializes in image generation; **Veo** specializes in video generation.
-  - *Core Techniques:* **Prompt Engineering** crafts structured instructions/inputs to guide and optimize model outputs; **Multimodality** enables models to process and generate across multiple data types (text, images, video, etc.) seamlessly.
+- **Generative AI on Google Cloud — Evolution Timeline, 3-Layer Gen AI Stack & Industry Use Cases (Intermediate):**
+  - *Core Capabilities & Prompts:* **Prompts** (input questions/instructions) guide GenAI to generate **text, code, images, speech, video, and 3D assets**, summarize meeting notes, create research reports, or power Q&A chatbots. **Agentic AI / AI Agents** extend GenAI to execute autonomous, goal-oriented workflows (automating workflows, planning/booking travel, scheduling appointments, assisting with clinical diagnoses).
+  - *Industry Use Cases:* **Retail Merchandising** (thousands of personalized product descriptions at scale), **Automotive Engineering** (rapidly iterating novel vehicle designs to optimize weight or fuel efficiency), and **Financial Analysis** (customized investment reports aligned to client portfolio and risk appetite).
+  - *Google's Gen AI Evolution Timeline:* **2017 — Transformer Architecture** (foundational deep learning neural network created by Google underpinning all modern GenAI) → **2023 — Natively Multimodal Gemini Era** (Gemini foundation model family advancing toward AGI via native multimodal processing) → **2026 — Platform-Centric Agentic AI Era** (**Gemini Enterprise app** for no-code individual/business agent building + **Gemini Enterprise Agent Platform** for enterprise-scale agentic AI deployment).
+  - *Google Cloud's 3-Layer Gen AI Stack:*
+    1. **Layer 1 — Foundation Models:** Core intelligence layer (e.g., **Gemini** family, plus **Imagen** for images and **Veo** for video) built on Google's AI infrastructure to process language, images, and video.
+    2. **Layer 2 — AI Development:** Developer & architect layer to prototype apps, fine-tune models, and deploy AI agents via **Agent Studio** (building/prototyping agents), **Agent Garden** (catalog/hub for discovering & deploying agents), and **Gemini Enterprise Agent Platform Model Garden** (model catalog & tooling for accessing and fine-tuning foundation models; *maps to Vertex AI Model Garden on PCA*).
+    3. **Layer 3 — AI Applications (No-Code):** Top-layer no-code products for business users: **Gemini Enterprise app** (no-code AI agent creation for individuals/business teams) and **Gemini Notebook** (no-code AI application & knowledge workspace).
 - **AI Development Options — No-Code to Code-Based (Intermediate → Advanced):**
   - *No-Code Solutions:* **Gemini Enterprise app** and **Agent Platform AutoML** enable building AI solutions without writing code *(Note: on current Google Cloud, AutoML is hosted under **Vertex AI**, and enterprise agent apps are built with **Gemini Enterprise / Vertex AI Agent Builder**)*.
   - *Low-Code Solutions:* **Pretrained APIs** allow developers to integrate ready-made Google Cloud ML capabilities via simple API calls without gathering training datasets or training custom models.
@@ -211,10 +220,19 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, decoup
 | **4. Evaluate** | `ML.EVALUATE` | Evaluates trained model against an evaluation dataset | Measures **accuracy**, **precision**, and **recall** | Verify evaluation metrics before moving to live predictions or MLOps deployment |
 | **5. Predict** | `ML.PREDICT` | Runs inference on new data using the trained model | Returns **`predicted_<label_column>`** plus **prediction confidence scores** | Use **Gemini Code Assist** to explain, generate, and debug BigQuery ML SQL; **MLOps** manages prod |
 
+### 3G. Google Cloud's 3-Layer Gen AI Stack Matrix
+
+| Gen AI Stack Layer | Core Products / Tools | Target Persona | Primary Capabilities | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **Layer 1: Foundation Models** | **Gemini** family *(+ Imagen, Veo)* | Platform / All Builders | Understands & processes language, images, and video on Google AI infrastructure | Built on **2017 Transformer** architecture → **2023 natively multimodal Gemini** |
+| **Layer 2: AI Development** | **Agent Studio** · **Agent Garden** · **Model Garden** *(Vertex AI Model Garden)* | Developers & Architects | Prototype agents (**Agent Studio**), discover/deploy prebuilt agents (**Agent Garden**), access & fine-tune models (**Model Garden**) | Pick **Layer 2** when developers need custom prototyping, model fine-tuning, or enterprise-scale deployment (**Gemini Enterprise Agent Platform**) |
+| **Layer 3: AI Applications (No-Code)** | **Gemini Enterprise app** · **Gemini Notebook** | Business Users & Analysts | Build AI agents and knowledge workspaces with **no code** | Pick **Layer 3** when non-technical business teams want immediate no-code AI agent creation |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
+> - **Gen AI Layer 2 vs. Layer 3 Split:** Use **Agent Studio** (build/prototype agents), **Agent Garden** (discover/deploy agents), and **Model Garden** (access/fine-tune foundation models) for developers/architects (**Layer 2**); use **Gemini Enterprise app** and **Gemini Notebook** for no-code business users (**Layer 3**).
 > - **BigQuery ML Benchmark-First Strategy:** Start with simple, fast models (**logistic regression** for classification or **linear regression** for regression) to establish a baseline before investing heavy time and compute in complex **Deep Neural Networks (DNN)**—and remember BigQuery ML also supports **k-means clustering** and **time-series forecasting**.
 > - **BigQuery ML SQL & Auto-Preprocessing Traps:** Remember the exact sequence **`CREATE MODEL` → `ML.EVALUATE` → `ML.PREDICT`**, automatic **one-hot encoding** for categorical columns, and the output column naming rule **`predicted_<label_column>`** (with confidence scores).
 > - **Logistic vs. Linear Regression Trap:** Despite having "regression" in its name, **logistic regression** solves **Classification** (categorical outcomes); use **linear regression** for continuous numeric **Regression** (e.g., future customer spending or sales forecasting).
@@ -235,6 +253,9 @@ summary: Progressive PCA guide to Google Cloud's 3-layer AI architecture, decoup
 
 ![BigQuery ML Dual-Service Architecture & 5-Phase SQL Workflow](./images/ai-ml-and-genai/05-bigquery-ml-5-phase-workflow.png)
 *Visual Bridge: Details BigQuery's dual-service architecture, the exact 5-phase SQL ML lifecycle (`ETL` → `Auto One-Hot Features` → `CREATE MODEL` → `ML.EVALUATE` → `ML.PREDICT`), and the Benchmark-First model progression.*
+
+![Generative AI on Google Cloud: Evolution Timeline & 3-Layer Stack](./images/ai-ml-and-genai/06-genai-evolution-and-3-layer-stack.png)
+*Visual Bridge: Traces Google's Gen AI evolution (2017 Transformer → 2023 Gemini → 2026 Agentic AI) into the 3-Layer Gen AI Stack (Foundation Models → Agent Studio/Agent Garden/Model Garden → Gemini Enterprise app/Gemini Notebook) and industry use cases.*
 
 ![Google Cloud AI Architecture Stack & End-to-End App Pipeline](./images/ai-ml-and-genai/02-ai-architecture-and-use-case-pipeline.png)
 *Visual Bridge: Maps the 3-layer Google Cloud AI architecture stack (Infrastructure → Development Platforms → Applications & Solutions) directly onto the 3-stage Coffee on Wheels / Data Beans production AI pipeline.*
@@ -286,6 +307,7 @@ flowchart LR
 > [!CAUTION]
 > Classic PCA exam distractors to eliminate immediately:
 
+- **Do NOT confuse Gen AI Stack Layer 2 vs. Layer 3 tools (`Agent Studio`, `Agent Garden`, `Model Garden` vs. `Gemini Enterprise app` / `Gemini Notebook`):** **Model Garden** is for accessing/fine-tuning foundation models, **Agent Studio** is for prototyping agents, and **Agent Garden** is the hub to discover/deploy agents (**Layer 2 developers**)—whereas **Gemini Enterprise app** and **Gemini Notebook** are **Layer 3 no-code tools** for business users.
 - **Do NOT jump straight to Deep Neural Networks (DNNs) in BigQuery ML without a simple baseline:** Follow the **Benchmark-First Best Practice**—train a fast **logistic or linear regression** baseline first before spending significantly more time and compute resources on DNNs.
 - **Do NOT build custom ETL pipelines or manual one-hot encoding scripts before checking BigQuery ML's built-in capabilities:** Check **native connectors** (e.g., YouTube) first and rely on BigQuery ML's **automatic one-hot encoding** for categorical variables.
 - **Do NOT pick Logistic Regression for continuous numeric forecasting (sales, future customer spend):** **Logistic regression** is for **Classification** (categorical outcomes); use **Linear regression** for continuous numeric **Regression**.
@@ -305,8 +327,9 @@ flowchart LR
 ### Official PCA Case Study Mapping
 
 - **[Altostrat Media](../case-studies/pdfs/altostrat_media_case_study.pdf):** *Rich media catalog, content workflows, and multimodal asset processing* → Store raw media in **Cloud Storage**, reference via **BigQuery External Tables**, and leverage **Pretrained APIs** plus **Gemini / Imagen / Veo** for multimodal generative workflows.
-- **[Cymbal Retail](../case-studies/pdfs/cymbal_retail_case_study.pdf):** *Structured retail/analytics data and customer experience modernization* → Run SQL-based predictive models directly in **BigQuery ML** for demand/customer analytics (e.g., **linear regression** for spend forecasting, **logistic regression** for purchase prediction via `CREATE MODEL` / `ML.EVALUATE` / `ML.PREDICT`, **k-means** for customer segmentation), monitor store KPIs in **Looker**, and evaluate **AI Agents (Gemini Enterprise / Vertex AI Agent Builder)** for autonomous customer or employee assistance.
-- **[KnightMotives Automotive](../case-studies/pdfs/knightmotives_automotive_case_study.pdf):** *High-scale connected vehicle data & specialized ML workloads* → Follow the 6-stage **Data-to-AI** workflow (`Pub/Sub` / `Dataflow` → `Cloud Storage` → `BigQuery` / `Bigtable`), using **Vertex AI Custom Training** and **Cloud TPUs** when bespoke, high-scale matrix-multiplication models are needed.
+- **[Cymbal Retail](../case-studies/pdfs/cymbal_retail_case_study.pdf):** *Structured retail/analytics data and customer experience modernization* → Run SQL-based predictive models directly in **BigQuery ML** for demand/customer analytics (e.g., **linear regression** for spend forecasting, **logistic regression** for purchase prediction via `CREATE MODEL` / `ML.EVALUATE` / `ML.PREDICT`, **k-means** for customer segmentation), generate personalized product descriptions at scale with **Gemini**, monitor store KPIs in **Looker**, and evaluate **AI Agents (Gemini Enterprise / Vertex AI Agent Builder)** for autonomous customer or employee assistance.
+- **[EHR Healthcare](../case-studies/pdfs/ehr_healthcare_case_study.pdf):** *Clinical workflows, appointment scheduling, and diagnostic support* → Evaluate **Agentic AI / AI Agents** (built on **Layer 2 Agent Studio / Agent Platform** with strict **Responsible AI** & compliance guardrails) for assisting with clinical diagnoses and scheduling appointments.
+- **[KnightMotives Automotive](../case-studies/pdfs/knightmotives_automotive_case_study.pdf):** *High-scale connected vehicle data, vehicle design iteration & specialized ML workloads* → Follow the 6-stage **Data-to-AI** workflow (`Pub/Sub` / `Dataflow` → `Cloud Storage` → `BigQuery` / `Bigtable`), use **Generative AI** for rapid vehicle design iteration (weight/fuel efficiency), and leverage **Vertex AI Custom Training** + **Cloud TPUs** when bespoke, high-scale matrix-multiplication models are needed.
 - **Cross-Domain Links:** Connect data pipelines and warehousing in [Data Engineering & Analytics](./data-engineering-and-analytics.md), dataset storage in [Storage & Databases](./storage-and-databases.md), networking foundations in [Networking & Hybrid](./networking-and-hybrid.md), and Well-Architected principles in [Architecture & Design](./architecture-and-design.md).
 
 ### 60-Second Scenario Drill (Active Recall)
@@ -387,4 +410,16 @@ flowchart LR
 <summary><strong>Q13:</strong> A data team wants to predict whether e-commerce visitors will buy a product using BigQuery ML and plans to immediately start with a Deep Neural Network (DNN) and build a custom ingestion pipeline for YouTube campaign data. What two best-practice corrections should you recommend?</summary>
 
 **Answer:** **(1) Check native Google product connectors (e.g., YouTube) first** before building custom ETL pipelines, and **(2) follow Benchmark-First**—start with a fast **logistic regression** baseline before investing significantly more time and compute in a **Deep Neural Network (DNN)**.
+</details>
+
+<details>
+<summary><strong>Q14:</strong> In Google Cloud's 3-Layer Gen AI Stack, a developer needs to (a) access and fine-tune foundation models, (b) discover and deploy prebuilt AI agents, and (c) empower non-technical business analysts to build AI agents with no code. Which tools map to each need?</summary>
+
+**Answer:** **(a) Model Garden** *(Layer 2)*, **(b) Agent Garden** *(Layer 2 — alongside Agent Studio for prototyping)*, and **(c) Gemini Enterprise app** *(Layer 3 — alongside Gemini Notebook for business users)*.
+</details>
+
+<details>
+<summary><strong>Q15:</strong> What foundational deep learning architecture did Google create in 2017 that underpins modern Generative AI, and how did Google's Gen AI strategy evolve in 2023 and 2026?</summary>
+
+**Answer:** **2017: Transformer architecture** → **2023: Natively multimodal Gemini era** (advancing toward AGI via native multimodal processing) → **2026: Platform-centric Agentic AI era** (**Gemini Enterprise app** for no-code agent creation + **Gemini Enterprise Agent Platform** for enterprise-scale deployment).
 </details>
