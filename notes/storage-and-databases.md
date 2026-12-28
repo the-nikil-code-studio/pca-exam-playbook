@@ -3,9 +3,9 @@ title: Storage & Databases Selection
 domain: Storage & Databases
 order: 4
 examWeight: High
-tags: [cloud-storage, autoclass, cloud-sql, alloydb, spanner, firestore, bigtable, bigquery, polyglot]
+tags: [cloud-storage, autoclass, filestore, cloud-sql, alloydb, spanner, firestore, bigtable, bigquery, memorystore, htap, polyglot]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide covering Cloud Storage, Cloud SQL, AlloyDB, Spanner, Firestore, Bigtable, and BigQuery—from foundational concepts and service details to hard limits and polyglot trade-offs.
+summary: Progressive PCA guide covering Cloud Storage, Filestore, Cloud SQL, AlloyDB, Spanner, Firestore, Bigtable, Memorystore, and BigQuery—from foundational taxonomy and decision-tree rules to hard limits and polyglot trade-offs.
 ---
 
 # Storage & Databases Selection
@@ -13,16 +13,18 @@ summary: Progressive PCA guide covering Cloud Storage, Cloud SQL, AlloyDB, Spann
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Match the **data shape, scale, and consistency**: immutable BLOBs (`>10 MB`) → **Cloud Storage**; regional relational OLTP (`<=64 TB`) → **Cloud SQL** (or **AlloyDB** for high-performance PostgreSQL); global horizontal ACID relational (`99.999% SLA`) → **Spanner**; real-time mobile/web sync & offline cache → **Firestore**; `>1 TB` high-throughput `<10ms` wide-column/IoT → **Bigtable**; serverless OLAP analytics → **BigQuery**.
+> **PCA Shortcut:** Match the **data shape, scale, latency, and consistency** from an application-centered lens: unstructured immutable BLOBs (`>10 MB`) → **Cloud Storage**; unstructured shared NAS file system → **Filestore**; regional relational OLTP (`<=64 TB`) → **Cloud SQL**; relational **HTAP** (ML/GenAI + high-perf PostgreSQL) → **AlloyDB**; global horizontal ACID relational (`99.999% SLA`) → **Spanner**; in-memory app caching → **Memorystore**; real-time mobile/web document sync → **Firestore**; `>1 TB` high-throughput `<10ms` wide-column / fast lookup too large for memory → **Bigtable**; serverless OLAP warehouse for infrequent updates → **BigQuery**.
 
-- **Immutable objects/BLOBs (`>10 MB` media, static websites, uploads, backups, archives, up to 5 TiB/object, HTTP ranged `GET`s)** → **Cloud Storage**
+- **Unstructured immutable objects/BLOBs (`>10 MB` media, static websites, uploads, backups, archives, up to 5 TiB/object, HTTP ranged `GET`s)** → **Cloud Storage**
 - **Unpredictable object access patterns needing automated tiering without manual rules** → **Cloud Storage Autoclass**
-- **Managed regional relational OLTP (MySQL, PostgreSQL, SQL Server, up to 64 TB, read replicas)** → **Cloud SQL**
-- **Fully managed, high-performance PostgreSQL database service** → **AlloyDB**
-- **Global horizontally scalable relational OLTP, strong external consistency, live schema updates, `99.999%` SLA** → **Spanner**
-- **Serverless NoSQL document DB for mobile/web/AI apps with real-time sync, offline caching, ACID txns** → **Firestore**
-- **`>1 TB` wide-column NoSQL, `<10ms` low latency, IoT/AdTech/finance time-series, HBase API, `Data Boost`** → **Bigtable**
-- **OLAP data warehousing, BI reporting, interactive big-data analytics (storage/processing boundary)** → **BigQuery**
+- **Unstructured data needing a shared file system / Network Attached Storage (NAS) for latency-sensitive workloads** → **Filestore**
+- **Managed regional relational OLTP (MySQL, PostgreSQL, SQL Server, up to 64 TB, web frameworks/CMS/eCommerce, read replicas)** → **Cloud SQL**
+- **Relational workload needing Hybrid Transactional and Analytical Processing (HTAP), high-performance PostgreSQL, ML/Generative AI** → **AlloyDB**
+- **Global horizontally scalable relational OLTP, strong external consistency, live schema updates, `99.999%` SLA, user metadata / Ad/Fin/MarTech** → **Spanner**
+- **In-memory application caching (fully managed Redis & Memcached with automated HA, failover, and patching)** → **Memorystore**
+- **Serverless NoSQL document DB for hierarchical mobile/web/AI apps (user profiles, game state) with real-time sync, offline caching, ACID txns** → **Firestore**
+- **`>1 TB` wide-column NoSQL, `<10ms` low latency, heavy read/write analytics or "fast lookup" for datasets too large for memory (IoT, AdTech, FinTech), HBase API, `Data Boost`** → **Bigtable**
+- **Enterprise OLAP data warehouse, default storage for tabular data, large-scale ad-hoc SQL analysis & dashboards (built-in cache best when data rarely changes)** → **BigQuery**
 
 ### Hard Numbers & SLA Cheat Strip
 
@@ -36,7 +38,7 @@ summary: Progressive PCA guide covering Cloud Storage, Cloud SQL, AlloyDB, Spann
 | **Transfer Appliance Capacity** | **~1 PB** per leased rackable offline appliance | Pick when on-prem bandwidth cannot finish online transfer within the migration window |
 
 ![Google Cloud Storage & Database Selection Spectrum](./images/storage-and-databases/01-storage-and-db-decision-spectrum.png)
-*Visual Bridge: Side-by-side PCA cheat sheet of all 6 core Google Cloud storage and database options with their exact capacity, latency, and consistency boundaries.*
+*Visual Bridge: Side-by-side PCA cheat sheet of the core Google Cloud storage and database options with their exact capacity, latency, and consistency boundaries.*
 
 ## 2. Foundations & Detailed Service Guide (Basics → Building Blocks)
 
@@ -47,91 +49,111 @@ summary: Progressive PCA guide covering Cloud Storage, Cloud SQL, AlloyDB, Spann
 
 | Concept / Service | 1-Line Definition & Role | Progressive Layer |
 | --- | --- | --- |
-| **Cloud Storage (GCS)** | Globally scalable object/BLOB store for immutable files (binary + metadata + globally unique URL key) organized into buckets. | Foundation |
+| **Cloud Storage (GCS)** | Globally scalable object/BLOB store for unstructured binary/object data (images, media serving, backups) organized into buckets. | Foundation |
 | **Autoclass** | Bucket-level GCS feature that automatically transitions idle objects to colder storage classes and promotes them back to Standard on access. | Foundation |
+| **Filestore** | Fully managed Network Attached Storage (NAS) providing a shared file system for unstructured data and latency-sensitive workloads. | Foundation |
 | **Storage Transfer Service / Transfer Appliance** | Managed online batch transfer (`STS`, cloud/HTTP/regions) vs. leased `~1 PB` offline rackable server (`Transfer Appliance`) for massive ingestion. | Foundation |
-| **Cloud SQL** | Fully managed regional relational database service for MySQL, PostgreSQL, and SQL Server with automated patching, backups, and read replicas. | Intermediate |
-| **AlloyDB** | Fully managed, high-performance PostgreSQL-compatible relational database service for demanding enterprise workloads. | Intermediate |
-| **Firestore** | Serverless NoSQL document database (collections/documents) with real-time device sync, offline local caching, and strong consistency. | Intermediate |
-| **Bigtable** | Managed wide-column NoSQL database separating compute from Colossus storage for `>1 TB`, `<10ms` high-throughput time-series/IoT workloads. | Advanced |
+| **Cloud SQL** | Fully managed regional relational database service for MySQL, PostgreSQL, and SQL Server (web frameworks, CMS, eCommerce) with automated patching, backups, and read replicas. | Intermediate |
+| **AlloyDB** | Fully managed, high-performance PostgreSQL-compatible relational database optimized for **HTAP** (hybrid transactional & analytical processing), ML, and Generative AI workloads. | Intermediate |
+| **Memorystore** | Fully managed in-memory database service for Redis and Memcached—automates HA, failover, and patching for low-latency application caching. | Intermediate |
+| **Firestore** | Serverless NoSQL document database (collections/documents) for hierarchical mobile/web apps (user profiles, game state) with real-time sync, offline caching, and strong consistency. | Intermediate |
+| **Bigtable** | Managed wide-column NoSQL database separating compute from Colossus storage for `>1 TB`, `<10ms` heavy read/write analytics and "fast lookup" datasets too large to store in memory. | Advanced |
 | **Bigtable Data Boost** | Serverless, isolated compute layer for running batch/analytical reads on Bigtable without impacting live application serving latency. | Advanced |
-| **Spanner** | Globally distributed, horizontally scalable relational database with external strong consistency, ACID transactions, and up to `99.999%` SLA. | Advanced |
-| **BigQuery** | Serverless columnar OLAP data warehouse sitting at the storage/processing boundary for BI reporting, SQL analytics, and ML. | Advanced |
+| **Spanner** | Globally distributed, horizontally scalable relational database (RDBMS + scale, HA, HTAP) with external strong consistency, ACID transactions, and up to `99.999%` SLA. | Advanced |
+| **BigQuery** | Serverless enterprise OLAP data warehouse (default storage for tabular data) sitting at the storage/processing boundary for large-scale, ad-hoc SQL analytics and dashboards. | Advanced |
 
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
-1. **Unstructured Object Foundation:** Start with **Cloud Storage** for immutable files, media, static websites, backups, and pipeline staging—choosing **Region / Dual-Region / Multi-Region** placement, **IAM/ACLs**, **Versioning**, and **Lifecycle / Autoclass** rules.
-2. **Regional Operational Databases (Intermediate):** Store structured relational app data in **Cloud SQL** (MySQL/PostgreSQL/SQL Server) or **AlloyDB** (high-performance PostgreSQL), or flexible mobile/web JSON documents in **Firestore** (with offline sync and real-time listeners).
-3. **Global & Petabyte Scale (Advanced):** When regional relational limits (`64 TB` or single-primary writes) break, graduate to **Spanner**; for `>1 TB` high-throughput `<10ms` NoSQL/IoT streams, use **Bigtable**; feed analytical sinks into **BigQuery** under the **Polyglot Rule**.
+1. **Application-Centered First Principles:** Focus on whether a service matches your application's data characteristics and access requirements—not labels alone. Start by asking: *Is the data structured?* For **unstructured data**, choose **Filestore** if you need a shared NAS file system, or **Cloud Storage** for immutable objects, media, static websites, backups, and pipeline staging (configured with Region/Dual-Region/Multi-Region placement, IAM/ACLs, Versioning, and Lifecycle/Autoclass).
+2. **Operational Databases & Caching (Intermediate):** For structured, non-analytics workloads, split by relational vs. non-relational. Use **Cloud SQL** (regional relational OLTP without HTAP/global scale) or **AlloyDB** (relational **HTAP**, high-performance PostgreSQL, ML/GenAI). For non-relational operational needs, choose **Memorystore** (in-memory Redis/Memcached application caching) or **Firestore** (serverless document DB with real-time sync and offline caching).
+3. **Global Scale, Fast-Lookup NoSQL & Analytics (Advanced):** When regional relational limits (`64 TB` or single-primary writes) break and you need global scalability, graduate to **Spanner**. For analytics workloads, split by update frequency and latency: use **Bigtable** for extensive updates, `<10ms` low latency, or "fast lookup" datasets too large for memory, and **BigQuery** as the default enterprise data warehouse for ad-hoc SQL analysis when data rarely changes. Under the **Polyglot Rule**, real applications often combine several of these services together.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
 - **Cloud Storage (Foundation):**
-  - *Object Model & Placement:* Stores immutable objects (not file/folder hierarchies or raw disk blocks) inside globally unique buckets placed in **Region**, **Dual-Region**, or **Multi-Region** locations for availability, durability, scalability, and consistency. Accessed via **HTTP requests** (including **ranged `GET`s** for partial reads); **object name is the only key**; supports object metadata while treating object content as unstructured bytes (ideal for static websites, user uploads, images, videos, and blobs).
+  - *Object Model & Placement:* Stores immutable objects (not file/folder hierarchies or raw disk blocks) inside globally unique buckets placed in **Region**, **Dual-Region**, or **Multi-Region** locations for availability, durability, scalability, and consistency. Accessed via **HTTP requests** (including **ranged `GET`s** for partial reads); **object name is the only key**; supports object metadata while treating object content as unstructured bytes (ideal for static websites, user uploads, images, media serving, backups, and blobs).
   - *Storage Classes:* All classes share unlimited size, no min object size, uniform APIs/tools, server-side encryption at rest, HTTPS/TLS in transit, and no minimum fee: **Standard** (hot/short-lived), **Nearline** (~once/month, 30d min), **Coldline** (<=once/90d, 90d min), **Archive** (<once/year, 365d min, higher access/ops cost). **Autoclass** automates cooling/promotion.
   - *Access, Versioning & Lifecycle:* **IAM** (inherited project → bucket → object) handles most access control; **ACLs** provide fine-grained overrides. **Versioning** preserves overwritten objects so you can list/restore/permanently delete; **Lifecycle Management** auto-expires or prunes old versions by age, cutoff date, or max retained count.
   - *Ingestion & Integrations:* `gcloud storage`, Console drag-and-drop, **Storage Transfer Service** (other clouds/regions/HTTP(S)), **Transfer Appliance** (~1 PB rackable server), plus native links to BigQuery/Cloud SQL import/export, App Engine assets/logs, Firestore backups, and Compute Engine images/startup scripts.
+- **Filestore (Foundation):**
+  - *Managed Shared File System (NAS):* Provides fully managed Network Attached Storage (NAS) for **unstructured data** when applications require a **shared file system** rather than object storage.
+  - *Ideal Use Cases:* Latency-sensitive workloads needing shared POSIX-style file access across multiple compute instances.
 - **Cloud SQL (Intermediate):**
-  - *Managed Relational Engines:* MySQL, PostgreSQL, and SQL Server with Google-managed patching, updates, backups (1–365 configurable standard backups + Backup and DR enhanced backups), and automatic replication (from Cloud SQL primary, external primary, or external MySQL).
+  - *Managed Relational Engines:* MySQL, PostgreSQL, and SQL Server with Google-managed patching, updates, backups (1–365 configurable standard backups + Backup and DR enhanced backups), and automatic replication (from Cloud SQL primary, external primary, or external MySQL). Ideal for web frameworks, CMS, and eCommerce when you do **not** need HTAP or global scalability.
   - *Scale, Security & Connectivity:* Up to **128 vCPUs, 864 GiB RAM, 64 TB** storage (Enterprise Plus). Encrypts internal networks, tables, temp files, and backups, with a per-instance network firewall. Accessible from GCP (App Engine via `Connector/J` or `MySQLdb`; Compute Engine in same zone for lower latency) and external tools (SQL Workbench, Toad, standard drivers).
+- **AlloyDB (Intermediate):**
+  - *HTAP & High-Performance PostgreSQL:* Fully managed, high-performance PostgreSQL-compatible relational database explicitly positioned for **Hybrid Transactional and Analytical Processing (HTAP)**—running transactional and analytical queries together.
+  - *Ideal Use Cases:* Enterprise PostgreSQL workloads, **Machine Learning**, and **Generative AI** applications requiring HTAP performance beyond standard Cloud SQL.
+- **Memorystore (Intermediate):**
+  - *Managed In-Memory Caching:* Google Cloud's fully managed **Redis** and **Memcached** service for structured, non-relational workloads requiring **application caching**.
+  - *Operational Value:* Automates complex Redis/Memcached tasks—enabling **high availability, failover, and patching** without manual cluster administration.
 - **Firestore (Intermediate):**
-  - *Document Model & Querying:* Documents (key-value pairs, nested objects) organized into collections and subcollections. Chained filters, sorting, and default indexing ensure query speed scales with **result size**, not total dataset size.
+  - *Document Model & Querying:* Hierarchical document database (key-value pairs, nested objects) organized into collections and subcollections—ideal for mobile/web apps, user profiles, and game state when application caching isn't the primary requirement. Chained filters, sorting, and default indexing ensure query speed scales with **result size**, not total dataset size.
   - *Sync, Reliability & Security:* Real-time synchronization across connected devices + efficient one-time fetches + local offline caching with sync on reconnect. Automatic multi-region replication, strong consistency, atomic batches, and ACID transactions. Secured via **IAM** (server) and **Security Rules / Firebase Auth** (client). Supports Datastore compatibility; **Enterprise edition** adds **16 MiB max docs** (Dec 2026) and **MongoDB wire-compatible API**.
 - **Bigtable (Advanced):**
-  - *Architecture & Workloads:* Wide-column NoSQL database powering Google Search, Analytics, Maps, and Gmail. Decouples compute from **Colossus** storage with multi-cluster replication, autoscaling, **Data Boost** (isolated serverless analytics), and SQL/materialized view support. Ideal for `>1 TB` IoT, user analytics, finance, AdTech, and ML pipelines.
+  - *Architecture & Workloads:* Wide-column NoSQL database powering Google Search, Analytics, Maps, and Gmail. Optimized for **low latency (`<10ms`)**, large numbers of reads and writes, and maintaining performance at scale. Decouples compute from **Colossus** storage with multi-cluster replication, autoscaling, **Data Boost** (isolated serverless analytics), and SQL/materialized view support. In addition to analytics, serves as a **"fast lookup" non-relational database for datasets too large to store in memory** (IoT, AdTech, FinTech, user analytics, ML pipelines).
   - *APIs & Pipelines:* Served via Managed VMs, HBase REST Server, Java HBase client, and client libraries. Integrates with streaming (**Dataflow Streaming**, Spark Streaming, Storm) and batch (**Hadoop MapReduce**, Dataflow, Spark) pipelines.
 - **Spanner (Advanced):**
-  - *Capabilities:* Fully managed, horizontally scalable relational database with **GoogleSQL** and **PostgreSQL** interfaces, joins, secondary indexes, ACID transactions, live schema updates, and tens of thousands+ reads/writes per second.
+  - *Capabilities:* Fully managed, horizontally scalable relational database (RDBMS + scale, HA, HTAP) with **GoogleSQL** and **PostgreSQL** interfaces, joins, secondary indexes, ACID transactions, live schema updates, and tens of thousands+ reads/writes per second. Ideal for user metadata and Ad/Fin/MarTech when global scalability is required.
   - *Availability & Multi-Model:* Multi-region synchronous replication up to **99.999% SLA** (and regional options) with external strong consistency plus multi-model/AI extensions (graph, vector, full-text search).
-- **BigQuery (OLAP Boundary):** Sits at the storage/processing boundary for serverless columnar OLAP warehousing, BI reporting, and interactive big-data analytics—not a transactional OLTP store.
+- **BigQuery (OLAP Boundary):**
+  - *Enterprise Data Warehouse:* Sits on the edge between data storage and data processing. Recommended as the **default storage for tabular data** and enterprise data warehouse, optimized for large-scale, ad-hoc SQL-based analysis, interactive querying, and BI dashboards.
+  - *DML & Caching Behavior:* Although BigQuery DML supports `UPDATE`, `INSERT`, and `DELETE`, its **built-in cache** makes it work best when **data does not often change**—avoid it for high-frequency transactional updates.
 
 ## 3. Decision Matrices & Trade-Offs (Basics → Advanced)
 
-### 3A. Object & NoSQL Stores (BLOBs, Documents & Wide-Column)
+### 3A. Object, File, Cache & NoSQL Stores (Unstructured & Non-Relational)
 
 | Option / Family | Ideal Workloads | Scale, Perf & Pricing | HA / DR & Security | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
-| **Cloud Storage** | Immutable BLOBs (`>10 MB` media, images, backups, archives, data lake staging) | Petabytes total, **5 TiB max/object**, no min size/fee; Standard / Nearline / Coldline / Archive | Region, Dual-Region, Multi-Region; Versioning & Lifecycle; IAM (project→bucket→object) + ACLs; TLS + encryption at rest | Use **Autoclass** when access patterns are unpredictable; pair **Versioning** with **Lifecycle** rules to cap costs |
-| **Firestore** | Mobile, web, server & AI apps needing real-time listeners, offline sync, and serverless scaling | Terabytes; **1 MiB max doc** (Standard) / **16 MiB max doc** (Enterprise); query speed scales with **result size**, not dataset size | Automatic multi-region replication, strong consistency, ACID txns & atomic batches; IAM (server) + Security Rules / Firebase Auth (client) | Enterprise edition adds **MongoDB wire-compatible API** & 16 MiB docs; Datastore compatibility supported |
-| **Bigtable** | `>1 TB` high-throughput, low-latency operational/analytical NoSQL (IoT, user analytics, finance, AdTech, ML) | Petabytes, `<10ms` latency; **100 MB max cell / 256 MB max row**; decouples compute from Colossus storage | Multi-cluster replication, autoscaling, **Data Boost** (isolated serverless analytics), HBase clients, Dataflow/Spark/Storm streaming | Modern Bigtable supports **SQL & materialized views**, but still avoid for relational joins or `<1 TB` datasets |
+| **Cloud Storage** | Unstructured immutable BLOBs (`>10 MB` images, media serving, backups, archives, data lake staging) | Petabytes total, **5 TiB max/object**, no min size/fee; Standard / Nearline / Coldline / Archive | Region, Dual-Region, Multi-Region; Versioning & Lifecycle; IAM (project→bucket→object) + ACLs; TLS + encryption at rest | Use **Autoclass** when access patterns are unpredictable; pair **Versioning** with **Lifecycle** rules to cap costs |
+| **Filestore** | Unstructured data needing a **shared file system / NAS** for latency-sensitive workloads | Managed Network Attached Storage (NAS) tuned for low-latency shared file access | Managed file-level infrastructure without manual NFS server management | Pick **Filestore** over Cloud Storage whenever the app requires a mounted **shared file system** |
+| **Memorystore** | Structured non-relational workloads needing **in-memory application caching** (Redis & Memcached) | Sub-millisecond in-memory caching for hot application data | Fully managed **HA, automatic failover, and patching** for Redis/Memcached | Pick for application caching; if the dataset is **too large to store in memory**, switch to **Bigtable** |
+| **Firestore** | Hierarchical mobile, web, server & AI apps (user profiles, game state) needing real-time listeners & offline sync | Terabytes; **1 MiB max doc** (Standard) / **16 MiB max doc** (Enterprise); query speed scales with **result size**, not dataset size | Automatic multi-region replication, strong consistency, ACID txns & atomic batches; IAM (server) + Security Rules / Firebase Auth (client) | Enterprise edition adds **MongoDB wire-compatible API** & 16 MiB docs; Datastore compatibility supported |
+| **Bigtable** | `>1 TB` high-throughput, low-latency analytics & **"fast lookup"** non-relational DB for datasets too large for memory (IoT, AdTech, FinTech, ML) | Petabytes, `<10ms` latency; **100 MB max cell / 256 MB max row**; decouples compute from Colossus storage | Multi-cluster replication, autoscaling, **Data Boost** (isolated serverless analytics), HBase clients, Dataflow/Spark/Storm streaming | Modern Bigtable supports **SQL & materialized views**, but still avoid for relational joins or `<1 TB` datasets |
 
-### 3B. Relational & Analytical Stores (SQL / OLTP vs. OLAP)
+### 3B. Relational & Analytical Stores (SQL / OLTP / HTAP vs. OLAP)
 
 | Option / Family | Ideal Workloads | Scale, Perf & Pricing | HA / DR & Security | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
-| **Cloud SQL** | Managed relational OLTP for web apps & existing MySQL / PostgreSQL / SQL Server systems | Up to **128 vCPUs, 864 GiB RAM, 64 TB** storage (Enterprise Plus); vertical scale + read replicas | Managed patching, updates, backups (1–365 retention / Backup & DR), encryption, per-instance firewall | Scales reads via **read replicas**, **NOT horizontal write sharding**; place Compute Engine in same zone for lowest latency |
-| **AlloyDB** | High-performance enterprise PostgreSQL workloads exceeding standard Cloud SQL performance | Fully managed high-performance PostgreSQL engine with decoupled storage/compute | Managed HA, backups, and encryption | Pick when prompt asks for **high-performance managed PostgreSQL** without moving to Spanner |
-| **Spanner** | Mission-critical global OLTP needing horizontal writes, strong ACID consistency, multi-model (graph/vector/full-text) | Petabytes; tens of thousands+ reads/writes/sec; GoogleSQL & PostgreSQL interfaces; live schema updates | Multi-region synchronous replication, **up to 99.999% SLA** (regional options available); external consistency | Pick when you **outgrow Cloud SQL's single-instance write/64 TB limits** or need global active-active ACID consistency |
-| **BigQuery** *(Boundary)* | OLAP data warehousing, BI reporting, interactive SQL big-data analytics | Petabytes; serverless columnar analytics (TB in seconds, PB in minutes) | Multi-region durability; dataset/table/view/column IAM + row-level security; native `Cloud Storage` import/export | Sits at the **storage/processing boundary**—never pick for OLTP transactions; see [Data Engineering & Analytics](./data-engineering-and-analytics.md) |
+| **Cloud SQL** | Managed regional relational OLTP for web frameworks, CMS, eCommerce & existing MySQL / PostgreSQL / SQL Server systems | Up to **128 vCPUs, 864 GiB RAM, 64 TB** storage (Enterprise Plus); vertical scale + read replicas | Managed patching, updates, backups (1–365 retention / Backup & DR), encryption, per-instance firewall | Pick when relational + **no HTAP** + **no global scalability**; scales reads via read replicas, **NOT horizontal write sharding** |
+| **AlloyDB** | Relational workloads needing **HTAP** (hybrid transactional & analytical processing), ML, Generative AI, and high-performance PostgreSQL | Fully managed high-performance PostgreSQL engine with decoupled storage/compute | Managed HA, backups, and encryption | Decision-tree winner for **Relational + HTAP** (especially PostgreSQL, ML, and GenAI) without moving to Spanner |
+| **Spanner** | Mission-critical global OLTP (RDBMS + scale, HA, HTAP; user metadata, Ad/Fin/MarTech) needing horizontal writes & strong ACID consistency | Petabytes; tens of thousands+ reads/writes/sec; GoogleSQL & PostgreSQL interfaces; live schema updates; multi-model (graph/vector/full-text) | Multi-region synchronous replication, **up to 99.999% SLA** (regional options available); external consistency | Pick when you **outgrow Cloud SQL's single-instance write/64 TB limits** or need **global scalability** with ACID consistency |
+| **BigQuery** *(Boundary)* | Enterprise OLAP data warehouse, default storage for tabular data, large-scale ad-hoc SQL analysis & dashboards | Petabytes; serverless columnar analytics (TB in seconds, PB in minutes) | Multi-region durability; dataset/table/view/column IAM + row-level security; native `Cloud Storage` import/export | Supports DML, but its **built-in cache works best when data rarely changes**—never pick for OLTP; see [Data Engineering & Analytics](./data-engineering-and-analytics.md) |
 
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
+> - **Application-Centered Selection Lens:** Choose services by how efficiently they store and retrieve data for your app's characteristics (structured vs. unstructured → shared file system vs. object → analytics vs. operational → relational HTAP/global vs. caching/document), not by rigid labels.
+> - **Bigtable vs. Memorystore ("Too Large for Memory"):** Use **Memorystore** for sub-ms in-memory application caching; use **Bigtable** when you need a "fast lookup" non-relational store for datasets **too large to store in memory** (IoT, AdTech, FinTech).
+> - **BigQuery DML & Built-In Cache Nuance:** BigQuery supports `INSERT`/`UPDATE`/`DELETE` via DML, **but** its built-in cache shines when data does **not** often change. Heavy updates + low latency push you to **Bigtable**.
 > - **Cloud Storage Data Ingestion Selection:** Ad-hoc/scripts → `gcloud storage`; scheduled cloud/HTTP/region transfers → **Storage Transfer Service**; massive offline transfers (`~1 PB`) on slow links → **Transfer Appliance**.
 > - **Versioning & Lifecycle Cost Guardrail:** Pair **Versioning** with **Lifecycle Management** rules (age threshold, cutoff date, max retained versions) so old versions don't silently bloat bills.
 > - **Cloud SQL Legacy Transcript vs. Current Docs:** Older transcripts cite 7 included backups; current GCP docs provide configurable **1–365** standard backups plus Backup and DR enhanced backups.
 > - **Bigtable Isolation (`Data Boost`):** Use **Data Boost** for serverless, isolated batch/analytical reads on Bigtable so heavy analytics never degrade live `<10ms` serving latency.
-> - **Polyglot Persistence Rule:** Real PCA architectures combine stores—e.g., `Cloud Storage` (media) + `Cloud SQL`/`Spanner` (orders) + `Firestore` (mobile state) + `Bigtable` (telemetry) + `BigQuery` (analytics).
+> - **Polyglot Persistence Rule:** Real PCA architectures combine multiple stores—e.g., `Cloud Storage` (media) + `Filestore` (shared NAS) + `Memorystore` (hot cache) + `Cloud SQL`/`AlloyDB`/`Spanner` (relational OLTP/HTAP) + `Firestore` (mobile state) + `Bigtable` (telemetry) + `BigQuery` (analytics).
 
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
 
 ![Cloud Storage Lifecycle, Ingestion & Polyglot Architecture](./images/storage-and-databases/02-gcs-classes-and-polyglot-architecture.png)
-*Visual Bridge: Connects the 6 individual stores from Visual 01 into an end-to-end Polyglot Architecture alongside the Cloud Storage Autoclass/Lifecycle ladder and data ingestion paths.*
+*Visual Bridge: Connects core stores into an end-to-end Polyglot Architecture alongside the Cloud Storage Autoclass/Lifecycle ladder and data ingestion paths.*
+
+![Google Cloud Storage & Database Services Taxonomy](./images/storage-and-databases/03-storage-and-database-services-taxonomy.png)
+*Visual Bridge: Complete 9-service taxonomy grouping Object, File, Relational, Non-relational, Warehouse, and In-Memory/Redis services by ideal workload and use case.*
+
+![Google Cloud Storage & Database Decision Chart](./images/storage-and-databases/04-storage-and-db-decision-tree.png)
+*Visual Bridge: Application-centered decision tree mapping structuredness, shared file systems, analytics/latency, relational HTAP/global scale, and application caching to the exact Google Cloud service.*
 
 ```mermaid
 flowchart LR
-    A["Data & Workload Pattern"] --> B{"Unstructured BLOBs /<br/>Media / Backups?"}
-    B -->|Yes| GCS["Cloud Storage<br/>(Standard/Nearline/Coldline/Archive + Autoclass)"]
-    B -->|No| C{"OLAP Analytics /<br/>BI Warehouse?"}
-    C -->|Yes| BQ["BigQuery"]
-    C -->|No| D{"Relational SQL +<br/>ACID Joins?"}
-    D -->|Yes| E{"Global Horizontal Writes<br/>or &gt;64 TB / 99.999%?"}
-    E -->|Yes| SP["Spanner"]
-    E -->|No| SQL["Cloud SQL (Regional)"]
-    D -->|No: NoSQL| F{"&gt;1 TB High-Throughput<br/>Time-Series / IoT (&lt;10ms)?"}
-    F -->|Yes| BT["Bigtable"]
-    F -->|No: Mobile/Web Sync| FS["Firestore"]
+    APP["Application Tier<br/>(Web / Mobile / Microservices)"] --> CACHE["Memorystore<br/>(In-Memory Redis/Memcached Cache)"]
+    APP --> FILES["Filestore (Shared NAS)<br/>or Cloud Storage (Objects/Media)"]
+    APP --> OLTP["Cloud SQL (Regional) /<br/>AlloyDB (HTAP) / Spanner (Global)"]
+    APP --> DOC["Firestore<br/>(User Profiles & Real-Time Sync)"]
+    IOT["High-Throughput Streams<br/>(IoT / AdTech / FinTech)"] --> BT["Bigtable<br/>(&lt;10ms Fast Lookup & Analytics)"]
+    OLTP --> BQ["BigQuery<br/>(Enterprise OLAP Warehouse & BI)"]
+    BT --> BQ
 ```
 
 ## 5. When NOT to Use (Anti-Patterns & Distractor Traps)
@@ -139,8 +161,10 @@ flowchart LR
 > [!CAUTION]
 > Classic PCA exam distractors to eliminate immediately:
 
-- **Do NOT use BigQuery for OLTP** (frequent single-row updates, user checkout transactions, or sub-100ms app serving). BigQuery sits at the OLAP analytics boundary—use `Cloud SQL` or `Spanner` for transactions.
-- **Do NOT use Spanner when a regional Cloud SQL instance meets scale (`<=64 TB`) and SLA requirements** and the prompt emphasizes **cost optimization**. Spanner is a classic "over-engineering" distractor for regional apps.
+- **Do NOT use BigQuery for OLTP or frequently mutating tables** (frequent single-row updates, user checkout transactions, or sub-100ms app serving). Even though BigQuery supports DML (`INSERT`/`UPDATE`/`DELETE`), its built-in cache works best when data rarely changes—use `Cloud SQL`, `AlloyDB`, or `Spanner` for transactions, or `Bigtable` for heavy-update analytics.
+- **Do NOT use Cloud Storage when an application requires a shared NAS / POSIX file system** for latency-sensitive workloads—object storage is not a mounted file system. Choose **Filestore** instead.
+- **Do NOT use Memorystore for datasets too large to store in memory** or as a primary durable document store—use **Bigtable** for massive "fast lookup" non-relational datasets and **Firestore** for serverless mobile/web document persistence.
+- **Do NOT use Spanner when a regional Cloud SQL instance meets scale (`<=64 TB`) and SLA requirements** and the prompt emphasizes **cost optimization**. Spanner is a classic "over-engineering" distractor for regional apps (and if you only need PostgreSQL HTAP without global scale, consider **AlloyDB**).
 - **Do NOT use Cloud SQL when you need horizontal write sharding across regions**—Cloud SQL scales reads with read replicas, not horizontal writes. Choose **Spanner** instead.
 - **Do NOT use Bigtable for `<1 TB` datasets or relational multi-table joins.** Bigtable is designed for petabyte-scale, high-throughput, single-key/time-series workloads.
 - **Do NOT place frequently accessed or short-lived files in Nearline/Coldline/Archive.** Early deletion charges (30/90/365 days) and higher retrieval/operation fees will spike costs—use `Standard` or enable **Autoclass**.
@@ -180,4 +204,16 @@ flowchart LR
 <summary><strong>Q4:</strong> An IoT platform ingests 50 TB of time-series sensor data at `<10ms` latency, and data scientists want to run heavy batch analytics on it without impacting live serving latency. What architecture?</summary>
 
 **Answer:** **Bigtable + Data Boost** (or export to **BigQuery**) — Bigtable handles `>1 TB` high-throughput `<10ms` wide-column workloads, and **Data Boost** provides isolated serverless compute for analytics so serving nodes stay unaffected.
+</details>
+
+<details>
+<summary><strong>Q5:</strong> A latency-sensitive media rendering cluster on Compute Engine needs a shared NAS file system for unstructured files, while a separate web tier needs managed Redis caching with automatic failover. Which two services?</summary>
+
+**Answer:** **Filestore + Memorystore** — **Filestore** provides managed NAS shared file storage for unstructured latency-sensitive workloads (not Cloud Storage), and **Memorystore** provides fully managed Redis/Memcached caching with automated HA, failover, and patching.
+</details>
+
+<details>
+<summary><strong>Q6:</strong> A PostgreSQL-based ML & Generative AI application requires Hybrid Transactional and Analytical Processing (HTAP) on relational data without global multi-region sharding. AlloyDB vs. Cloud SQL vs. Spanner?</summary>
+
+**Answer:** **AlloyDB** — Explicitly designed for relational **HTAP** (transactional + analytical processing) and ML/GenAI on high-performance PostgreSQL; Cloud SQL lacks HTAP, and Spanner is reserved for global scalability requirements.
 </details>
