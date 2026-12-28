@@ -3,7 +3,7 @@ title: Storage & Databases Selection
 domain: Storage & Databases
 order: 4
 examWeight: High
-tags: [cloud-storage, autoclass, filestore, cloud-sql, alloydb, spanner, firestore, bigtable, bigquery, memorystore, htap, polyglot]
+tags: [cloud-storage, autoclass, signed-urls, filestore, cloud-sql, alloydb, spanner, firestore, bigtable, bigquery, memorystore, htap, polyglot]
 groundedIn: [NotebookLM, Official GCP Docs]
 summary: Progressive PCA guide covering Cloud Storage, Filestore, Cloud SQL, AlloyDB, Spanner, Firestore, Bigtable, Memorystore, and BigQuery—from foundational taxonomy and decision-tree rules to hard limits and polyglot trade-offs.
 ---
@@ -15,8 +15,10 @@ summary: Progressive PCA guide covering Cloud Storage, Filestore, Cloud SQL, All
 > [!TIP]
 > **PCA Shortcut:** Match the **data shape, scale, latency, and consistency** from an application-centered lens: unstructured immutable BLOBs (`>10 MB`) → **Cloud Storage**; unstructured shared NAS file system → **Filestore**; regional relational OLTP (`<=64 TB`) → **Cloud SQL**; relational **HTAP** (ML/GenAI + high-perf PostgreSQL) → **AlloyDB**; global horizontal ACID relational (`99.999% SLA`) → **Spanner**; in-memory app caching → **Memorystore**; real-time mobile/web document sync → **Firestore**; `>1 TB` high-throughput `<10ms` wide-column / fast lookup too large for memory → **Bigtable**; serverless OLAP warehouse for infrequent updates → **BigQuery**.
 
-- **Unstructured immutable objects/BLOBs (`>10 MB` media, static websites, uploads, backups, archives, up to 5 TiB/object, HTTP ranged `GET`s)** → **Cloud Storage**
+- **Unstructured immutable objects/BLOBs (exabyte scale, ms TTFB, `>10 MB` media, static websites, direct downloads, backups, archives, up to 5 TiB/object, HTTP ranged `GET`s)** → **Cloud Storage**
 - **Unpredictable object access patterns needing automated tiering without manual rules** → **Cloud Storage Autoclass**
+- **Time-limited Cloud Storage read/write without a Google account (and upload file-type constraints)** → **Signed URLs** (+ **Signed Policy Documents** for upload restrictions)
+- **Co-locating hot objects with Compute Engine / GKE for speed & lower network charges** → **Cloud Storage Standard (Region)** *(vs. **Dual-region** / **Multi-region** for geo-redundancy)*
 - **Unstructured data needing a shared file system / Network Attached Storage (NAS) for latency-sensitive workloads** → **Filestore**
 - **Managed regional relational OLTP (MySQL, PostgreSQL, SQL Server, up to 64 TB, web frameworks/CMS/eCommerce, read replicas)** → **Cloud SQL**
 - **Relational workload needing Hybrid Transactional and Analytical Processing (HTAP), high-performance PostgreSQL, ML/Generative AI** → **AlloyDB**
@@ -31,6 +33,8 @@ summary: Progressive PCA guide covering Cloud Storage, Filestore, Cloud SQL, All
 | Metric / Cutoff | Exact Exam Value | Why It Matters on PCA |
 | --- | --- | --- |
 | **GCS Max Object / Min Durations** | **5 TiB/object** · Min durations: **0d** (Standard) / **30d** (Nearline) / **90d** (Coldline) / **365d** (Archive) | Early deletion/overwrite before min duration triggers prorated billing penalties |
+| **GCS Durability & TTFB (All Classes)** | **11 nines (`99.999999999%`) durability** · **Exabyte scale** · **ms TTFB** (even Archive) | Durability ≠ availability; Archive retrieves in milliseconds (not hours/days), while availability varies by class & location |
+| **GCS ACL Limit & Location Lock** | **Max 100 ACL entries** / bucket or object · **Location type immutable** after creation | Prefer **IAM (Uniform bucket-level access)** over ACLs; changing Region ↔ Dual/Multi-region requires a new bucket |
 | **Cloud SQL Max Scale (Enterprise Plus)** | **128 vCPUs · 864 GiB RAM · 64 TB storage** (1–365 configurable backups) | Crossing 64 TB or needing horizontal write sharding triggers a move to **Spanner** |
 | **Spanner Availability** | **Up to 99.999% SLA** (multi-region synchronous replication) | Gold standard for global active-active ACID transactions |
 | **Firestore Max Document Size** | **1 MiB** (Standard) · **16 MiB** (Enterprise, Dec 2026 + MongoDB wire API) | Oversized media blobs belong in **Cloud Storage**, not inside Firestore documents |
@@ -49,8 +53,9 @@ summary: Progressive PCA guide covering Cloud Storage, Filestore, Cloud SQL, All
 
 | Concept / Service | 1-Line Definition & Role | Progressive Layer |
 | --- | --- | --- |
-| **Cloud Storage (GCS)** | Globally scalable object/BLOB store for unstructured binary/object data (images, media serving, backups) organized into buckets. | Foundation |
+| **Cloud Storage (GCS)** | Exabyte-scale object/BLOB store with ms TTFB and 11 nines durability for unstructured binary/object data (websites, media, downloads, backups) organized into non-nested buckets. | Foundation |
 | **Autoclass** | Bucket-level GCS feature that automatically transitions idle objects to colder storage classes and promotes them back to Standard on access. | Foundation |
+| **Signed URLs & Signed Policy Documents** | Service-account-signed URLs granting time-limited GCS read/write without a Google account, paired with policy documents to restrict allowed upload file types/constraints. | Intermediate |
 | **Filestore** | Fully managed Network Attached Storage (NAS) providing a shared file system for unstructured data and latency-sensitive workloads. | Foundation |
 | **Storage Transfer Service / Transfer Appliance** | Managed online batch transfer (`STS`, cloud/HTTP/regions) vs. leased `~1 PB` offline rackable server (`Transfer Appliance`) for massive ingestion. | Foundation |
 | **Cloud SQL** | Fully managed regional relational database service for MySQL, PostgreSQL, and SQL Server (web frameworks, CMS, eCommerce) with automated patching, backups, and read replicas. | Intermediate |
@@ -64,16 +69,23 @@ summary: Progressive PCA guide covering Cloud Storage, Filestore, Cloud SQL, All
 
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
-1. **Application-Centered First Principles:** Focus on whether a service matches your application's data characteristics and access requirements—not labels alone. Start by asking: *Is the data structured?* For **unstructured data**, choose **Filestore** if you need a shared NAS file system, or **Cloud Storage** for immutable objects, media, static websites, backups, and pipeline staging (configured with Region/Dual-Region/Multi-Region placement, IAM/ACLs, Versioning, and Lifecycle/Autoclass).
+1. **Application-Centered First Principles:** Focus on whether a service matches your application's data characteristics and access requirements—not labels alone. Start by asking: *Is the data structured?* For **unstructured data**, choose **Filestore** if you need a shared NAS file system, or **Cloud Storage** for immutable objects, media, static websites, direct downloads, backups, and pipeline staging (configured with Region/Dual-Region/Multi-Region placement, IAM/ACLs/Signed URLs, Versioning, and Lifecycle/Autoclass).
 2. **Operational Databases & Caching (Intermediate):** For structured, non-analytics workloads, split by relational vs. non-relational. Use **Cloud SQL** (regional relational OLTP without HTAP/global scale) or **AlloyDB** (relational **HTAP**, high-performance PostgreSQL, ML/GenAI). For non-relational operational needs, choose **Memorystore** (in-memory Redis/Memcached application caching) or **Firestore** (serverless document DB with real-time sync and offline caching).
 3. **Global Scale, Fast-Lookup NoSQL & Analytics (Advanced):** When regional relational limits (`64 TB` or single-primary writes) break and you need global scalability, graduate to **Spanner**. For analytics workloads, split by update frequency and latency: use **Bigtable** for extensive updates, `<10ms` low latency, or "fast lookup" datasets too large for memory, and **BigQuery** as the default enterprise data warehouse for ad-hoc SQL analysis when data rarely changes. Under the **Polyglot Rule**, real applications often combine several of these services together.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
 - **Cloud Storage (Foundation):**
-  - *Object Model & Placement:* Stores immutable objects (not file/folder hierarchies or raw disk blocks) inside globally unique buckets placed in **Region**, **Dual-Region**, or **Multi-Region** locations for availability, durability, scalability, and consistency. Accessed via **HTTP requests** (including **ranged `GET`s** for partial reads); **object name is the only key**; supports object metadata while treating object content as unstructured bytes (ideal for static websites, user uploads, images, media serving, backups, and blobs).
-  - *Storage Classes:* All classes share unlimited size, no min object size, uniform APIs/tools, server-side encryption at rest, HTTPS/TLS in transit, and no minimum fee: **Standard** (hot/short-lived), **Nearline** (~once/month, 30d min), **Coldline** (<=once/90d, 90d min), **Archive** (<once/year, 365d min, higher access/ops cost). **Autoclass** automates cooling/promotion.
-  - *Access, Versioning & Lifecycle:* **IAM** (inherited project → bucket → object) handles most access control; **ACLs** provide fine-grained overrides. **Versioning** preserves overwritten objects so you can list/restore/permanently delete; **Lifecycle Management** auto-expires or prunes old versions by age, cutoff date, or max retained count.
+  - *Object Model, Buckets & Placement:* Worldwide storage and retrieval at **exabyte scale** with **millisecond TTFB** and a single API across all classes (`gcloud storage` CLI, **JSON API**, **XML API**). Stores immutable objects inside **globally unique, non-nested buckets** accessed via specific URLs—**not an indexed file system** ("directories" are simulated prefixes/objects, though optional **Hierarchical Namespace** buckets are now also supported alongside the default flat namespace). Accessed via HTTP requests (including **ranged `GET`s**); **object name is the only key**; best for website content, direct-download distribution of large objects, archival/DR, media, and blobs. Default storage class can be changed, but **location type cannot** be changed between Region and Dual-region/Multi-region after creation. All 4 storage classes support all 3 location types:
+    - **Region** *(single geographic place, e.g., London):* Co-locate with GKE/Compute Engine to maximize data-intensive compute performance and reduce network charges.
+    - **Dual-region** *(specific pair of regions, e.g., Finland + Netherlands):* Geo-redundant with optimized associated-region GCP access and higher availability.
+    - **Multi-region** *(large geographic area spanning 2+ places, e.g., United States):* Geo-redundant for globally accessed websites, video streaming, interactive workloads, and mobile/gaming apps.
+  - *Storage Classes, Durability vs. Availability & Per-Object Overrides:* All 4 classes provide **11 nines (`99.999999999%`) durability** (protection against data loss, not continuous access), **millisecond TTFB** (including **Archive**, unlike hours/days on other clouds' coldest tiers), unlimited scale within quota, no min object size, server-side encryption at rest, HTTPS/TLS in transit, and no minimum fee—while **availability** varies by class and location type: **Standard** (hot/short-lived, 0d min, no retrieval fee), **Nearline** (~once/month, backups/long-tail media, 30d min), **Coldline** (<=once/90d, 90d min), **Archive** (<once/year, archival/online backup/DR, 365d min, highest access/ops cost). Objects inherit the bucket's class unless overridden per object; **per-object storage class can be changed in-place** without moving buckets or changing the URL (managed at scale via **Object Lifecycle Management** or **Autoclass**).
+  - *Layered Access Control, Versioning & Lifecycle:*
+    - **IAM:** Controls who can view/list/create buckets or view object names; roles inherit `project → bucket → object` (**Uniform bucket-level access** using IAM-only is Google Cloud's recommended default).
+    - **ACLs:** Finer-grained overrides capped at **100 ACL entries** per bucket or object; each entry pairs a **scope** (user, group, `allUsers` for anyone on the internet, `allAuthenticatedUsers` for anyone signed into a Google account) with a **permission** (read/write).
+    - **Signed URLs & Signed Policy Documents:** Cryptographically signed with a service account's private key to grant **time-limited read/write access** without requiring a Google account (always set a short expiration since the URL is out of your control once shared); **Signed Policy Documents** further restrict allowed upload file types and constraints.
+    - **Versioning & Lifecycle:** **Versioning** preserves overwritten objects so you can list/restore/permanently delete; **Object Lifecycle Management** auto-transitions classes or prunes old versions by age, cutoff date, or max retained count.
   - *Ingestion & Integrations:* `gcloud storage`, Console drag-and-drop, **Storage Transfer Service** (other clouds/regions/HTTP(S)), **Transfer Appliance** (~1 PB rackable server), plus native links to BigQuery/Cloud SQL import/export, App Engine assets/logs, Firestore backups, and Compute Engine images/startup scripts.
 - **Filestore (Foundation):**
   - *Managed Shared File System (NAS):* Provides fully managed Network Attached Storage (NAS) for **unstructured data** when applications require a **shared file system** rather than object storage.
@@ -121,15 +133,27 @@ summary: Progressive PCA guide covering Cloud Storage, Filestore, Cloud SQL, All
 | **Spanner** | Mission-critical global OLTP (RDBMS + scale, HA, HTAP; user metadata, Ad/Fin/MarTech) needing horizontal writes & strong ACID consistency | Petabytes; tens of thousands+ reads/writes/sec; GoogleSQL & PostgreSQL interfaces; live schema updates; multi-model (graph/vector/full-text) | Multi-region synchronous replication, **up to 99.999% SLA** (regional options available); external consistency | Pick when you **outgrow Cloud SQL's single-instance write/64 TB limits** or need **global scalability** with ACID consistency |
 | **BigQuery** *(Boundary)* | Enterprise OLAP data warehouse, default storage for tabular data, large-scale ad-hoc SQL analysis & dashboards | Petabytes; serverless columnar analytics (TB in seconds, PB in minutes) | Multi-region durability; dataset/table/view/column IAM + row-level security; native `Cloud Storage` import/export | Supports DML, but its **built-in cache works best when data rarely changes**—never pick for OLTP; see [Data Engineering & Analytics](./data-engineering-and-analytics.md) |
 
+### 3C. Cloud Storage Access Control Matrix (Layered Security)
+
+| Mechanism | Ideal Use Case | Scope & Granularity | Security / Limit Guardrail | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **IAM (Uniform Bucket-Level Access)** | Default access control for almost all GCP users & service accounts | Inherits `project → bucket → object`; controls view/list/create buckets & object access | **Recommended default** by Google Cloud; disables legacy per-object ACLs | Pick **Uniform bucket-level access (IAM-only)** unless the prompt explicitly mandates per-object ACL overrides |
+| **Access Control Lists (ACLs)** | Legacy fine-grained per-bucket or per-object read/write overrides | Entry = **Scope** (`user`, `group`, `allUsers`, `allAuthenticatedUsers`) + **Permission** (`read`/`write`) | Hard cap of **100 ACL entries** per bucket or object | Beware `allUsers` (anyone on the internet) vs. `allAuthenticatedUsers` (any Google account holder—still effectively public!) |
+| **Signed URLs** | Time-limited read or write access to a specific object for users **without a Google account** | Single object / resource URL cryptographically signed by a **service account private key** | URL is a bearer token outside your control once shared—**always set a short expiration** | Classic PCA answer for temporary partner/customer downloads or direct browser uploads without Google login |
+| **Signed Policy Documents** | Constraining **what** a Signed URL holder is allowed to upload | Refines Signed URL uploads by enforcing file type, size, or metadata constraints | Prevents arbitrary or oversized uploads through a delegated upload URL | Pair **Signed URLs + Signed Policy Documents** whenever the prompt asks to restrict uploaded file types/sizes |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
 > - **Application-Centered Selection Lens:** Choose services by how efficiently they store and retrieve data for your app's characteristics (structured vs. unstructured → shared file system vs. object → analytics vs. operational → relational HTAP/global vs. caching/document), not by rigid labels.
+> - **GCS Durability vs. Availability & Archive TTFB:** All 4 storage classes provide **11 nines (`99.999999999%`) durability** and **millisecond TTFB** (including **Archive**, unlike hours/days on other clouds); only **availability**, minimum storage duration, and access/operation costs change across classes and location types.
+> - **GCS Location Lock vs. In-Place Storage Class:** Bucket **location type** (`Region` ↔ `Dual-region` / `Multi-region`) **cannot be changed** after creation (requires creating a new bucket and copying data), whereas a bucket's default class or an individual object's storage class **can be changed in-place** without changing its URL.
+> - **GCS Region Co-Location:** Place **Standard (Region)** buckets in the same region as GKE / Compute Engine to maximize data-intensive compute performance and reduce network egress charges.
 > - **Bigtable vs. Memorystore ("Too Large for Memory"):** Use **Memorystore** for sub-ms in-memory application caching; use **Bigtable** when you need a "fast lookup" non-relational store for datasets **too large to store in memory** (IoT, AdTech, FinTech).
 > - **BigQuery DML & Built-In Cache Nuance:** BigQuery supports `INSERT`/`UPDATE`/`DELETE` via DML, **but** its built-in cache shines when data does **not** often change. Heavy updates + low latency push you to **Bigtable**.
-> - **Cloud Storage Data Ingestion Selection:** Ad-hoc/scripts → `gcloud storage`; scheduled cloud/HTTP/region transfers → **Storage Transfer Service**; massive offline transfers (`~1 PB`) on slow links → **Transfer Appliance**.
-> - **Versioning & Lifecycle Cost Guardrail:** Pair **Versioning** with **Lifecycle Management** rules (age threshold, cutoff date, max retained versions) so old versions don't silently bloat bills.
+> - **Cloud Storage Data Ingestion Selection:** Ad-hoc/scripts → `gcloud storage` (plus **JSON API** / **XML API**); scheduled cloud/HTTP/region transfers → **Storage Transfer Service**; massive offline transfers (`~1 PB`) on slow links → **Transfer Appliance**.
+> - **Versioning & Lifecycle Cost Guardrail:** Pair **Versioning** with **Object Lifecycle Management** rules (age threshold, cutoff date, max retained versions) so old versions don't silently bloat bills.
 > - **Cloud SQL Legacy Transcript vs. Current Docs:** Older transcripts cite 7 included backups; current GCP docs provide configurable **1–365** standard backups plus Backup and DR enhanced backups.
 > - **Bigtable Isolation (`Data Boost`):** Use **Data Boost** for serverless, isolated batch/analytical reads on Bigtable so heavy analytics never degrade live `<10ms` serving latency.
 > - **Polyglot Persistence Rule:** Real PCA architectures combine multiple stores—e.g., `Cloud Storage` (media) + `Filestore` (shared NAS) + `Memorystore` (hot cache) + `Cloud SQL`/`AlloyDB`/`Spanner` (relational OLTP/HTAP) + `Firestore` (mobile state) + `Bigtable` (telemetry) + `BigQuery` (analytics).
@@ -144,6 +168,9 @@ summary: Progressive PCA guide covering Cloud Storage, Filestore, Cloud SQL, All
 
 ![Google Cloud Storage & Database Decision Chart](./images/storage-and-databases/04-storage-and-db-decision-tree.png)
 *Visual Bridge: Application-centered decision tree mapping structuredness, shared file systems, analytics/latency, relational HTAP/global scale, and application caching to the exact Google Cloud service.*
+
+![Cloud Storage Locations, Durability & Layered Access Control](./images/storage-and-databases/05-gcs-locations-and-access-control.png)
+*Visual Bridge: Deep-dive reference for Cloud Storage bucket location types (immutable after creation), 11-nines durability & ms TTFB guarantees, and the 4-layer access control ladder (IAM → ACLs → Signed URLs → Signed Policy Documents).*
 
 ```mermaid
 flowchart LR
@@ -162,13 +189,14 @@ flowchart LR
 > Classic PCA exam distractors to eliminate immediately:
 
 - **Do NOT use BigQuery for OLTP or frequently mutating tables** (frequent single-row updates, user checkout transactions, or sub-100ms app serving). Even though BigQuery supports DML (`INSERT`/`UPDATE`/`DELETE`), its built-in cache works best when data rarely changes—use `Cloud SQL`, `AlloyDB`, or `Spanner` for transactions, or `Bigtable` for heavy-update analytics.
-- **Do NOT use Cloud Storage when an application requires a shared NAS / POSIX file system** for latency-sensitive workloads—object storage is not a mounted file system. Choose **Filestore** instead.
+- **Do NOT use Cloud Storage when an application requires a shared NAS / POSIX file system** for latency-sensitive workloads—object storage is not a mounted file system (directories are simulated prefixes unless using Hierarchical Namespace, and it is still object storage). Choose **Filestore** instead.
+- **Do NOT assume Cloud Storage `Archive` class takes hours to retrieve or has lower durability:** All 4 classes deliver **11 nines (`99.999999999%`) durability** and **millisecond TTFB**—Archive's trade-off is a **365-day minimum duration**, slightly lower availability, and higher access/operation costs.
 - **Do NOT use Memorystore for datasets too large to store in memory** or as a primary durable document store—use **Bigtable** for massive "fast lookup" non-relational datasets and **Firestore** for serverless mobile/web document persistence.
 - **Do NOT use Spanner when a regional Cloud SQL instance meets scale (`<=64 TB`) and SLA requirements** and the prompt emphasizes **cost optimization**. Spanner is a classic "over-engineering" distractor for regional apps (and if you only need PostgreSQL HTAP without global scale, consider **AlloyDB**).
 - **Do NOT use Cloud SQL when you need horizontal write sharding across regions**—Cloud SQL scales reads with read replicas, not horizontal writes. Choose **Spanner** instead.
 - **Do NOT use Bigtable for `<1 TB` datasets or relational multi-table joins.** Bigtable is designed for petabyte-scale, high-throughput, single-key/time-series workloads.
 - **Do NOT place frequently accessed or short-lived files in Nearline/Coldline/Archive.** Early deletion charges (30/90/365 days) and higher retrieval/operation fees will spike costs—use `Standard` or enable **Autoclass**.
-- **Do NOT confuse Cloud Storage IAM vs. ACLs:** Use **IAM** (inherited project → bucket → object) for virtually all access control; reserve **ACLs** strictly for fine-grained per-object overrides when uniform bucket-level access isn't applicable.
+- **Do NOT confuse Cloud Storage IAM vs. ACLs vs. Signed URLs:** Use **IAM (Uniform bucket-level access)** by default; ACLs cap at **100 entries** per bucket/object (and avoid `allUsers` / `allAuthenticatedUsers` for private data); use **Signed URLs** (with short expirations, plus **Signed Policy Documents** to constrain uploads) for temporary non-Google-account access.
 
 ## 6. Case Study Links & 60-Second Scenario Drill
 
@@ -216,4 +244,10 @@ flowchart LR
 <summary><strong>Q6:</strong> A PostgreSQL-based ML & Generative AI application requires Hybrid Transactional and Analytical Processing (HTAP) on relational data without global multi-region sharding. AlloyDB vs. Cloud SQL vs. Spanner?</summary>
 
 **Answer:** **AlloyDB** — Explicitly designed for relational **HTAP** (transactional + analytical processing) and ML/GenAI on high-performance PostgreSQL; Cloud SQL lacks HTAP, and Spanner is reserved for global scalability requirements.
+</details>
+
+<details>
+<summary><strong>Q7:</strong> External partners without Google accounts need to upload PDF invoices directly to a Cloud Storage bucket for 30 minutes, and you must restrict uploads strictly to PDFs under a size limit. What mechanism?</summary>
+
+**Answer:** **Signed URL + Signed Policy Document** — A **Signed URL** (signed with a service account private key and a 30-minute expiration) grants time-limited upload access without a Google account, and a **Signed Policy Document** enforces allowed file types and upload constraints.
 </details>
