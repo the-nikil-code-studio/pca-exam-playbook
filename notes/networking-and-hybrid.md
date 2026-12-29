@@ -3,9 +3,9 @@ title: Networking, VPC Architecture, Edge Delivery & Hybrid Connectivity
 domain: Networking & Hybrid
 order: 2
 examWeight: High
-tags: [vpc, subnets, firewall-policies, load-balancing, network-service-tiers, cloud-dns, cloud-cdn, cdn-interconnect, cloud-vpn, cloud-router, dedicated-interconnect, partner-interconnect, cross-cloud-interconnect, peering, network-topologies, ncc, hub-and-spoke, mesh-topology, network-topology-tool]
+tags: [vpc, auto-mode-vpc, custom-mode-vpc, subnets, routes, firewall-policies, multi-nic, nva, load-balancing, network-service-tiers, cloud-dns, cloud-cdn, cdn-interconnect, cloud-vpn, cloud-router, dedicated-interconnect, partner-interconnect, cross-cloud-interconnect, peering, network-topologies, ncc, hub-and-spoke, mesh-topology, network-topology-tool]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide covering VPC network architecture & multi-tier segmentation, firewall policies, load balancing, Network Service Tiers, edge delivery (Cloud DNS, Cloud CDN, CDN Interconnect), hybrid/multicloud connectivity, enterprise network topologies (Hub-and-Spoke/NCC, Mesh, Mirrored, Gated), and Network Topology visualization.
+summary: Progressive PCA guide covering VPC fundamentals (custom vs. auto mode, routes vs. firewalls, isolation, Multi-NIC VMs), multi-tier segmentation, load balancing, Network Service Tiers, edge delivery (Cloud DNS, Cloud CDN, CDN Interconnect), hybrid/multicloud connectivity, enterprise network topologies (Hub-and-Spoke/NCC, Mesh, Mirrored, Gated), and Network Topology visualization.
 ---
 
 # Networking, VPC Architecture, Edge Delivery & Hybrid Connectivity
@@ -13,9 +13,11 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Isolate workloads with **multi-region mirrored VPC subnets + Firewall Policies + Load Balancing**; choose **Premium Tier** for global/low-latency traffic or **Standard Tier** for regional cost-sensitive egress. For **private RFC 1918 hybrid connectivity**, pick `Cloud VPN` (internet OK / backup / encryption over Interconnect), `Dedicated Interconnect` (PoP footprint, 10/100 Gbps), `Partner Interconnect` (no PoP or `<10 Gbps`), or `Cross-Cloud Interconnect` (GCP ↔ AWS/Azure/other cloud). Need **public-IP Google services only**? Use Public Internet or `Direct`/`Carrier Peering` (remember: **Peering has NO Google SLA**). At enterprise scale, orchestrate **Hub-and-Spoke** with **Network Connectivity Center (NCC)**, pick **Full/Partial Mesh** for GKE Enterprise or cross-region auto-failover, **Mirrored** for DR/dev-test, **Gated** for strict hybrid compliance, and troubleshoot live or 6-week latency spikes with **Network Topology**.
+> **PCA Shortcut:** Always build production networks with **custom-mode VPCs** (disable the `default` auto-mode VPC via **Organization Policy**; remember **routes alone don't pass traffic**—explicit **Firewall Policies** must also allow it) and **multi-region mirrored subnets + Load Balancing**; bridge isolated VPCs via **VPC Network Peering**, **Cloud VPN**, or **Multi-NIC NVAs** (max **8 vNICs**, 1 distinct VPC per NIC, internal DNS resolves to `nic0` only). Choose **Premium Tier** for global/low-latency traffic or **Standard Tier** for regional cost-sensitive egress. For **private RFC 1918 hybrid connectivity**, pick `Cloud VPN` (internet OK / backup / encryption over Interconnect), `Dedicated Interconnect` (PoP footprint, 10/100 Gbps), `Partner Interconnect` (no PoP or `<10 Gbps`), or `Cross-Cloud Interconnect` (GCP ↔ AWS/Azure/other cloud). Need **public-IP Google services only**? Use Public Internet or `Direct`/`Carrier Peering` (remember: **Peering has NO Google SLA**). At enterprise scale, orchestrate **Hub-and-Spoke** with **Network Connectivity Center (NCC)**, pick **Full/Partial Mesh** for GKE Enterprise or cross-region auto-failover, **Mirrored** for DR/dev-test, **Gated** for strict hybrid compliance, and troubleshoot live or 6-week latency spikes with **Network Topology**.
 
-- **Logical resource isolation, multi-tier subnet segmentation & least-privilege ingress/egress** → **VPC Network + Regional Subnets + Firewall Policies**
+- **Production VPC setup with controlled regional IP space & no unintended subnets** → **Custom-Mode VPC** *(disable `default` auto-mode VPC via Organization Policy; explicitly create allow-internal firewall rules)*
+- **Logical resource isolation, multi-tier subnet segmentation & least-privilege ingress/egress** → **VPC Network + Regional Subnets + Routes + Firewall Policies** *(both a route AND an allow firewall rule are required)*
+- **Network Virtual Appliance (IDS/IPS, WAF, LB) or strict control-plane vs. data-plane separation across VPCs** → **Multi-NIC Compute Engine VM** *(different pre-existing VPC per NIC, non-overlapping CIDRs, max 8 vNICs)*
 - **Distribute traffic across regional/global backends for HA & eliminate bottlenecks** → **Cloud Load Balancing**
 - **Global low-latency routing over Google's backbone vs. cost-optimized regional ISP transit** → **Network Service Tiers** (`Premium Tier` vs. `Standard Tier`)
 - **Managed global DNS zones/records via Console, CLI, or API with low latency & HA** → **Cloud DNS** *(not `8.8.8.8` Public DNS resolver)*
@@ -36,6 +38,8 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 | Metric / Cutoff | Exact Exam Value | Why It Matters on PCA |
 | --- | --- | --- |
 | **VPC & Subnet Scope** | **Global VPC** / **Regional Subnets** (unique non-overlapping CIDRs) | Lets multi-region apps share one VPC with mirrored regional tier subnets and per-subnet firewall rules |
+| **Multi-NIC vNIC Quota** | **Max 8 vNICs/VM** (`≤2 vCPUs` → up to `2 vNICs`; `>2 vCPUs` → `1 vNIC/vCPU`, capped at `8`) | Sizes NVA / appliance machine types; standard vNICs are creation-time only (delete VM to remove) |
+| **Multi-NIC VPC & DNS Rules** | **1 distinct VPC per NIC**, non-overlapping CIDRs; internal DNS resolves to **`nic0` only** | Prevents overlapping-subnet errors and cross-VPC hostname resolution failures |
 | **Network Service Tiers** | **Premium Tier** (Google global backbone + Global LB) vs. **Standard Tier** (ISP transit + Regional LB) | Decides global performance/low-latency vs. cost-optimized regional egress questions |
 | **Dedicated Interconnect Port Speeds** | **10 Gbps or 100 Gbps** | If prompt asks for `<10 Gbps` (e.g., 500 Mbps–5 Gbps), switch to **Partner Interconnect** |
 | **Partner Interconnect Bandwidth** | **50 Mbps – 10 Gbps+** (granular via ISP) | Best fit when no Google PoP colocation footprint exists or `<10 Gbps` is needed |
@@ -58,12 +62,16 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 
 | Concept / Service | 1-Line Definition & Role | Progressive Layer |
 | --- | --- | --- |
-| **VPC Network & Subnets** | Global virtual network providing logical resource grouping and regional subnet segmentation (by functionality, security, or project boundary) with unique IP ranges. | Foundation |
+| **VPC Network & Subnets** | Global virtualized, isolated private network providing connectivity for Compute Engine VMs, GKE clusters, App Engine Flexible, and Compute Engine-based services across regional subnets with unique IP ranges. | Foundation |
+| **Auto-Mode vs. Custom-Mode VPC** | **Auto-mode** (default for new projects unless disabled via Org Policy) auto-creates 1 subnet per region + allow-internal rules for learning; **Custom-mode** (production best practice) creates subnets only in chosen regions with no default allow-internal rules. | Foundation |
+| **VPC Routes (System & Custom)** | System-generated routes enable direct inter-subnet VM-to-VM traffic and external egress (overridable by custom routes); a route alone never passes traffic unless Firewall Rules also allow it. | Foundation |
+| **VPC Isolation** | VMs in the same VPC talk over internal IPs (subject to firewall rules), while cross-VPC internal IP traffic is blocked by default unless linked via VPC Network Peering, Cloud VPN, or a Multi-NIC appliance. | Foundation |
 | **Firewall Rules & Firewall Policies** | Granular ingress/egress access controls for VPCs and individual VMs; Firewall Policies group rules centrally to simplify management across tiers/projects. | Foundation |
-| **Cloud Load Balancing** | Managed traffic distribution layer spreading incoming requests across backend instances/services to prevent bottlenecks, boost scalability, and maintain HA. | Foundation |
+| **Cloud Load Balancing** | Managed traffic distribution layer (built-in internal pass-through NLBs, proxy-based internal ALBs, and external LBs) spreading incoming requests across backends to prevent bottlenecks, boost scalability, and maintain HA. | Foundation |
 | **Network Service Tiers** | Routing-vs-cost control choosing between **Premium Tier** (Google's global backbone, higher throughput/lower latency) and **Standard Tier** (lower-cost regional ISP transit). | Foundation |
 | **Google Public DNS (`8.8.8.8`)** | Free recursive internet DNS resolver for end users translating hostnames to IP addresses—not an authoritative GCP hosting service. | Foundation |
 | **Cloud DNS** | Google Cloud's globally redundant, programmable authoritative DNS service for publishing and managing millions of DNS zones and records. | Foundation |
+| **Multiple Network Interfaces (Multi-NIC)** | Attaches a single Compute Engine VM (`nic0` + additional NICs, max 8 vNICs) directly to multiple distinct VPCs for Network Virtual Appliances (NVAs) or strict control-plane vs. data-plane separation. | Intermediate |
 | **Edge Caching / Cloud CDN** | Caching servers at Google's network edge storing HTTP(S) content closer to end users (enabled with 1 checkbox on an External ALB). | Intermediate |
 | **CDN Interconnect** | Partner program allowing organizations to keep using existing third-party CDNs with optimized egress from Google Cloud origins. | Intermediate |
 | **Cloud VPN** | Encrypted IPsec tunnel connecting on-premises or other cloud networks to a GCP VPC over the public internet—or layered over Cloud Interconnect when encryption is required. | Intermediate |
@@ -80,7 +88,7 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
-1. **VPC Foundation & Tier Segmentation (Foundation):** Start by designing a **VPC Network** tailored to quantified metrics and current/future requirements, segmenting workloads into **regional subnets** (by function, security, or project boundary) protected by **Firewall Rules / Firewall Policies** and least-privilege IAM.
+1. **VPC Foundation, Modes, Routing & Isolation (Foundation):** Start by designing a **custom-mode VPC Network** (disabling the `default` auto-mode VPC via **Organization Policy**) tailored to quantified metrics and current/future requirements. Create **regional subnets** only where needed, pair **system/custom routes** with explicit **Firewall Rules / Firewall Policies** (manually created VPCs have no default allow-internal rules) and least-privilege IAM, and bridge isolated VPCs when needed via **VPC Network Peering**, **Cloud VPN**, or **Multi-NIC VMs** (for NVAs or control-plane vs. data-plane separation).
 2. **Traffic Distribution, Service Tiers & Edge Acceleration (Foundation → Intermediate):** Place **Cloud Load Balancing** in front of mirrored regional tiers to eliminate bottlenecks and maintain HA; select **Premium Tier** (global backbone) or **Standard Tier** (lower-cost regional transit); resolve hostnames via **Cloud DNS** and enable **Cloud CDN** (1 checkbox on External ALB) or **CDN Interconnect** for third-party CDNs.
 3. **Encrypted Hybrid Baseline & Dynamic Routing (Intermediate):** When on-premises servers need private RFC 1918 connectivity to a VPC and existing internet bandwidth suffices, **Cloud VPN** + **Cloud Router (BGP)** creates an encrypted IPsec tunnel with dynamic route exchange (with Cloud Router also serving as the control plane for **Cloud NAT**, policy-based routing, and Router appliance).
 4. **Enterprise High-Availability Hybrid & Multicloud (Advanced):** When internet performance isn't enough, enterprises move to **Dedicated Interconnect** (own PoP footprint, 10G/100G), **Partner Interconnect** (via ISP, 50M–10G), or **Cross-Cloud Interconnect** (GCP ↔ AWS/Azure), spanning **2 metros × 2 edge domains + Global Dynamic Routing** for a **99.99% SLA**—layering **Cloud VPN over Interconnect** if IPsec encryption is mandated.
@@ -89,7 +97,18 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
-- **Network Architecture & VPC Subnets (Foundation):** Virtual network design in Google Cloud spans VMs, containers, VPCs, subnets, firewalls, Cloud Routers, Cloud VPNs, and on-premises access points. Architecture choices directly impact **scalability, security, compliance (industry/government rules), performance, and cost efficiency**, and must be tailored to quantified metrics and both current and future requirements. A **VPC Network** provides logical resource grouping and subnet segmentation (by functionality, security zone, or project boundary) enforced with granular access lists and security policies.
+- **Google Cloud Networking Core Scope & VPC Mechanics (Foundation):** Software-defined networking stack spanning VPC networks, subnets, Cloud Routers, Firewalls, Cloud Load Balancing, Cloud DNS, Cloud CDN (latency/cost reduction), Cloud NAT, Network Service Tiers (spend optimization), private access options, cross-project/hybrid/multi-cloud interconnectivity, and network monitoring/logging. Architecture choices directly impact **scalability, security, compliance (industry/government rules), performance, and cost efficiency**, and must be tailored to quantified metrics and both current and future requirements.
+  - *VPC Domain & Built-in Connectivity:* A **VPC Network** is a virtualized, isolated private networking domain providing connectivity for **Compute Engine VMs, GKE clusters, App Engine Flexible instances, and other Compute Engine-based services**, with subnet segmentation by functionality, security zone, or project boundary. Every VPC supports built-in **internal pass-through Network Load Balancers**, proxy systems for **internal Application Load Balancers**, traffic distribution from **external load balancers** to backends, and on-premises connectivity via **Cloud VPN tunnels** and **Cloud Interconnect attachments**.
+  - *Default & Custom Routing vs. Firewall Rules:* Every VPC includes **system-generated routes** for direct VM-to-VM communication across subnets and a default route directing external-bound packets outside the network; **custom routes** can override defaults. However, **creating a route alone does not guarantee traffic reaches the next hop**—firewall rules must also explicitly allow the packets.
+  - *Multi-VPC Projects, Default Network & Auto vs. Custom Mode:* A single project can host **multiple VPC networks**. New projects start with a `default` **auto-mode VPC** (one subnet per region + preconfigured firewall rules allowing internal VM-to-VM traffic) unless disabled via an **Organization Policy**. Auto-mode VPCs are recommended only for initial learning; production best practice is **custom-mode VPCs** with subnets created only in required regions. Manually created VPCs have **no preconfigured allow-internal firewall rules** and require explicit rule creation.
+- **VPC Isolation (Foundation):** VMs within the same VPC communicate over internal IPs (subject to firewall rules), whereas internal IP communication across separate VPCs is **blocked by default** unless explicitly connected via **VPC Network Peering**, **Cloud VPN**, or a **multi-NIC appliance**.
+- **Multiple Network Interfaces — Multi-NIC (Intermediate):** Allows a single Compute Engine VM to attach directly to multiple VPC networks, starting from its built-in primary interface (`nic0`).
+  - *IP Addressing & Per-Interface Security:* Every NIC **must** have an internal IP address and can optionally have an external IP address. Separate firewall rules and access controls can be enforced per interface (e.g., separating untrusted/internet, on-premises VPN, and internal private domains).
+  - *Best-Fit Use Cases:* **Network Virtual Appliances (NVAs)** for load balancing, IDS/IPS, Web Application Firewalls (WAF), or cross-VPC/hybrid/internet packet inspection; and **strict traffic separation** (isolating management/control plane traffic from data plane traffic for compliance).
+  - *Creation & Lifecycle Caveats:* Standard vNICs can **only be configured at VM creation** and cannot be added or removed afterward (removing a NIC requires deleting the VM). *(Note: GCP also offers **Dynamic NICs** for adding/removing sub-interfaces on supported setups.)*
+  - *VPC & Subnet Constraints:* All target VPC networks **must exist before VM creation**; each NIC on a VM must attach to a **different** VPC network, and subnet IP ranges across interfaces **must not overlap**.
+  - *Internal DNS Caveat:* Internal DNS queries for a VM's hostname always resolve to the primary interface (**`nic0`**). If a VM in a different VPC queries that hostname and `nic0` is not in the querying VM's VPC, the DNS query **fails**.
+  - *vNIC Quotas by Machine Type:* Maximum **8 vNICs** per VM instance: **`≤ 2 vCPUs`** (e.g., `f1-micro`, `g1-small`, `n1-standard-1`, or custom 1–2 vCPU VMs) → up to **2 vNICs**; **`> 2 vCPUs`** → **1 vNIC per vCPU**, capped at **8 vNICs**.
 - **Firewall Rules & Firewall Policies (Foundation):** Provide granular ingress and egress access control at the VPC and individual VM level. Grouping rules into **Firewall Policies** simplifies centralized governance and reduces rule sprawl across multi-tier environments.
 - **Load Balancing & Network Service Tiers (Foundation → Intermediate):** **Cloud Load Balancing** distributes incoming traffic across backend servers/instances to prevent bottlenecks, improve performance/scalability, and maintain HA. **Network Service Tiers** expose a direct routing-vs-cost trade-off:
   - *Premium Tier:* Routes traffic over Google's global network for demanding workloads requiring higher throughput, lower latency, and global load balancing.
@@ -133,7 +152,16 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 | **Network Service Tiers — Premium** | Global user bases, real-time/interactive apps, multi-region HA deployments | Traffic rides **Google's global backbone** (higher throughput, lower latency); higher egress cost | Supports global load balancing and single global anycast IP | Default GCP tier; pick whenever prompt prioritizes **lowest latency**, **global reach**, or **high throughput** |
 | **Network Service Tiers — Standard** | Regional general workloads, batch/media transfers where lowest latency is not primary | Routes over public ISP transit near the workload region; **lower egress cost** | **Regional load balancing only** (no global LB) | Exam cost-optimization signal: *"regional users only, minimize network egress cost, latency is not critical"* |
 
-### 3B. Edge Delivery & Name Resolution (DNS & CDN)
+### 3B. VPC Creation Modes, Isolation & Multi-NIC Design
+
+| Option / Family | Ideal Workloads | Scale, Perf & Pricing | HA / DR & Security | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **Auto-Mode VPC (`default`)** | Initial learning, quick sandbox demos only | Auto-creates 1 subnet in every region (fixed predefined IP ranges) | Preconfigured firewall rules allow internal VM-to-VM traffic | **Never use in production**; disable default VPC creation org-wide via **Organization Policy** |
+| **Custom-Mode VPC** | All production workloads, multi-region/hybrid/peered architectures | Create subnets only in required regions with full CIDR control | **No** preconfigured allow-internal firewall rules; explicit least-privilege rules required | Production default; remember **creating a route alone** never passes traffic without matching firewall rules |
+| **Multi-NIC VM (`nic0`–`nic7`)** | Network Virtual Appliances (IDS/IPS, WAF, LB) & strict management vs. data-plane separation | Max **8 vNICs/VM** (`≤2 vCPUs` → up to `2`; `>2 vCPUs` → `1/vCPU` cap `8`); each NIC requires internal IP (optional external IP) | Per-interface firewall rules & access controls; isolates untrusted, VPN, and private domains | Standard vNICs are **creation-time only** (delete VM to remove); 1 distinct pre-existing VPC per NIC, non-overlapping CIDRs; internal DNS resolves to **`nic0` only** |
+| **Cross-VPC Bridge (`Peering` / `VPN` / `Multi-NIC`)** | Connecting isolated VPCs that block cross-VPC internal IPs by default | **Peering:** native internal line-rate; **VPN:** encrypted tunnel; **Multi-NIC:** inline appliance inspection | Preserves VPC isolation until explicitly connected and permitted by firewall rules | Use **Peering** for direct private VPC-to-VPC traffic, **Cloud VPN** for encrypted tunnels, and **Multi-NIC** when traffic must traverse an inline NVA |
+
+### 3C. Edge Delivery & Name Resolution (DNS & CDN)
 
 | Option / Family | Ideal Workloads | Scale, Perf & Pricing | HA / DR & Security | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
@@ -141,7 +169,7 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 | **Cloud CDN** | Static/cacheable web & media assets (`Cloud Storage` / ALB origins) | Edge caching lowers latency, origin load, and egress costs | Enabled with **1 checkbox** on Application Load Balancer | Pair with `Cloud Storage` in [Storage & Databases](./storage-and-databases.md) for global media delivery |
 | **CDN Interconnect** | Organizations contractually committed to an existing 3rd-party CDN | Optimizes egress from GCP origins into supported partner CDN networks | Preserves existing 3rd-party CDN security/WAF workflows | Pick whenever a prompt says *"must continue using existing third-party CDN"* |
 
-### 3C. Hybrid & Multicloud Connectivity
+### 3D. Hybrid & Multicloud Connectivity
 
 | Option / Family | Ideal Workloads | Scale, Perf & Pricing | HA / DR & Security | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
@@ -151,7 +179,7 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 | **Cross-Cloud Interconnect** | High-bandwidth private multicloud VPC connectivity (e.g., GCP ↔ AWS/Azure/OCI) | Dedicated **10 Gbps or 100 Gbps** physical multicloud links | Supports multicloud VPC connectivity, encryption options, and lower ops complexity | Prefer over DIY VPN meshes or third-party colocation routers for heavy multicloud traffic |
 | **Direct / Carrier Peering** | Reaching Google Workspace & **public-IP** GCP services when standard internet underperforms | Direct router in PoP (`Direct`) or via ISP partner (`Carrier`) | **NO Google SLA**; does **NOT** provide RFC 1918 private VPC access | Classic PCA trap: immediately eliminate Peering if the prompt mentions **private IPs** or **SLA guarantees** |
 
-### 3D. Enterprise Network Topologies & Hub-and-Spoke Options
+### 3E. Enterprise Network Topologies & Hub-and-Spoke Options
 
 | Option / Family | Ideal Workloads | Scale, Perf & Pricing | HA / DR & Security | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
@@ -165,6 +193,8 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
+> - **Routes vs. Firewall Rules & Manual VPCs:** Creating a VPC route alone never guarantees traffic reaches the next hop—firewall rules must also allow the packets. Manually created **custom-mode VPCs** have **no** preconfigured allow-internal firewall rules (unlike the `default` auto-mode VPC, which should be disabled via **Organization Policy**).
+> - **Multi-NIC Sizing, Lifecycle & DNS Traps:** Standard vNICs are **creation-time only** (removing one requires deleting the VM; Dynamic NICs exist for sub-interfaces on supported setups). Size NVA VMs by the vNIC cap (`≤2 vCPUs` → up to `2 vNICs`; `>2 vCPUs` → `1/vCPU`, max `8`), attach each NIC to a **different pre-existing VPC** with non-overlapping CIDRs, and remember internal DNS always resolves to **`nic0`**.
 > - **Multi-Tier Zero-Trust Segmentation:** Always separate web, business-logic, and database tiers into dedicated subnets with non-overlapping CIDRs and per-subnet **Firewall Policies** (e.g., DB accepts traffic only from the business-logic tier) rather than flat single-subnet layouts.
 > - **Network Service Tiers Trade-off:** **Premium Tier** is required for Global Load Balancing and Google backbone transit; **Standard Tier** cuts egress spend for regional workloads where low latency/high throughput is not primary.
 > - **Capacity Sizing for Failover:** Provision enough **protected bandwidth** so that if an entire metro or edge availability domain fails, the remaining active links carry peak production traffic without packet drops.
@@ -175,6 +205,9 @@ summary: Progressive PCA guide covering VPC network architecture & multi-tier se
 > - **Hybrid Best Practices Quartet:** Terminate hybrid links in a dedicated hub VPC with **custom advertised routes**, maintain **two authoritative DNS systems** (private Cloud DNS + on-prem DNS), enable Cloud Load Balancing **application capacity optimization**, and expose APIs via **Apigee / API Gateway**.
 
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
+
+![VPC Modes, Routing vs. Firewalls & Multi-NIC VM Architecture](./images/networking-and-hybrid/05-vpc-modes-and-multi-nic.png)
+*Visual Bridge: Establishes core VPC fundamentals—comparing Auto vs. Custom mode, default isolation, and the Routes + Firewall gate alongside Multi-NIC VM architecture, vNIC quotas, and the `nic0` DNS rule.*
 
 ![VPC Multi-Tier Segmentation & Network Service Tiers](./images/networking-and-hybrid/03-vpc-segmentation-and-service-tiers.png)
 *Visual Bridge: Anchors foundational VPC design—showing how a single-subnet 3-VM monolith refactors into multi-region mirrored subnets with per-tier Firewall Policies, Load Balancing, and the Premium vs. Standard Network Service Tier routing split.*
@@ -200,6 +233,10 @@ flowchart LR
 > [!CAUTION]
 > Classic PCA exam distractors to eliminate immediately:
 
+- **Do NOT use the `default` auto-mode VPC in production.** Auto-mode VPCs create subnets in every region with predefined IP ranges and permissive internal rules meant only for learning—disable default network creation via an **Organization Policy**, create **custom-mode VPCs** with subnets only in required regions, and explicitly define allow-internal firewall rules.
+- **Do NOT assume a VPC route alone permits traffic to reach the next hop.** Routes define the path, while **Firewall Rules** control whether packets are allowed—both must permit the traffic.
+- **Do NOT attempt to add or remove standard vNICs on an already-running VM, attach two NICs on the same VM to the same VPC, or use overlapping subnet CIDRs across interfaces.** Standard vNICs are **creation-time only** (deleting the VM is required to remove one; Dynamic NICs apply to sub-interfaces on supported setups), all target VPCs must pre-exist, each NIC must connect to a **different VPC**, and IP ranges must not overlap.
+- **Do NOT rely on internal DNS hostnames to reach a Multi-NIC VM from another VPC if `nic0` is not in that VPC.** Internal DNS always resolves to **`nic0`**—if a VM in another VPC queries the hostname and `nic0` isn't in the querying VM's VPC, the DNS lookup fails.
 - **Do NOT place web, business-logic, and database VMs in a single flat subnet in one region.** This creates both a regional bottleneck/SPOF and weak lateral security—split into mirrored multi-region subnets with unique IP ranges, Load Balancing, and per-subnet Firewall Policies (DB accepting only app-tier traffic).
 - **Do NOT pick Standard Network Service Tier for global low-latency or Global Load Balancing architectures**—and conversely, **do NOT default to Premium Tier** when the prompt explicitly asks to cut egress cost on a regional workload where latency/throughput is not primary.
 - **Do NOT use Direct Peering or Carrier Peering for private VPC traffic or mission-critical SLAs.** Peering only reaches public-IP Google services (like Google Workspace) and carries **no Google SLA**—use Dedicated or Partner Interconnect instead.
@@ -272,4 +309,16 @@ flowchart LR
 <summary><strong>Q8:</strong> Users report intermittent HTTP latency spikes over the past 3 weeks on a GKE-backed global application, and engineers also need to see same-node pod-to-pod traffic. Which tool and setting should you use?</summary>
 
 **Answer:** **Network Topology** (with **GKE intranode visibility** enabled) — Retains **6 weeks** of **hourly snapshots** (including ephemeral pods/VMs), surfaces edge **QPS** and **p50/p95/p99 HTTP request latency** to isolate degraded Cloud Load Balancing backend instances, and requires **intranode visibility** for same-node pod-to-pod traffic.
+</details>
+
+<details>
+<summary><strong>Q9:</strong> You need to deploy a third-party IDS/IPS Network Virtual Appliance (NVA) VM that inspects traffic across 4 separate VPCs (untrusted internet, on-prem VPN, internal app, and management plane). What minimum vCPU count is required, and what happens if a VM in the internal app VPC queries the NVA's internal DNS hostname while `nic0` is in the management VPC?</summary>
+
+**Answer:** **Minimum 4 vCPUs** (`>2 vCPUs` gives `1 vNIC per vCPU`, capped at `8`; all 4 VPCs must pre-exist with non-overlapping CIDRs, configured at VM creation). The internal DNS query **fails** because internal DNS always resolves a VM's hostname to **`nic0`**, which is not in the querying VM's VPC.
+</details>
+
+<details>
+<summary><strong>Q10:</strong> Your team creates a new production custom-mode VPC with two regional subnets and verifies the system-generated inter-subnet routes exist, yet VMs in Subnet A cannot ping or reach VMs in Subnet B over internal IPs. Why, and how do you enforce custom-mode VPCs across all new projects?</summary>
+
+**Answer:** **Manually created custom-mode VPCs have no preconfigured allow-internal firewall rules**—a route alone does not pass traffic without an explicit allow firewall rule. To prevent teams from using the `default` auto-mode VPC in new projects, disable default network creation via an **Organization Policy**.
 </details>
