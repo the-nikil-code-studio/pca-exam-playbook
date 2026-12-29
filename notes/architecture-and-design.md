@@ -3,9 +3,9 @@ title: Architecture & Cloud Design Foundations
 domain: Architecture & Design
 order: 1
 examWeight: High
-tags: [cloud-fundamentals, iaas, paas, serverless, saas, polyglot-architecture, service-models, well-architected-framework, well-architected-review, design-principles, decoupling, stateless, sustainability, anti-patterns, operational-excellence, cloud-monitoring, cloud-error-reporting, secops, cloud-build, artifact-registry, cloud-deploy, sre, sli-slo, sla, error-budget, toil-reduction, incident-management, shared-responsibility, defense-in-depth, zero-trust, beyondcorp, vpc-service-controls, cloud-armor, shielded-vms, binary-authorization, cloud-kms, cmek, confidential-computing, assured-workloads, scc, cloud-audit-logs, threat-intelligence, reliability, high-availability, load-balancing, autoscaling, disaster-recovery, rto, rpo, cold-warm-hot-standby, cost-optimization, finops, finops-hub, bigquery-billing-export, billing-budgets, labels, spot-vms, object-lifecycle-management, cuds, suds, performance-optimization, latency, throughput, gke, hpa, memorystore, redis-cluster, cache-invalidation, cloud-cdn, http3, quic, premium-tier, opentelemetry, cloud-trace, cloud-profiler, greenops, carbon-footprint, ghg-protocol, sci, wsg, cfe, region-picker, org-policy, gke-autopilot, active-assist, dark-data, 4ms-framework, tpu, pue, resource-management, resource-manager, organization-hierarchy, projects, iam-inheritance, billing-accumulation, quotas, reservations]
+tags: [cloud-fundamentals, iaas, paas, serverless, saas, polyglot-architecture, service-models, well-architected-framework, well-architected-review, design-principles, decoupling, stateless, sustainability, anti-patterns, operational-excellence, cloud-monitoring, cloud-error-reporting, secops, cloud-build, artifact-registry, cloud-deploy, sre, sli-slo, sla, error-budget, toil-reduction, incident-management, shared-responsibility, defense-in-depth, zero-trust, beyondcorp, vpc-service-controls, cloud-armor, shielded-vms, binary-authorization, cloud-kms, cmek, confidential-computing, assured-workloads, scc, cloud-audit-logs, threat-intelligence, reliability, high-availability, load-balancing, autoscaling, disaster-recovery, rto, rpo, cold-warm-hot-standby, cost-optimization, finops, finops-hub, bigquery-billing-export, billing-budgets, labels, network-tags, pubsub-billing-automation, looker-studio, spot-vms, object-lifecycle-management, cuds, suds, performance-optimization, latency, throughput, gke, hpa, memorystore, redis-cluster, cache-invalidation, cloud-cdn, http3, quic, premium-tier, opentelemetry, cloud-trace, cloud-profiler, greenops, carbon-footprint, ghg-protocol, sci, wsg, cfe, region-picker, org-policy, gke-autopilot, active-assist, dark-data, 4ms-framework, tpu, pue, resource-management, resource-manager, organization-hierarchy, projects, iam-inheritance, billing-accumulation, quotas, reservations]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: PCA-level decision framework covering cloud service abstraction models (IaaS, PaaS, Serverless, SaaS), polyglot system design, Resource Management & Quotas (Resource Manager hierarchy, top-down IAM Allow/Deny inheritance, bottom-up billing accumulation, project identifiers, physical scope, and Quotas vs. Compute Engine Reservations), and the Google Cloud Well-Architected Framework (all 6 pillars, 5 design principles, architectural anti-patterns, and the 4-step Well-Architected Review).
+summary: PCA-level decision framework covering cloud service abstraction models (IaaS, PaaS, Serverless, SaaS), polyglot system design, Resource Management, Labels, Billing & Quotas (Resource Manager hierarchy, top-down IAM Allow/Deny inheritance, bottom-up billing accumulation, 64-label patterns vs. Network Tags, Budgets + Pub/Sub/Cloud Run function automation, BigQuery/Looker Studio billing analytics, and Quotas vs. Compute Engine Reservations), and the Google Cloud Well-Architected Framework (all 6 pillars, 5 design principles, anti-patterns, and 4-step Review).
 ---
 
 # Architecture & Cloud Design Foundations
@@ -13,7 +13,7 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Always default to the **highest managed abstraction** (Serverless → PaaS → Managed Containers → IaaS) that satisfies the prompt's technical, latency, and compliance constraints—only drop down to Compute Engine (IaaS) when OS/kernel control, custom licensing, or lift-and-shift is explicitly required. Anchor governance with **Resource Manager** (**IAM top-down**: Allow = additive union, Deny = restrictive override; **Billing bottom-up**: `1 resource → 1 project → 1 billing account`), and treat **Quotas** as project-level consumption guardrails—**never** as capacity guarantees (use **Compute Engine Reservations** for guaranteed capacity).
+> **PCA Shortcut:** Always default to the **highest managed abstraction** (Serverless → PaaS → Managed Containers → IaaS) that satisfies the prompt's technical, latency, and compliance constraints—only drop down to Compute Engine (IaaS) when OS/kernel control, custom licensing, or lift-and-shift is explicitly required. Anchor governance with **Resource Manager** (**IAM top-down**: Allow = additive union, Deny = restrictive override; **Billing bottom-up**: `1 resource → 1 project → 1 billing account`), attach **Labels** (up to **64/resource**, key-value, **propagates to billing** — unlike **Network Tags**, which are VM-only strings for firewall rules/routes), automate **Billing Budgets** (actual `50%`/`90%`/`100%` or **forecasted**) via **Pub/Sub → Cloud Run function** + **BigQuery → Looker Studio *(Data Studio)***, and treat **Quotas** as project-level consumption guardrails—**never** as capacity guarantees (use **Compute Engine Reservations** for guaranteed capacity).
 
 - **Minimal ops, pure code / containerized microservices, pay-as-you-go, scale to zero** → **Serverless (`Cloud Run` / `Cloud Run functions`)**
 - **Managed app runtime binding code to platform libraries, pay for actual resource usage** → **PaaS (`App Engine`)**
@@ -56,6 +56,9 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 - **Slash compute-intensive AI/ML training & inference emissions** → **Well-Architected `4Ms` Framework (`Model` compact/distilled · `Machine` Google TPUs up to `5x` efficiency · `Mechanization` hyperscale PUE · `Map` highest `CFE%` batch regions)**
 - **Control cloud cost & consumption across billable GCP resources (IAM, quotas, labels, naming, budgets/alerts, BigQuery billing)** → **Resource Management** + **Resource Manager** *(Organization → Folder → Project hierarchy)*
 - **Delegate project creation under an Organization while maintaining root domain governance** → **`Organization Admin`** delegates **`Project Creator`** role
+- **Organize resources beyond projects/folders for inventory, scripts, bulk ops & billing attribution (vs. VM firewall targeting)** → **Labels** *(up to **64** key-value pairs/resource; propagate to billing)* vs. **Network Tags** *(VM-only single strings for firewall rules & custom static routes)*
+- **Automate cost controls when actual or forecasted spend crosses budget thresholds (`50%`, `90%`, `100%`)** → **Billing Budgets** → **Email (`Billing Admins`)** + **Pub/Sub → `Cloud Run function`**
+- **Slice & dice labeled billing spend over time and spot high cross-continent egress costs** → **BigQuery Billing Export** + **Looker Studio *(formerly Data Studio)*** *(mitigate egress by relocating VMs closer to users or caching with **Cloud CDN**)*
 - **Prevent accidental runaway consumption (e.g., 100 vs. 10 VMs via `gcloud`), stop billing spikes & enforce right-sizing** → **Project Quotas** *(Allocation / Resource Count, API Rate Limits, Regional Quotas — inspect/request proactively on the Quotas page)*
 - **Guarantee physical compute/SSD capacity in a region/zone (when quotas alone fail during stockouts)** → **Compute Engine Reservations** *(Quotas cap max allowed if available; Reservations guarantee availability)*
 
@@ -84,6 +87,8 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 | **Low-Carbon Region (`CFE%`) Gain** | Moving batch clusters **`20% → 90% CFE`** cuts gross carbon emissions **up to `10x`** with **zero code changes** | Fastest sustainability lever for non-latency-sensitive batch workloads; lock via `Org Policy` Resource Location |
 | **Dark Data Lifecycle & AI 4Ms** | `Cloud Storage` JSON lifecycle (**`30d` Cold → `90d` Delete**) · Google **TPUs** (**up to `5x`** energy efficiency vs. standard processors) | Eliminates passive warm-disk "dark data" and cuts AI/ML training energy alongside compact models & hyperscale `PUE` |
 | **Resource & Billing Cardinality** | **1 resource → 1 project** · **1 project → 1 billing account** · **Organization contains all billing accounts** | Anchors bottom-up billing accumulation and isolated project reporting regardless of global/regional/zonal scope |
+| **Labels Limit & Billing Rule** | Up to **`64` labels per resource** (`key:value`) · **propagates through billing** *(Network Tags = VM-only strings, no billing)* | Classic PCA trap distinguishing billing/cost-center Labels from firewall/route Network Tags |
+| **Budget Alert Thresholds & Automation** | Actual (`50%`, `90%`, `100%`) OR **Forecasted** spend · **Email (`Billing Admins`)** + **`Pub/Sub` → `Cloud Run function`** | Budgets only alert by default—programmatic cost caps require wiring `Pub/Sub` to a `Cloud Run function` |
 | **Default Quota Examples (Exam Signals)** | **`15`** VPC networks/project (allocation) · **`5`** Spanner admin ops/sec/project (API rate) · **`24`** CPUs/region (regional) | Triggers proactive quota increase requests ahead of planned scale (e.g., 96-core VM) |
 | **Quotas vs. Availability** | **Quotas** = max allowed *if capacity exists* (no guarantee) · **Reservations** = guaranteed physical capacity | Eliminates distractors claiming a quota increase prevents regional stockout failures (e.g., local SSDs) |
 
@@ -149,6 +154,9 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 | **Physical Resource Scope** | Every resource belongs to **one project** for isolated billing/reporting regardless of whether it is **Global** (images, snapshots, VPCs), **Regional** (external IP addresses; *global static external IPs also exist for global LBs*), or **Zonal** (Compute Engine instances, disks). | Foundation |
 | **IAM Policy Inheritance vs. Billing Accumulation** | **IAM flows top-down** (**Allow** = additive union; **Deny** = restrictive override regardless of granted roles), while **Billing accumulates bottom-up** (`1 resource → 1 project → 1 billing account`; Organization contains all billing accounts). | Intermediate |
 | **Quotas (Allocation, API Rate Limits, Regional)** | Project-level consumption checkpoints capping resource counts (e.g., 15 VPCs/project), API request rates (e.g., 5 Spanner admin ops/sec/project), and regional usage (e.g., 24 CPUs/region) to stop runaway spend and force right-sizing. | Intermediate |
+| **Labels vs. Network Tags** | **Labels** = up to **64** user-defined `key:value` pairs per resource (VMs, disks, snapshots, images) that **propagate through billing**; **Network Tags** = single strings on **VM instances only** for firewall rules & custom static routes. | Intermediate |
+| **Billing Budgets, Alerts & Programmatic Automation** | Tracks project spend against a fixed or previous-month budget, firing email alerts (`Billing Admins`) or **`Pub/Sub` → `Cloud Run function`** automation on actual (`50%`/`90%`/`100%`) or **forecasted** threshold breaches. | Intermediate |
+| **Billing Export (`BigQuery` → `Looker Studio`)** | Exports labeled billing telemetry to **BigQuery** (enterprise SQL data warehouse) and visualizes spend over time via **Looker Studio *(Data Studio)*** dashboards sliced by labels to spot & optimize high egress costs. | Intermediate |
 | **Quotas vs. Compute Engine Reservations** | **Quotas** cap maximum allowed creation *only if capacity exists* (no availability guarantee); **Compute Engine Reservations** guarantee physical capacity against regional stockouts (e.g., local SSDs). | Advanced |
 
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
@@ -166,6 +174,7 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 11. **Operationalizing Sustainability & GreenOps (Standards → Telemetry → Regions → Efficiency → 4Ms AI):** Anchor reporting in `W3C WSG`, `GSF SCI`, and `GHG Protocol` (Scope 3 for public cloud), run the continuous Carbon Telemetry Loop (`roles/billing.carbonViewer` + daily `BigQuery` export joined with Billing), shift non-latency-sensitive batch jobs to high-`CFE%` regions (`Region Picker` + `Org Policy` Resource Location Constraint), eliminate idle compute and "dark data" (`Pub/Sub` + `Cloud Run functions`, `GKE Autopilot`, `Active Assist`, `Cloud Storage` JSON lifecycle), and apply the **4Ms Framework** (`Model`, `Machine/TPUs`, `Mechanization/PUE`, `Map`) to AI/ML workloads.
 12. **Sustaining Long-Term System Health (The 4-Step Well-Architected Review):** Designing a resilient system is only step one—conduct regular, collaborative, blameless reviews by gathering cross-functional stakeholders, evaluating running systems with real-world telemetry/metrics/logs against all 6 pillars, negotiating deliberate trade-offs, and converting `High`/`Medium`/`Low` severity risks into a prioritized sprint backlog.
 13. **Enforcing Resource Hierarchy, Consumption Guardrails & Capacity Planning (Resource Manager + Quotas):** Anchor every estate under the **Organization Node** (`Organization Admin` delegating **`Project Creator`**) → **Folders** → **Projects** (supplying **Project ID** / **Project Number** on every API call) so **IAM policies inherit top-down** (**Allow** = additive union; **Deny** = restrictive) while **billing accumulates bottom-up** (`1 resource → 1 project → 1 billing account` across Global, Regional, and Zonal resources). Layer project-level **Quotas** (**Allocation**, **API Rate Limits**, **Regional**) to stop runaway provisioning and billing spikes, request quota increases proactively on the **Quotas page** ahead of planned scale (e.g., 96-core VM), and use **Compute Engine Reservations** whenever guaranteed physical capacity is required.
+14. **Tagging, Budgeting & Automating Cloud Spend (Labels + Budgets + BigQuery/Looker Studio):** Attach up to **64 `key:value` Labels** per resource (`team`, `component`, `env`, `owner`, `state`)—never confusing them with VM-only **Network Tags**—so costs propagate into **Billing Budgets** (actual `50%`/`90%`/`100%` or **forecasted** thresholds emailing **Billing Admins** and firing **`Pub/Sub` → `Cloud Run function`** automation) and **BigQuery Billing Export → Looker Studio *(Data Studio)*** dashboards to slice spend by label and cut cross-continent egress via VM relocation or **Cloud CDN**.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
@@ -349,6 +358,26 @@ summary: PCA-level decision framework covering cloud service abstraction models 
     - **Prevent Billing Spikes:** Reduces surprise spend alongside billing budgets and alerts.
     - **Force Sizing & Periodic Review:** Encourages right-sizing (e.g., evaluating whether a **96-core VM** is truly needed over a smaller, cheaper instance).
   - *Quotas vs. Resource Availability:* Quotas specify the maximum resources you are allowed to create **only if capacity is available**—they do **not** guarantee availability (e.g., if a region runs out of **local SSDs**, creation fails even with remaining quota; use **Compute Engine Reservations** for guaranteed capacity).
+- **Labels & Recommended Labeling Patterns vs. Network Tags (Foundation → Intermediate):**
+  - *Purpose & Management:* User-defined **key-value pairs** attached to Google Cloud resources (e.g., **VMs, disks, snapshots, images**) for finer-grained organization beyond projects and folders. Created and managed via the **Google Cloud console, `gcloud`, or the Resource Manager API**; supports up to **64 labels per resource**.
+  - *Operational & Cost Uses:* Search/list resources for inventory (e.g., production vs. test VMs), analyze costs in scripts, and execute bulk operations across multiple resources.
+  - *5 Recommended Labeling Patterns:*
+    - **Team / Cost Center:** Distinguish team ownership for cost accounting and budgeting (e.g., `team:marketing`, `team:research`).
+    - **Component:** Identify architectural tiers or services (e.g., `component:redis`, `component:frontend`).
+    - **Environment / Stage:** Separate lifecycle environments (e.g., production vs. test).
+    - **Owner / Primary Contact:** Assign operational accountability (e.g., `owner:gaurav`, `contact:opm`).
+    - **State:** Track resource lifecycle for cleanup/automation (e.g., `state:inuse`, `state:readyfordeletion`).
+  - *Labels vs. Network Tags:* **Labels** are user-defined **key-value** strings for organizing resources and **propagate through billing**; **Network Tags** are user-defined **strings** applied to **VM instances only** and are used strictly for networking (applying **firewall rules** and **custom static routes**).
+- **Billing, Budgets, Programmatic Automation & Billing Export Analytics (Intermediate):**
+  - *Billing Account Model:* Consumption of all resources under a project accumulates into **one billing account**.
+  - *Budgets & Alert Thresholds:* Track spend growth toward a target for project planning and cost control. Configure budget name, target project, and budget amount (**fixed specific amount** OR **matched to previous month's spend**). Alert thresholds trigger on **actual spend** exceeding a percentage or fixed amount (e.g., **`50%`**, **`90%`**, **`100%`**) OR when **forecasted spend** is projected to exceed a threshold by the end of the budget period.
+  - *Budget Notifications & Programmatic Automation:*
+    - **Email Alerts:** Sent to **Billing Admins** containing the project name, percentage of budget exceeded, and budget amount.
+    - **Programmatic Automation:** Send budget spend updates to **Pub/Sub** and trigger a **`Cloud Run function`** listening to the topic to automate cost management.
+  - *Spend Optimization with Labels & Networking:* Label VM instances across regions to spot high **cross-continent egress costs**; mitigate networking spend by **relocating instances closer to users** or caching content with **Cloud CDN**.
+  - *Billing Export & Analytics:*
+    - **BigQuery:** Export billing data (with all resources labeled) to **BigQuery** (scalable, fully managed enterprise data warehouse with SQL and fast response times) to query and analyze spend.
+    - **Looker Studio *(formerly Data Studio)*:** Connect to exported billing data to visualize spend over time, build customizable/shareable dashboards and reports, and **slice and dice costs by labels**.
 
 ## 3. Decision Matrices & Trade-Offs (Basics → Advanced)
 
@@ -484,6 +513,16 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 | **Regional Quotas** | Max resource consumption per region | **`24` CPUs** per region (default) | Request increases proactively ahead of planned scale (e.g., **96-core VM**) | Forces periodic sizing review (e.g., verifying if a 96-core VM is truly needed) |
 | **Compute Engine Reservations** | **Guarantees physical capacity** in a zone/region | Prevents creation failure during regional **local SSD** stockouts | Reserved explicitly for critical/planned workloads | **Quotas ≠ availability**—always pick Reservations when the prompt asks for guaranteed capacity |
 
+### 3O. Labels vs. Network Tags & Billing Automation Matrix
+
+| Mechanism | Format & Resource Scope | Primary Purpose | Billing / Automation Behavior | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **Labels** | Up to **`64` `key:value` pairs/resource** (VMs, disks, snapshots, images) | Inventory search, cost scripts, bulk ops (`team`, `component`, `env`, `owner`, `state`) | **Propagates through billing** (exportable to BigQuery & Looker Studio) | Managed via Console, `gcloud`, or **Resource Manager API**—never use for firewall targeting |
+| **Network Tags** | Single user-defined **strings** on **VM instances only** | Applying **VPC firewall rules** and **custom static routes** | Does **NOT** propagate to billing | Classic PCA distractor when a prompt asks to break down VM costs by department/team |
+| **Billing Budgets & Email Alerts** | Project → **1 billing account** · Fixed or previous-month amount | Track spend growth at **`50%`**, **`90%`**, **`100%`** actual OR **forecasted** spend | Emails **Billing Admins** (project name, % exceeded, budget amount) | Alerts notify humans only—they do **not** automatically cap or shut down spend |
+| **Programmatic Budget Automation** | Budget updates → **`Pub/Sub`** → **`Cloud Run function`** | Automated cost management & guardrails on threshold breach | Event-driven programmatic response when budget notifications fire | Pick whenever the prompt asks to *automatically* react to budget overruns |
+| **BigQuery Export + Looker Studio *(Data Studio)*** | Labeled billing data → **BigQuery** (SQL warehouse) → **Looker Studio** | Fast SQL cost analytics, shareable dashboards, slice & dice by **labels** | Exposes high **cross-continent egress** → relocate VMs closer to users or add **Cloud CDN** | Always label all resources first so exported billing rows can be grouped by team/env/region |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
@@ -510,6 +549,8 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 > - **Top-Down IAM vs. Bottom-Up Billing:** **IAM Allow** policies are **additive** (union of parent + child), while **IAM Deny** policies are **restrictive** (block permissions regardless of granted roles). **Billing** flows **bottom-up** (`1 resource → 1 project → 1 billing account`, with the **Organization** containing all billing accounts).
 > - **Project Identifiers & Physical Scope:** Every API call requires project identification (**Project ID** or **Project Number**—never **Project Name**, which is display-only). Even **Global** resources (images, snapshots, VPCs) and **Regional** resources (external IPs; *global static external IPs exist for global LBs*) belong to **exactly one project** for isolated billing.
 > - **Quotas Are Guardrails, Not Capacity Guarantees:** Quotas (**Allocation**, **API Rate Limits**, **Regional**) stop runaway consumption (e.g., 100 vs. 10 VMs via `gcloud`), curb billing spikes, and force right-sizing (e.g., evaluating a 96-core VM)—request increases proactively on the **Quotas page**, and use **Compute Engine Reservations** whenever guaranteed capacity (e.g., against regional local SSD stockouts) is required.
+> - **Labels vs. Network Tags (Zero-Mistake Rule):** **Labels** = up to **64 `key:value` pairs/resource** (VMs, disks, snapshots, images) using patterns (`team`, `component`, `env`, `owner`, `state`) that **propagate through billing**; **Network Tags** = single strings on **VM instances only** strictly for **firewall rules and custom static routes**.
+> - **Budgets + Pub/Sub + BigQuery/Looker Studio Loop:** Set budgets to a fixed amount or previous month's spend with actual (`50%`/`90%`/`100%`) or **forecasted** alerts emailing **Billing Admins** and triggering **`Pub/Sub` → `Cloud Run function`** for programmatic cost control; export labeled billing data to **BigQuery** and visualize in **Looker Studio *(Data Studio)*** to catch cross-continent egress (fix via VM relocation or **Cloud CDN**).
 > - **Polyglot Architecture Rule:** Production GCP architectures combine purpose-built services across [Storage & Databases](./storage-and-databases.md) and [Networking & Hybrid](./networking-and-hybrid.md).
 
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
@@ -554,6 +595,9 @@ flowchart LR
 
 ![Google Cloud Resource Hierarchy & Quota Guardrails](./images/architecture-and-design/11-resource-hierarchy-and-quotas.png)
 *Visual Bridge: Anchors the Resource Management foundation behind Cost Optimization and governance—mapping Resource Manager's top-down IAM Allow/Deny inheritance and bottom-up billing accumulation alongside the three project-level quota types and the decisive split between Quotas and Compute Engine Reservations.*
+
+![Google Cloud Labels, Billing Budgets & Cost Analytics](./images/architecture-and-design/12-labels-and-billing-automation.png)
+*Visual Bridge: Completes the Resource Management & FinOps toolkit—contrasting billing-propagating Labels (up to 64/resource) against VM-only Network Tags, wiring Billing Budgets into Pub/Sub → Cloud Run functions for automated cost control, and exporting labeled spend to BigQuery → Looker Studio to optimize cross-continent egress.*
 
 ## 5. When NOT to Use (Anti-Patterns & Distractor Traps)
 
@@ -602,6 +646,9 @@ flowchart LR
 - **Do NOT assume a child-level IAM Allow policy can override a parent-level IAM Deny policy:** **IAM Allow** policies are additive (union), whereas **IAM Deny** policies are restrictive and prevent specified principals from using specified permissions regardless of any roles granted.
 - **Do NOT assume Global resources (images, snapshots, VPC networks) exist outside a project boundary:** Regardless of global, regional, or zonal physical scope, **every resource belongs to exactly one project** for isolated billing and reporting.
 - **Do NOT wait until cutover day to request quota increases for large planned workloads (e.g., a 96-core VM against a default 24-CPU regional quota):** Inspect current limits and submit quota increase requests proactively on the **Quotas page** in the Google Cloud console.
+- **Do NOT confuse Labels with Network Tags:** **Labels** (`key:value`, up to **64/resource**, VMs/disks/snapshots/images) **propagate through billing** for cost attribution and bulk scripts; **Network Tags** (single strings, **VM instances only**) are strictly for **firewall rules and custom static routes** and never appear in billing exports.
+- **Do NOT assume setting a Billing Budget automatically stops spend at `100%`:** Budgets send **email alerts to Billing Admins** (on actual `50%`/`90%`/`100%` or **forecasted** thresholds)—for automated cost control, route budget notifications to **Pub/Sub** and trigger a **`Cloud Run function`**.
+- **Do NOT leave resources unlabeled before exporting billing data to BigQuery:** Without consistent `key:value` labels (`team`, `component`, `env`, `owner`, `state`, region), **BigQuery** and **Looker Studio *(Data Studio)*** cannot slice costs by team or isolate high **cross-continent egress** (mitigated by relocating VMs closer to users or caching with **Cloud CDN**).
 
 ## 6. Case Study Links & 60-Second Scenario Drill
 
@@ -745,4 +792,16 @@ flowchart LR
 <summary><strong>Q22:</strong> An engineer accidentally ran a `gcloud` script that tried to create 100 Compute Engine VMs instead of 10 in a project with a default 24-CPU regional quota, and another team plans to deploy a 96-core VM next month. How do Google Cloud Quotas handle both scenarios?</summary>
 
 **Answer:** **Quotas block the accidental 100-VM runaway spike automatically, while the 96-core VM requires a proactive quota increase request on the Quotas page** — Project-level quotas (Allocation, API Rate Limits, Regional) prevent runaway consumption and billing spikes while forcing periodic right-sizing reviews (verifying whether a 96-core VM is truly needed over a smaller, cheaper instance before requesting an increase).
+</details>
+
+<details>
+<summary><strong>Q23:</strong> A FinOps engineer wants to break down VM, disk, and snapshot costs by `team:marketing` vs. `team:research` in BigQuery billing exports, while a network engineer wants to apply a VPC firewall rule and custom static route to a subset of web VMs. Which metadata mechanism should each engineer use?</summary>
+
+**Answer:** **Labels** for FinOps and **Network Tags** for Networking — **Labels** are user-defined `key:value` pairs (up to **64/resource** across VMs, disks, snapshots, images) that **propagate through billing**, whereas **Network Tags** are single strings applied to **VM instances only** strictly for firewall rules and custom static routes.
+</details>
+
+<details>
+<summary><strong>Q24:</strong> Finance wants automated cost-containment actions whenever a project's actual spend hits `90%` or its forecasted spend is projected to exceed `100%` of last month's budget, plus executive dashboards slicing costs by team and region to diagnose high cross-continent egress. What architecture should you build?</summary>
+
+**Answer:** **Billing Budget (matched to previous month, actual + forecasted thresholds) → `Pub/Sub` → `Cloud Run function` + `BigQuery` Billing Export → `Looker Studio` *(Data Studio)*** — Email alerts notify **Billing Admins**, while wiring budget updates to **Pub/Sub** triggers a **`Cloud Run function`** for programmatic cost automation; exporting labeled billing data to **BigQuery** and visualizing in **Looker Studio** exposes cross-continent egress so you can relocate VMs closer to users or cache with **Cloud CDN**.
 </details>
