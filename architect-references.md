@@ -15,6 +15,14 @@ Curated official Google Cloud references, global infrastructure locations, and a
 
 ## Network Architecture & Topology
 
+### Fundamentals Course Resources
+
+- [01 — VPC Networking Fundamentals (Google Cloud Training PDF)](https://storage.googleapis.com/cloud-training/gcpnet/v3.0/student/01_%20VPC%20Networking%20Fundamentals_ILT.pdf) — Official Google Cloud Networking ILT deck covering VPC networks, subnets, IP addressing, routes, and firewall fundamentals.
+- [02 — Sharing VPC Networks (Google Cloud Training PDF)](https://storage.googleapis.com/cloud-training/gcpnet/v3.0/student/02_Sharing%20VPC%20Networks_ILT.pdf) — Official Google Cloud Networking ILT deck covering Shared VPC, VPC Network Peering, and cross-project network sharing patterns.
+- [03 — Network Monitoring and Logging (Google Cloud Training PDF)](https://storage.googleapis.com/cloud-training/gcpnet/v3.0/student/03_Network%20Monitoring%20and%20Logging_ILT.pdf) — Official Google Cloud Networking ILT deck covering VPC Flow Logs, Firewall Rules Logging, Packet Mirroring, and Network Intelligence Center.
+
+### Architecture & Topology
+
 - [06 — Introduction to Network Architecture (Google Cloud Training PDF)](https://storage.googleapis.com/cloud-training/gcpnet/v3.0/student/06_Introduction%20to%20Network%20Architecture_ILT.pdf) — Official Google Cloud Networking ILT deck covering VPC design fundamentals and core network architecture patterns.
 - [07 — Network Topologies (Google Cloud Training PDF)](https://storage.googleapis.com/cloud-training/gcpnet/v3.0/student/07%20Network%20Topologies_ILT.pdf) — Official Google Cloud Networking ILT deck covering hub-and-spoke, multi-VPC, hybrid connectivity, and enterprise network topologies.
 
