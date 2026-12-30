@@ -3,9 +3,9 @@ title: Data Engineering & Analytics
 domain: Data Engineering & Analytics
 order: 5
 examWeight: High
-tags: [dataflow, dataproc, cloud-composer, bigquery, bigquery-dts, bqdts, bq-load, bq-mk, external-tables, lakehouse, biglake, apache-iceberg, apache-arrow, metadata-caching, load-data, bigtable, datastream, cdc, storage-transfer-service, transfer-appliance, gcloud-storage, dms, data-migration, pubsub, cloud-storage, object-tables, data-lake, data-warehouse, alloydb, knowledge-catalog, dataplex, metadata-management, analytics-hub, bigquery-sharing, el, elt, etl, pipelines]
+tags: [dataflow, dataproc, cloud-composer, bigquery, bigquery-dts, bqdts, bq-load, bq-mk, external-tables, lakehouse, biglake, apache-iceberg, apache-arrow, metadata-caching, load-data, dataform, sqlx, bigtable, datastream, cdc, storage-transfer-service, transfer-appliance, gcloud-storage, dms, data-migration, pubsub, cloud-storage, object-tables, data-lake, data-warehouse, alloydb, knowledge-catalog, dataplex, metadata-management, analytics-hub, bigquery-sharing, el, elt, etl, pipelines]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide to Data Engineering on Google Cloud—covering data engineer responsibilities, source-to-sink pipeline stages, data formats, Data Lake vs. Data Warehouse, BigQuery architecture & IAM, BigQuery EL ingestion tooling (bq mk/load, BQDTS, External & Lakehouse/BigLake Tables, LOAD DATA SQL, load/export formats), Knowledge Catalog (Dataplex) metadata governance & lake zones, Analytics Hub (BigQuery Sharing), replication & migration tools (gcloud storage, Storage Transfer Service, Transfer Appliance, Datastream CDC, DMS, Dataflow), pipeline patterns (EL, ELT, ETL), core services, and workflow automation.
+summary: Progressive PCA guide to Data Engineering on Google Cloud—covering data engineer responsibilities, source-to-sink pipeline stages, data formats, Data Lake vs. Data Warehouse, BigQuery architecture & IAM, BigQuery EL ingestion tooling (bq mk/load, BQDTS, External & Lakehouse/BigLake Tables, LOAD DATA SQL, load/export formats), Dataform serverless SQLX ELT workflows (workspace structure, config types, assertions, operations, dependencies & triggers), Knowledge Catalog (Dataplex) metadata governance & lake zones, Analytics Hub (BigQuery Sharing), replication & migration tools (gcloud storage, Storage Transfer Service, Transfer Appliance, Datastream CDC, DMS, Dataflow), pipeline patterns (EL, ELT, ETL), core services, and workflow automation.
 ---
 
 # Data Engineering & Analytics
@@ -13,7 +13,7 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Trace data from **Data Source → Data Sink** across the **4 Pipeline Stages** (*Replicate & Migrate → Ingest → Transform → Store*): land raw multi-format assets in a **Cloud Storage Data Lake** (or stream via **Pub/Sub**), govern distributed metadata & lake zones (**Raw → Curated**) with **Knowledge Catalog (formerly Dataplex)**, pick the transform pattern (**EL** via `bq load` / **BigQuery Data Transfer Service (BQDTS)** / zero-copy **External & BigLake Lakehouse Tables**, **ELT** in **BigQuery**, or **ETL** via **Dataflow** / **Dataproc**), serve curated analytics from **BigQuery** (`project.dataset.table`) or **Bigtable**, share datasets in place across orgs via **Analytics Hub**, and orchestrate with **Cloud Composer**.
+> **PCA Shortcut:** Trace data from **Data Source → Data Sink** across the **4 Pipeline Stages** (*Replicate & Migrate → Ingest → Transform → Store*): land raw multi-format assets in a **Cloud Storage Data Lake** (or stream via **Pub/Sub**), govern distributed metadata & lake zones (**Raw → Curated**) with **Knowledge Catalog (formerly Dataplex)**, pick the transform pattern (**EL** via `bq load` / **BigQuery Data Transfer Service (BQDTS)** / zero-copy **External & BigLake Lakehouse Tables**, **ELT** in **BigQuery** orchestrated as SQLX workflows with **Dataform**, or **ETL** via **Dataflow** / **Dataproc**), serve curated analytics from **BigQuery** (`project.dataset.table`) or **Bigtable**, share datasets in place across orgs via **Analytics Hub**, and orchestrate cross-service DAGs with **Cloud Composer**.
 
 - **Data lake ingestion for diverse/unstructured data sources (static websites, uploads, images, videos, docs, audio)** → **Cloud Storage** *(HTTP / ranged GETs, up to `5 TB/object`, 4 classes; + **BigQuery Object Tables** for read-only metadata access)*
 - **Asynchronous messaging ingestion delivering events/data from external systems** → **Pub/Sub**
@@ -23,6 +23,7 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 - **Automated, serverless, no-code structured loads into BigQuery (SaaS apps, object stores, other data warehouses) or CLI loads** → **BigQuery Data Transfer Service (BQDTS)** (scheduled or on-demand, zero ETL code/infra) or **`bq` CLI** (`bq mk` to create datasets/tables; `bq load` with format, skip headers, GCS wildcards & optional schema file)
 - **Query external data in BigQuery without loading/copying (infrequent/simple vs. enterprise governed multi-cloud lakehouse)** → **External Tables** *(GCS, Google Sheets, Bigtable; dual IAM; slower; no cost est./preview/cache/CLS/RLS)* vs. **Lakehouse Tables (BigLake / Apache Iceberg)** *(GCS + multi-cloud Parquet/Iceberg; Apache Arrow; Service Account IAM delegation → CLS/RLS; metadata caching `30 min – 7 days`)*
 - **Quick ad-hoc file upload vs. automated repeatable append/overwrite loads into BigQuery** → **BigQuery UI (Console)** (`autodetect`) vs. **`LOAD DATA` SQL statement**
+- **Serverless SQL + JavaScript ELT pipeline development, data quality assertions, documentation, dependency graphs & automation inside BigQuery** → **Dataform** *(SQLX `config` / `js` / `pre_operations` / SQL / `post_operations`; `declaration`, `table`, `incremental`, `view`; `ref()`, `dependencies`, `resolve()`; executed in BigQuery)*
 - **Unified serverless batch + streaming ETL / Apache Beam** → **Dataflow**
 - **Managed Apache Spark / Hadoop lift-and-shift or existing Spark jobs** → **Dataproc** *(Managed service for Apache Spark)*
 - **Workflow orchestration, DAG scheduling, and pipeline automation (Apache Airflow)** → **Cloud Composer** *(Managed service for Apache Airflow)*
@@ -51,9 +52,11 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | **BigQuery Supported Load Formats** | **6 Formats:** `Avro` · `Parquet` · `ORC` · `CSV` · `JSON` · `Firestore exports` | Confirms direct-load EL inputs into BigQuery (`ORC` and `Firestore exports` are load-only) |
 | **BigQuery Supported Export Formats** | **4 Formats:** `CSV` · `JSON` · `Avro` · `Parquet` | Exports BigQuery query results and table data for downstream tools and systems |
 | **BigLake Metadata Cache Staleness** | **`30 minutes` to `7 days`** *(auto or manual refresh)* · **Apache Arrow** | Caches Parquet file size, row counts & column min/max stats to skip object listing, accelerate pruning/predicate pushdown & speed up **Spark** via Spark BigQuery connector |
+| **Dataform SQLX Blocks & Config Types** | **5 Blocks:** `config` · `js` · `pre_operations` · Main SQL · `post_operations` · **4 Types:** `declaration` · `table` · `incremental` · `view` | Structures modular SQL+JS ELT workflows in BigQuery with real-time compilation, dependency checks, assertions & operations |
+| **Dataform Dependency & Trigger Modes** | **Deps:** `${ref()}` (implicit) · `dependencies` (explicit) · `${resolve()}` (no dep) · **Triggers:** Internal (UI/Scheduled) · External (`Cloud Scheduler` / `Managed Airflow`) | Controls DAG execution order and scheduling while executing all compiled SQL inside **BigQuery** |
 | **Knowledge Catalog Lake Zones** | **Raw Zone** (Data Engineers & Data Scientists) → **Curated Zone** (All users including Analysts) | Governs progressive data refinement with centralized security and distributed ownership |
 | **Analytics Hub (BigQuery Sharing)** | **Zero-copy in-place sharing** · Solves **4 challenges:** Security/Permissions, Pipeline Destinations, Freshness/Accuracy, Usage Monitoring | Eliminates custom data-copy pipelines and custom monetization infrastructure for cross-org sharing |
-| **Core Pipeline Patterns** | **3 Patterns:** `EL` · `ELT` · `ETL` | Determines whether transformation happens never (staging), in-warehouse (BigQuery), or in-flight (Dataflow/Dataproc) |
+| **Core Pipeline Patterns** | **3 Patterns:** `EL` · `ELT` · `ETL` | Determines whether transformation happens never (staging), in-warehouse (BigQuery / Dataform), or in-flight (Dataflow / Dataproc) |
 | **Bigtable Scale & Latency** | **`>1 TB`** datasets · **consistent `<10ms`** latency | Separates Bigtable (wide-column NoSQL sink) from BigQuery (interactive SQL OLAP) |
 | **Open-Source Managed Equivalents** | **Dataflow** = Apache Beam · **Dataproc** = Apache Spark/Hadoop · **Cloud Composer** = Apache Airflow | Eliminates self-managed VM distractors when prompts ask for managed open-source tooling |
 | **Data Engineering Lifecycle** | **6 Core Focus Areas:** Tasks/Components → Replication/Migration → EL → ELT → ETL → Automation | Maps end-to-end data platform design from ingestion through automated production workflows |
@@ -90,7 +93,8 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | **Transfer Appliance** | Google-provided physical hardware appliance (multiple capacity sizes) for massive offline data migrations when network bandwidth is a bottleneck. | Intermediate |
 | **Database Migration Service (DMS)** | Managed service for seamless workload/database migration from Oracle, MySQL, PostgreSQL, and SQL Server into Cloud SQL or AlloyDB (and BigQuery for analytics targets). | Intermediate |
 | **Datastream** | Serverless Change Data Capture (CDC) service for continuous online replication of relational databases (Oracle, MySQL, PostgreSQL, SQL Server) into Cloud Storage or BigQuery, supporting both batch historical backfill and streaming changes. | Intermediate |
-| **Extract, Load, and Transform (ELT)** | Pipeline pattern that loads raw data into the analytical destination (typically BigQuery) first, then transforms it in place using SQL/warehouse compute. | Intermediate |
+| **Extract, Load, and Transform (ELT)** | Pipeline pattern that loads raw data into the analytical destination (typically BigQuery) first, then transforms it in place using SQL/warehouse compute—streamlined by **Dataform** for SQLX workflows. | Intermediate |
+| **Dataform** | Serverless framework that simplifies developing and managing SQL (+ JavaScript) **ELT pipelines inside BigQuery**, unifying transformation, data quality **assertions**, **operations**, documentation, real-time compilation, and scheduling automation. | Intermediate |
 | **Bigtable** | Fully managed wide-column NoSQL database serving as a low-latency (`<10ms`), high-throughput key-value **Store** data sink at terabyte-to-petabyte scale. | Intermediate |
 | **Lakehouse Tables (BigLake / Apache Iceberg)** | Unified zero-copy SQL analytics (`Apache Arrow`) across Cloud Storage and multi-cloud open formats (`Parquet`, `Apache Iceberg`) with Service Account IAM delegation (CLS/RLS) and metadata caching (`30 min – 7 days`, also accelerating Spark). | Advanced |
 | **Extract, Transform, and Load (ETL)** | Pipeline pattern that extracts data, transforms/cleans/enriches it in flight (e.g., via Dataflow or Dataproc), and loads the processed output into the destination. | Advanced |
@@ -106,9 +110,9 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 1. **Data Engineer Role, Formats & Source-to-Sink Foundation (Module 1):** Data engineers convert raw, unactionable data from **Data Sources** (structured tabular or unstructured files) into production-ready **Data Sinks** powering dashboards, reports, and ML models—enforcing data currency, accuracy, and operational processes across **4 Pipeline Stages**: *Replicate & Migrate → Ingest → Transform → Store*.
 2. **Stage 1 — Data Replication & Migration (Module 2):** Bring data from external or internal systems (on-premises or multi-cloud file systems, object stores, HDFS, and relational databases) into Google Cloud based on dataset size, bandwidth, and transfer velocity: use **`gcloud storage cp`** for small-to-medium ad-hoc online copies, **Storage Transfer Service** for large/scheduled online transfers (up to tens of Gbps), **Transfer Appliance** for massive offline migrations over constrained networks, **Database Migration Service (DMS)** for seamless relational DB migrations into Cloud SQL/AlloyDB, **Dataflow** (ETL & Templates) for non-relational/NoSQL or custom-format migrations, and **Datastream** for continuous CDC replication (backfill + streaming) into Cloud Storage or BigQuery.
 3. **Stage 2 — Ingest into a Data Lake or Message Bus:** Land incoming multi-format raw data into a **Cloud Storage** data lake (unstructured, semi-structured, or structured objects up to 5 TB via HTTP) or stream events asynchronously from external systems via **Pub/Sub**.
-4. **Stage 3 — Transform via EL, ELT, or ETL (Modules 3–5):** Adjust, modify, join, or customize data to match downstream reporting or ML requirements—loading raw directly into BigQuery without upfront transformation (**EL** via `bq load`, **BigQuery Data Transfer Service (BQDTS)**, **BigQuery UI** / **`LOAD DATA` SQL**, or zero-copy **External & BigLake Lakehouse Tables**), transforming in-warehouse with SQL (**ELT** in **BigQuery**), or transforming in flight with **Dataflow** (serverless Apache Beam) or **Dataproc** (managed Apache Spark) (**ETL**).
+4. **Stage 3 — Transform via EL, ELT, or ETL (Modules 3–5):** Adjust, modify, join, or customize data to match downstream reporting or ML requirements—loading raw directly into BigQuery without upfront transformation (**EL** via `bq load`, **BigQuery Data Transfer Service (BQDTS)**, **BigQuery UI** / **`LOAD DATA` SQL**, or zero-copy **External & BigLake Lakehouse Tables**), transforming in-warehouse with SQL and managing modular `.sqlx` workflows, data quality assertions, dependencies, and documentation via **Dataform** (**ELT** in **BigQuery**), or transforming in flight with **Dataflow** (serverless Apache Beam) or **Dataproc** (managed Apache Spark) (**ETL**).
 5. **Stage 4 — Store, Govern & Share Externally:** Deposit processed, aggregated data into a **BigQuery** data warehouse (`project.dataset.table`, governed by dataset/table/view/column IAM and row-level security) or **Bigtable** (`<10ms` NoSQL key-value sink), query unstructured Cloud Storage assets via **BigQuery Object Tables**, govern distributed lakes/zones (**Raw → Curated**) with **Knowledge Catalog (formerly Dataplex)**, and share or monetize analytics-ready datasets in place across organizations via **Analytics Hub (BigQuery Sharing)**.
-6. **Workflow Automation & Production Operations (Module 6):** Automate, schedule, and coordinate dependencies across replication, ingestion, transformation, and storage tasks using **Cloud Composer** (managed Apache Airflow) to operationalize pipelines in production settings.
+6. **Workflow Automation & Production Operations (Module 6):** Automate, schedule, and coordinate dependencies across replication, ingestion, transformation, and storage tasks using **Dataform's** internal triggers (UI manual / scheduled configurations) for BigQuery SQLX workflows, or external triggers like **Cloud Scheduler** and **Cloud Composer** (managed Apache Airflow) for multi-service production DAGs.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
@@ -160,6 +164,39 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
   - *Supported Load & Export Formats:*
     - **Load Formats (6):** **Avro**, **Parquet**, **ORC**, **CSV**, **JSON**, and **Firestore exports**.
     - **Export Formats (4):** Export BigQuery artifacts (query results and table data) to **CSV**, **JSON**, **Avro**, and **Parquet** for integration with downstream tools and systems.
+- **Dataform — Serverless SQLX ELT Workflows in BigQuery (Intermediate):**
+  - *Role & Value Proposition:* Serverless framework that simplifies the development and management of **ELT pipelines using SQL** (and JavaScript) inside **BigQuery**, ensuring **data quality** and providing **documentation**. Unifies **transformation, assertion, and automation**—replacing time-consuming, error-prone manual processes and fragmented multi-tool stacks for moving data from source systems to production BigQuery tables.
+  - *How Dataform & BigQuery Work Together:* Developers author SQL workflows using **SQL and JavaScript**; Dataform performs **real-time compilation** (including **dependency checks** and **error handling**); compiled SQL scripts are **executed directly within BigQuery** for SQL transformations and materialization (**on demand** or via **scheduled runs**).
+  - *Workspace Default Files & Folders:*
+    - **`definitions/`:** Stores `.sqlx` workflow definition files (tables, views, declarations, assertions, operations).
+    - **`includes/`:** Stores reusable JavaScript (`.js`) helper functions.
+    - **`.gitignore`:** Manages Git commits and version control hygiene.
+    - **`package.json` & `package-lock.json`:** Manage JavaScript dependencies.
+    - **`workflow_settings.yaml`:** Stores project compilation settings (custom files like `README.md` can also be added).
+  - *`.sqlx` File Structure (5 Ordered Blocks) & Boilerplate Reduction:*
+    1. **`config` block:** Metadata, object type (`table`, `view`, etc.), and data quality tests.
+    2. **`js` block:** Reusable JavaScript functions local to the file.
+    3. **`pre_operations` block:** SQL statements executed *before* the main SQL body.
+    4. **Main SQL body:** Core SQL `SELECT` transformation logic.
+    5. **`post_operations` block:** SQL statements executed *after* the main execution.
+    - *Boilerplate Reduction:* Replaces repetitive `CREATE OR REPLACE TABLE ...` DDL and complex `CASE WHEN country IN ('US','CA') ... END` logic with concise `config { type: "table" }`, reusable JS function calls like `${mapping.region("country")}`, and `FROM ${ref("table_1")}`—improving readability, maintainability, and code reuse.
+  - *Core Configuration Types (Table / View Definitions):*
+    - **`declaration`:** References existing BigQuery tables not created by Dataform.
+    - **`table`:** Creates or replaces tables using a `SELECT` statement.
+    - **`incremental`:** Creates tables and updates them incrementally with new data.
+    - **`view`:** Creates or replaces views (which can optionally be **materialized**).
+  - *Assertions & Operations:*
+    - **Assertions:** Data quality tests written in **SQL or JavaScript** to enforce data consistency and accuracy across the pipeline.
+    - **Operations:** Custom SQL statements executed **before, after, or during** pipeline execution for custom transformations, checks, or downstream actions (e.g., triggering ML training).
+  - *Dependency Management (3 Mechanisms):*
+    - **Implicit declaration (`${ref("...")}`):** References tables or views directly inside SQL and automatically registers a workflow dependency.
+    - **Explicit declaration (`dependencies: [...]`):** Lists upstream dependencies explicitly inside the `config` block.
+    - **Reference without dependency (`${resolve("...")}`):** Resolves a table/view identifier *without* creating a DAG dependency edge.
+  - *Workflow Graph (DAG) Pattern:* Visualizes end-to-end execution order—e.g., `customer_source` (*declaration*) → `customer_intermediate` (*table*, pre-processed source) → `customer_rowCount` (*assertion* validating quality) → branches in parallel into `customer_ml_training` (*operation* on validated data) and `customer_prod_view` (*view*).
+  - *Scheduling & Execution Mechanisms:*
+    - **Internal triggers:** Manual execution in the **Dataform UI**, or **scheduled configurations** managed within Dataform itself.
+    - **External triggers:** **Cloud Scheduler** or **Managed Service for Apache Airflow** (**Cloud Composer** / Managed Airflow).
+    - **Execution Engine:** All compiled workflows ultimately execute **within BigQuery**.
 - **Datastream — Continuous CDC Replication (Intermediate):**
   - *Role & Velocities:* Serverless continuous online replication (**CDC**) of on-premises or multi-cloud relational databases (**Oracle, MySQL, PostgreSQL, SQL Server**) into Google Cloud (**Cloud Storage** or **BigQuery**), supporting both **batch (historical backfill)** and **streaming (ongoing changes)** velocities.
   - *Granularity & Connectivity:* Flexible connectivity options with selective replication at the **schema, table, or column level**.
@@ -233,7 +270,7 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | Pattern | Processing Order | Primary GCP Services | Best When | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
 | **EL** *(Extract & Load)* | Source → Load Raw → Destination | `bq load`, **BigQuery DTS**, **`LOAD DATA` SQL**, **External & Lakehouse Tables**, **Datastream**, **Storage Transfer Service** | Data is already structured/clean, you want built-in scheduling or zero-copy external access, or you need a raw staging lake/archive first | Fastest ingestion path; no upfront compute transformation layer; eliminates unnecessary data copying |
-| **ELT** *(Extract, Load & Transform)* | Source → Load Raw → Transform in Warehouse | BigQuery (SQL transformations) | Transformations can be expressed in SQL and you want serverless, low-ops analytics | Default modern pattern for BigQuery when no pre-load masking or complex streaming logic is needed |
+| **ELT** *(Extract, Load & Transform)* | Source → Load Raw → Transform in Warehouse | **BigQuery** (SQL transformations) & **Dataform** (SQLX workflows) | Transformations can be expressed in SQL and you want serverless, low-ops analytics with assertions & version control | Default modern pattern for BigQuery when no pre-load masking or complex streaming logic is needed; use **Dataform** to manage dependencies & tests |
 | **ETL** *(Extract, Transform & Load)* | Source → Transform in Flight → Load Curated | Dataflow (Beam) or Dataproc (Spark) → BigQuery / Bigtable | Streaming event enrichment, PII redaction before landing, or existing Spark/Hadoop logic | Choose **Dataflow** for greenfield/streaming serverless; **Dataproc** for existing Spark jobs |
 
 ### 3E. Core Data Engineering Services Selection
@@ -285,10 +322,24 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | **BigQuery External Tables** | In-place (**Cloud Storage**, **Bigtable**, **Google Sheets** via Sheet URL + format) | **Slower**; **no query caching** | **Dual IAM required:** separate permissions on **both** the BigQuery table and underlying source | **No query cost estimation, no table preview, no query caching, no fine-grained security**; best for simple/infrequent access |
 | **Lakehouse Tables (BigLake / Apache Iceberg)** | In-place (**Cloud Storage** & **multi-cloud object stores**; open formats like **Parquet**, **Apache Iceberg**) | **High-performance** (`Apache Arrow`, standard SQL `SELECT`/`JOIN`); **Metadata Caching** (`30 min – 7 days`, auto/manual refresh; skips object listing, speeds pruning & predicate pushdown; accelerates **Spark** via Spark BigQuery connector) | **Service Account delegation** decouples BigQuery table IAM from storage IAM; enables **column-level & row-level security** | **No query cost estimation or table preview** (external storage); default for unified enterprise data lakes + warehousing |
 
+### 3J. Dataform SQLX ELT Configuration Types, Quality & Dependencies
+
+| Dataform Construct | Category | Behavior in BigQuery | Best For | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **`declaration`** | Config Type | References an **existing** BigQuery table outside Dataform | Declaring raw source tables (e.g., `customer_source`) at the start of a DAG | Does not create/modify the source table; enables `${ref()}` lineage |
+| **`table`** | Config Type | Runs `CREATE OR REPLACE TABLE` from a `SELECT` statement | Full-refresh curated or intermediate tables (e.g., `customer_intermediate`) | Replaces boilerplate DDL while Dataform orchestrates execution order |
+| **`incremental`** | Config Type | Creates a table and **updates it with only new data** on subsequent runs | Large, growing datasets where full table rebuilds are costly | Cuts BigQuery scan/compute cost vs. full-refresh `table` |
+| **`view`** | Config Type | Creates or replaces a SQL view (optionally **materialized**) | Production consumption layers (e.g., `customer_prod_view`) | Add materialization when downstream BI needs pre-computed query speed |
+| **`assertions`** | Data Quality | Runs **SQL or JavaScript** data quality tests (e.g., `customer_rowCount`) | Catching nulls, duplicates, or row-count anomalies before downstream steps | Unifies data testing directly inside the SQLX ELT workflow |
+| **`operations`** | Custom SQL | Executes **custom SQL statements** before, after, or during pipeline runs | Downstream actions on validated data (e.g., `customer_ml_training`) or custom DDL/DML | Combine with `pre_operations` / `post_operations` blocks for full lifecycle control |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
+> - **Dataform Serverless SQLX ELT:** Use **Dataform** to unify **transformation, assertion, documentation, and automation** for **SQL + JavaScript ELT pipelines executed inside BigQuery**. Dataform performs **real-time compilation** (dependency checks + error handling) over workspaces containing `definitions/` (`.sqlx`), `includes/` (reusable `.js`), `workflow_settings.yaml`, `.gitignore`, and `package.json` / `package-lock.json`.
+> - **Dataform `.sqlx` 5-Block Order & Boilerplate Elimination:** Every `.sqlx` file follows `config` (metadata/tests) → `js` (reusable functions) → `pre_operations` → **Main SQL body** → `post_operations`. Replace repetitive `CASE` logic and hardcoded table paths with reusable JS helpers (e.g., `${mapping.region("country")}`) and `${ref("table_1")}`.
+> - **Dataform Dependency & Trigger Split:** Manage DAG dependencies via **implicit `${ref()}`** (in SQL), **explicit `dependencies: [...]`** (in `config`), or **`${resolve()}`** (references a table/view *without* creating a dependency). Trigger runs via **internal triggers** (Dataform UI manual or scheduled configurations) or **external triggers** (**Cloud Scheduler** / **Managed Airflow [Cloud Composer]**)—all compiled SQL ultimately executes inside **BigQuery**.
 > - **BigQuery EL Tooling & Zero-Copy Split:** Use **`bq` CLI** (`bq mk` with Linux-like syntax to create datasets/tables; `bq load` for format/skip-header control, target dataset/table, **Cloud Storage wildcards** for multi-file loads, and optional explicit schema files), **BigQuery Data Transfer Service (BQDTS)** for managed, serverless, **no-code** scheduled/on-demand loads from SaaS apps, object stores, and other data warehouses, and **External Tables / Lakehouse Tables (BigLake)** for **non-extract (zero-copy)** querying.
 > - **External Tables vs. Lakehouse Tables (BigLake) Security & Limitations:** Standard **External Tables** (GCS, Bigtable, Google Sheets via URL + format) require **dual IAM** (permissions on both BigQuery and the underlying source) and lack query cost estimation, table preview, query caching, and fine-grained security. **BigLake** delegates underlying storage access to a **service account** (decoupling IAM and unlocking **column-level & row-level security**), supports **multi-cloud object stores** and open formats (**Parquet**, **Apache Iceberg**) via **Apache Arrow**, and still lacks query cost estimation and table preview because data stays external.
 > - **BigLake Metadata Caching (`30 min – 7 days`) & Spark Acceleration:** Caches external file metadata (Parquet file size, row counts, column min/max statistics) with configurable staleness (**`30 minutes` to `7 days`**, automatic or manual refresh) to skip object listing, accelerate file/partition pruning, and enable dynamic predicate pushdown—and **Spark** reuses this cache via the **Spark BigQuery connector** for faster Spark queries.
@@ -312,7 +363,7 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
 
 > [!NOTE]
-> **Visual-First Rule:** Visual 01 above maps the 3 pipeline patterns and 6 core services. Visual 02 traces the 4 end-to-end pipeline stages from **Data Source** to **Data Sink**, Visual 03 contrasts **Data Lake vs. Data Warehouse** alongside **BigQuery's** interfaces, hierarchy, and IAM model, Visual 04 anchors **Knowledge Catalog (Dataplex)** metadata governance and **Raw vs. Curated** lake zones, Visual 05 maps **Analytics Hub (BigQuery Sharing)** for zero-copy cross-organization exchange, Visual 06 anchors **Replication, Migration Tool Selection & Datastream CDC Architecture**, Visual 07 details **BigQuery Extract & Load (EL) Tooling, Loading Methods & Supported Load/Export Formats**, and Visual 08 contrasts **Permanent (Native) vs. External vs. Lakehouse (BigLake) Tables** alongside **BigLake's Apache Arrow, Metadata Caching & Spark Connector architecture**. The complementary Mermaid flowchart routes exam prompts to the right transform pattern and orchestrator.
+> **Visual-First Rule:** Visual 01 above maps the 3 pipeline patterns and 6 core services. Visual 02 traces the 4 end-to-end pipeline stages from **Data Source** to **Data Sink**, Visual 03 contrasts **Data Lake vs. Data Warehouse** alongside **BigQuery's** interfaces, hierarchy, and IAM model, Visual 04 anchors **Knowledge Catalog (Dataplex)** metadata governance and **Raw vs. Curated** lake zones, Visual 05 maps **Analytics Hub (BigQuery Sharing)** for zero-copy cross-organization exchange, Visual 06 anchors **Replication, Migration Tool Selection & Datastream CDC Architecture**, Visual 07 details **BigQuery Extract & Load (EL) Tooling, Loading Methods & Supported Load/Export Formats**, Visual 08 contrasts **Permanent (Native) vs. External vs. Lakehouse (BigLake) Tables** alongside **BigLake's Apache Arrow, Metadata Caching & Spark Connector architecture**, and Visual 09 maps **Dataform Serverless SQLX ELT Workflows** (workspace structure, 5-block `.sqlx` anatomy, config types, dependencies, compiled DAG, and internal/external triggers executed in BigQuery). The complementary Mermaid flowchart routes exam prompts to the right transform pattern and orchestrator.
 
 ![Four Pipeline Stages: Data Source to Data Sink](./images/data-engineering-and-analytics/02-source-to-sink-pipeline-stages.png)
 *Visual Bridge: Connects raw Data Sources through the 4 pipeline stages (Replicate & Migrate → Ingest → Transform → Store) into production Data Sinks while separating Structured vs. Unstructured data handling.*
@@ -335,6 +386,9 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 ![BigQuery Data Access: Native vs. External vs. Lakehouse (BigLake)](./images/data-engineering-and-analytics/08-bigquery-native-vs-external-vs-biglake.png)
 *Visual Bridge: Contrasts Permanent (Native), External, and Lakehouse (BigLake) tables across storage, dual IAM vs. Service Account delegation, limitations, and BigLake's Apache Arrow, Metadata Caching (`30 min – 7 days`), and Spark BigQuery connector architecture.*
 
+![Dataform: Serverless SQLX ELT Workflows in BigQuery](./images/data-engineering-and-analytics/09-dataform-bigquery-elt-workflows.png)
+*Visual Bridge: Maps Dataform's workspace folders, 5-block `.sqlx` structure, config types (`declaration`, `table`, `incremental`, `view`), assertions/operations, dependency rules (`ref`, `dependencies`, `resolve`), compiled workflow DAG, and internal/external triggers executing inside BigQuery.*
+
 ```mermaid
 flowchart LR
     A["Data Engineering Requirement"] --> B{"Need Complex Transform<br/>Before Loading?"}
@@ -342,11 +396,11 @@ flowchart LR
     C -->|Yes| D["ETL: Dataproc<br/>(Managed Apache Spark)"]
     C -->|"No (Greenfield / Stream)"| E["ETL: Dataflow<br/>(Serverless Apache Beam)"]
     B -->|"No (Load Raw First)"| F{"Transform with SQL<br/>After Loading?"}
-    F -->|Yes| G["ELT: Load Raw -> Transform in BigQuery"]
+    F -->|Yes| G["ELT: Load Raw -> Transform in BigQuery<br/>(Dataform SQLX Workflows)"]
     F -->|"No (Raw Archive / CDC / Zero-Copy)"| H["EL: bq load / DTS / LOAD DATA / External & Lakehouse / Datastream -> BigQuery or GCS"]
     D --> I["Sink: BigQuery (OLAP) or Bigtable (<10ms NoSQL)"]
     E --> I
-    G --> J["Automate & Schedule Multi-Step DAGs:<br/>Cloud Composer (Managed Apache Airflow)"]
+    G --> J["Automate & Schedule Multi-Step DAGs:<br/>Dataform Triggers / Cloud Scheduler / Cloud Composer"]
     H --> J
     I --> J
 ```
@@ -377,13 +431,16 @@ flowchart LR
 - **Do NOT use standard BigQuery External Tables when you need column/row-level security, decoupled IAM, or high-performance multi-cloud lake analytics:** External Tables require **dual IAM** (permissions on both BigQuery and the underlying data source) and lack query caching and fine-grained security—use **Lakehouse Tables (BigLake)** for **Service Account IAM delegation** (CLS/RLS), **Apache Arrow**, multi-cloud open formats (`Parquet`, `Apache Iceberg`), and **metadata caching (`30 min – 7 days`)**.
 - **Do NOT expect query cost estimation or table preview on External Tables or BigLake (Lakehouse) tables:** Because the underlying data resides externally, neither External Tables nor BigLake supports query cost estimation or table preview—load into **Permanent (Native) BigQuery tables** when those features and peak performance are mandatory.
 - **Do NOT write/maintain custom ETL code or manage servers for periodic structured loads from SaaS apps, object stores, or other data warehouses:** Use **BigQuery Data Transfer Service (BQDTS)** for managed, serverless, **no-code** scheduled or on-demand transfers into BigQuery.
+- **Do NOT stitch together manual BigQuery scheduled queries and ad-hoc scripts for multi-table SQL ELT with data quality tests and dependency tracking:** Use **Dataform** (`.sqlx` workflows with `assertions`, `operations`, reusable JS in `includes/`, and real-time dependency compilation) rather than brittle manual SQL chains.
+- **Do NOT confuse Dataform `${ref()}` vs. `${resolve()}`:** `${ref()}` references a table/view **and creates a DAG dependency**; `${resolve()}` references a table/view **without creating a workflow dependency** (use `dependencies: [...]` in `config` for explicit dependencies).
+- **Do NOT treat Dataform as its own separate compute engine or as a replacement for streaming ETL:** Dataform compiles SQLX workflows and **executes all SQL inside BigQuery** (ELT); for in-flight streaming transformations or pre-load PII redaction, use **Dataflow** (ETL).
 
 ## 6. Case Study Links & 60-Second Scenario Drill
 
 ### Official PCA Case Study Mapping
 
 - **[Altostrat Media](../case-studies/pdfs/altostrat_media_case_study.pdf):** *High-volume media analytics, unstructured media assets, and content insights pipelines* → **Cloud Storage** (unstructured data lake + **BigQuery Object Tables**) and **Dataflow** / **BigQuery** analytical pipelines orchestrated via **Cloud Composer**.
-- **[Cymbal Retail](../case-studies/pdfs/cymbal_retail_case_study.pdf):** *Modernizing retail reporting and syncing operational store/inventory data for analytics* → **Datastream** (CDC replication) + **ELT** into **BigQuery** (with dataset/column/row-level IAM for regional store analysts) for downstream BI.
+- **[Cymbal Retail](../case-studies/pdfs/cymbal_retail_case_study.pdf):** *Modernizing retail reporting and syncing operational store/inventory data for analytics* → **Datastream** (CDC replication) + **ELT** into **BigQuery** (managed as version-controlled **Dataform** SQLX workflows with assertions and dataset/column/row-level IAM for regional store analysts) for downstream BI.
 - **[KnightMotives Automotive](../case-studies/pdfs/knightmotives_automotive_case_study.pdf):** *Ingesting high-throughput vehicle telemetry streams alongside fleet analytics* → **Pub/Sub** (async ingestion) + **Dataflow** streaming **ETL** writing low-latency telemetry to **Bigtable** and geospatial/fleet aggregates to **BigQuery**.
 - **Cross-Domain Links:** [Storage & Databases](./storage-and-databases.md) · [Architecture & Design](./architecture-and-design.md) · [Networking & Hybrid](./networking-and-hybrid.md)
 
@@ -495,4 +552,22 @@ flowchart LR
 <summary><strong>Q18:</strong> A retail team wants to automate nightly no-code structured loads into BigQuery from SaaS marketing apps and another data warehouse with zero infrastructure management, while finance occasionally needs a quick in-place query over a small Google Sheet without loading it. Which two options fit best?</summary>
 
 **Answer:** **BigQuery Data Transfer Service (BQDTS)** for the managed, serverless, no-code scheduled SaaS/warehouse loads, and a **BigQuery External Table** (specifying the Google Sheet URL and format) for infrequent in-place querying — remembering that External Tables require **dual IAM** (permissions on both BigQuery and the Sheet) and lack cost estimation, preview, query caching, and fine-grained security.
+</details>
+
+<details>
+<summary><strong>Q19:</strong> An analytics engineering team wants a serverless way to version-control SQL + JavaScript ELT transformations inside BigQuery, eliminate repetitive `CASE` boilerplate with reusable functions, run SQL/JS data quality tests before downstream ML operations, and visualize execution dependencies as a graph. Which service should they adopt?</summary>
+
+**Answer:** **Dataform** — Unifies SQLX transformation (`definitions/` + `includes/` reusable JS), data quality **assertions**, custom SQL **operations**, real-time compilation with dependency checking, and DAG visualization, with all compiled SQL executed directly inside **BigQuery**.
+</details>
+
+<details>
+<summary><strong>Q20:</strong> In a Dataform `.sqlx` workflow, you need to (a) reference an existing raw BigQuery table not managed by Dataform, (b) update a large staging table with only new records, and (c) reference a lookup table inside SQL *without* adding a DAG execution dependency. Which Dataform config types and function apply?</summary>
+
+**Answer:** **(a) `declaration`**, **(b) `incremental`**, and **(c) `${resolve("...")}`** — `declaration` registers external BigQuery tables, `incremental` updates tables with new data instead of full `table` rebuilds, and `${resolve()}` references a table/view without creating a dependency (unlike implicit `${ref()}` or explicit `config` `dependencies: [...]`).
+</details>
+
+<details>
+<summary><strong>Q21:</strong> How can a Dataform SQL workflow be triggered in production, and where does the compiled SQL actually run?</summary>
+
+**Answer:** Via **internal triggers** (manual execution in the **Dataform UI** or Dataform **scheduled configurations**) or **external triggers** (**Cloud Scheduler** or **Managed Service for Apache Airflow / Cloud Composer**)—and regardless of the trigger, all compiled workflows execute **within BigQuery**.
 </details>
