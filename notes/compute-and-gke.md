@@ -3,9 +3,9 @@ title: Compute, Containers & Serverless (Cloud Run)
 domain: Compute & Containers
 order: 3
 examWeight: High
-tags: [cloud-run, cloud-run-services, cloud-run-jobs, array-jobs, resource-model, autoscaling, scale-to-zero, cold-start, min-instances, max-instances, max-concurrency, concurrency, job-executions, regions-and-zones, high-availability, container-lifecycle, shutdown-hook, yaml-deployment, iam, iam-policies, roles-run-invoker, roles-run-admin, allUsers, service-to-service-auth, service-identity, least-privilege, service-account, environment-variables, secret-manager, secrets, terraform, serverless, containers, https, tls, grpc, websockets, revisions, traffic-splitting, serverless-vpc-access, eventarc, cloud-scheduler, cloud-tasks, pubsub, compute]
+tags: [cloud-run, cloud-run-services, cloud-run-jobs, array-jobs, resource-model, autoscaling, scale-to-zero, cold-start, min-instances, max-instances, max-concurrency, concurrency, job-executions, regions-and-zones, high-availability, container-lifecycle, shutdown-hook, yaml-deployment, iam, iam-policies, roles-run-invoker, roles-run-admin, allUsers, service-to-service-auth, service-identity, least-privilege, service-account, environment-variables, secret-manager, secrets, buildpacks, source-deployment, in-memory-filesystem, filestore, second-generation, cloud-code, local-testing, docker, terraform, serverless, containers, https, tls, grpc, websockets, revisions, traffic-splitting, serverless-vpc-access, eventarc, cloud-scheduler, cloud-tasks, pubsub, compute]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering Cloud Run's regional multi-zone resource model, 64-bit Linux containers, service creation (Console, CLI, YAML) & permanent *.run.app HTTPS/TLS endpoints (HTTP/2, gRPC, WebSockets), 5-state container lifecycle & graceful shutdown hooks, autoscaling mechanics (Internal ALB, 60% CPU target, scale to zero, cold starts, min/max instances, max concurrency 80->1,000), IAM authorization, access control & least-privilege service identity, environment variables vs. Secret Manager, immutable revisions, Services vs. Jobs/Array Jobs, Serverless VPC Access, GCP integrations, and all 7 invocation triggers.
+summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering Cloud Run's workload fit (<=8 CPU / 32 GiB RAM), regional multi-zone resource model, 64-bit Linux containers & Buildpacks source-based deployment, in-memory vs. 2nd-gen Filestore/NFS filesystems, Cloud Code & Docker local testing, service creation & permanent *.run.app HTTPS/TLS endpoints, 5-state container lifecycle, autoscaling mechanics (Internal ALB, 60% CPU target, scale to zero, min/max instances, concurrency), IAM & least-privilege service identity, environment variables vs. Secret Manager, immutable revisions, Services vs. Jobs/Array Jobs, Serverless VPC Access, and all 7 invocation triggers.
 ---
 
 # Compute, Containers & Serverless (Cloud Run)
@@ -13,8 +13,12 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Default to **Cloud Run** whenever a prompt asks to deploy **containerized 64-bit Linux application code in any language** (via **Console, `gcloud` CLI, or YAML**) with **pay-per-use pricing**, **regional multi-zone HA** (`3+` zones per region), and **minimal ops/scaling overhead**. An **Internal Application Load Balancer** routes traffic to **immutable revisions** (auto-routed to the **latest healthy revision**) and autoscales using request rate + **`60%` CPU utilization target** (**scale to zero** vs. **minimum instances** for cold starts; **maximum concurrency** `80`→`1,000`; **maximum instances** `100` default / `1,000` quota). Every deploy (`run.googleapis.com`) and GCP API call is authorized by resource-attached **IAM policies** (`member → single role`): by default only **Owner/Editor** can manage or invoke; **Owner** or **`roles/run.admin`** can modify IAM policies to grant **`roles/run.invoker`** to **`allUsers`** (`--allow-unauthenticated`, public) or to **`serviceAccount:<sa_email>`** (private service-to-service); always replace the **default Compute Engine service account** (`Editor`) with a **dedicated user-managed service account**; pass non-sensitive config via **environment variables** and store sensitive credentials (API keys, passwords) in **Secret Manager** (**Secret** metadata + **Secret Version** payload). Use **Cloud Run Jobs** (**Array jobs**) for regional batch tasks (**1 task = 1 container**, **all tasks must succeed**, **timeouts & retries**) and a **Serverless VPC Access connector** for private VPC access.
+> **PCA Shortcut:** Default to **Cloud Run** whenever a workload fits its 5 criteria (**HTTP/HTTP2/WebSockets/gRPC or Job**, **no local persistent disk**, **multi-instance ready**, **`≤ 8` CPU & `32 GiB` memory** per instance, and **containerized**—or deployed directly from source via **Buildpacks** for Go, Node.js, Python, Java, .NET Core, or Ruby). Cloud Run delivers **pay-per-use pricing**, **regional multi-zone HA** (`3+` zones), **permanent `*.run.app` HTTPS URLs**, **immutable revisions**, and **Internal ALB autoscaling** (`60%` CPU target; **scale to zero** vs. **min instances**; **max concurrency** `80`→`1,000`; **max instances** `100` default / `1,000` quota). Local files use a **writable in-memory ephemeral FS** (consumes container RAM); mount **Filestore/NFS** using the **second generation execution environment** for persistent POSIX storage. Secure services with **IAM** (`roles/run.admin`, `roles/run.invoker` for `allUsers` or `serviceAccount`), a **dedicated user-managed SA** (never default Compute Engine `Editor` SA), **environment variables** (plain config), and **Secret Manager** (credentials), and test locally with **Cloud Code** (Cloud Run emulator) or **Docker**.
 
+- **Verify whether an application is a good fit for Cloud Run** → **5-Point App Fit Checklist** *(serves HTTP/HTTP2/WebSockets/gRPC or executes to completion; no local persistent FS; multi-instance ready; **`≤ 8` CPU & `32 GiB` memory** per instance; containerized or Go/Java/Node.js/Python/.NET)*
+- **Deploy source code to Cloud Run without manually building a container image** → **Source-Based Deployment with Buildpacks** *(auto-builds & packages container image for **Go, Node.js, Python, Java, .NET Core, and Ruby**)*
+- **Persist files beyond container lifetime with standard filesystem semantics on Cloud Run** → **Filestore or Self-Managed Network File System (NFS)** *(requires specifying the **second generation execution environment**; default local FS is writable **in-memory**, consumes allocated RAM, and is **ephemeral**)*
+- **Run and debug Cloud Run containers locally with representative CPU/memory, env vars, and Cloud SQL connections** → **Cloud Code IDE Plugin (Cloud Run Emulator)** *(supports **Kubernetes & Cloud Run** full dev cycle; **Docker** also supports local container testing)*
 - **Deploy containerized code written in any language (compiled to a 64-bit Linux binary) with minimal ops, configuration, and scaling effort** → **Cloud Run** *(regional, fully managed serverless compute on Google's infrastructure; pay-per-use pricing)*
 - **Deploy a service interactively or declaratively with a URL that never changes across revisions** → **Google Cloud Console, `gcloud` CLI, or YAML Configuration File** *(first deployment creates the service + Revision 1 and a **unique, permanent `*.run.app` HTTPS URL**; `gcloud run deploy` calls `run.googleapis.com`)*
 - **Inject non-sensitive runtime configuration (key-value pairs) into a Cloud Run service, job, or revision** → **Environment Variables** *(managed via **Console, `gcloud` CLI, YAML, or Terraform**; read at runtime via Python `os.environ.get()`, Node.js `process.env`, Java `System.getenv()`)*
@@ -39,6 +43,10 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 
 | Metric / Property | Exact Exam Value | Why It Matters on PCA |
 | --- | --- | --- |
+| **Per-Instance Compute Ceiling** | Max **`8` CPU** & **`32 GiB` memory** per container instance | Hard workload-fit cutoff—apps exceeding this need GKE or Compute Engine |
+| **Source-Based Deploy (Buildpacks)** | Optional container build for **Go, Node.js, Python, Java, .NET Core, Ruby** | Eliminates manual Dockerfiles when deploying supported languages from source |
+| **Local vs. Persistent Filesystem** | Default = **writable in-memory FS** (consumes container RAM; **ephemeral** on stop) · **Filestore / NFS** = **requires 2nd generation execution environment** | Classic PCA trap: NFS mount requires 2nd gen; local writes eat RAM and vanish on shutdown |
+| **Local Testing & IDE Tooling** | **Cloud Code** (IDE plugins for **Kubernetes & Cloud Run**; **Cloud Run emulator** with CPU/RAM, env vars, Cloud SQL) or **Docker** | Representative local debugging before deploying to Google Cloud |
 | **Platform Abstraction & Pricing** | **Fully managed serverless** on Google's infrastructure · **Pay-per-use pricing** for services | Eliminates VM/cluster management and idle-server cost distractors |
 | **Deployment Methods & URL Permanence** | **3 methods:** **Console**, **`gcloud` CLI** (`run.googleapis.com`), **YAML config** · Unique **`*.run.app` URL is permanent** | First deploy creates Service + Rev 1; endpoint URL never changes across deployments |
 | **Environment Variables** | **Key-value pairs** injected into Service/Job/Revision (Console, CLI, YAML, Terraform) · Read via `os.environ.get` (Python), `process.env` (Node.js), `System.getenv()` (Java) | Standard mechanism for non-sensitive runtime configuration |
@@ -73,11 +81,15 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 | --- | --- | --- |
 | **Region & Zones (Single Failure Domains)** | A **region** (e.g., `us-central1` in Iowa) is a geographical location containing **`3+` zones**; each **zone** is a deployment area representing a **single failure domain** abstracted over physical data centers. | Foundation |
 | **Container Image (64-bit Linux Binary)** | Standardized package containing application code in any programming language compiled to a **64-bit Linux binary**, required for deploying a service or job to Cloud Run. | Foundation |
-| **Cloud Run** | Regional, fully managed serverless compute platform that deploys and runs containers directly on top of Google's infrastructure with pay-per-use pricing and multi-zone HA. | Foundation |
+| **Source-Based Deployment (Buildpacks)** | Optional containerless developer workflow for **Go, Node.js, Python, Java, .NET Core, and Ruby** where Cloud Run uses **Buildpacks** to automatically build source code + dependencies into a container image and deploy it. | Foundation |
+| **Cloud Code & Local Cloud Run Emulator** | Set of IDE plugins supporting the full **Kubernetes & Cloud Run** dev cycle (samples, config snippets, debugging) with a built-in **Cloud Run emulator** configuring CPU/memory, env vars, and Cloud SQL connections locally (alongside local **Docker** testing). | Foundation |
+| **Cloud Run** | Regional, fully managed serverless compute platform that deploys and runs containers directly on top of Google's infrastructure with pay-per-use pricing and multi-zone HA (`≤ 8` CPU & `32 GiB` memory per instance). | Foundation |
 | **Managed HTTPS Endpoint (`*.run.app`) & TLS Termination** | Built-in HTTPS infrastructure providing a valid TLS certificate on a **unique, permanent `*.run.app` URL** (does not change over time; custom domain optional), decrypting incoming requests and forwarding them to your container's TCP port. | Foundation |
 | **Environment Variables** | Key-value pairs injected into a Cloud Run container (configured on create/update/revision via Console, `gcloud` CLI, YAML, or Terraform) and accessed at runtime via language libraries (`os.environ.get`, `process.env`, `System.getenv()`). | Foundation |
 | **IAM Policy & Policy Bindings** | Resource-attached authorization document consisting of a **list of policy bindings** (each binding maps a **member/identity** to a **single role**; a member can hold multiple bindings) verified by IAM on every GCP API call (e.g., `run.googleapis.com` or Pub/Sub). | Foundation |
 | **Cloud Run Service (Main Resource)** | Regional main resource of Cloud Run (deployed via **Console**, **`gcloud` CLI**, or **YAML**); first deploy creates the service + Revision 1, and you interact with it to deploy images, roll back, or update env vars/scaling. | Intermediate |
+| **In-Memory Ephemeral Filesystem** | Writable local filesystem inside every Cloud Run container that consumes the container's **allocated memory** and **does not persist** when the container stops (used for cache, disposable per-request data, or temp config). | Intermediate |
+| **Network File System (Filestore) & 2nd Gen Execution Environment** | Persistent shared filesystem option (using **Filestore** or self-managed NFS) providing standard file system semantics beyond container lifetime—**requires specifying the second generation execution environment** when deploying to Cloud Run. | Intermediate |
 | **Secret Manager (Secret vs. Secret Version)** | Google Cloud service for storing, managing, and accessing sensitive configuration (API keys, passwords): a **Secret** holds metadata (replication locations, labels, permissions) and versions, while each **Secret Version** stores the actual payload as a **text string or binary blob**. | Intermediate |
 | **5-State Container Lifecycle & Shutdown Hook** | Runtime state machine (**Starting → Serving requests ↔ Idle → Shutting down → Stopped**); handling the **shutdown hook** allows Cloud Run to stop your application **gracefully**. | Intermediate |
 | **Internal Application Load Balancer & Autoscaler** | Distributes incoming requests across a revision's container instances and scales instance count dynamically based on request rate, **`60%` CPU utilization target**, max concurrency, and min/max instance settings. | Intermediate |
@@ -94,14 +106,28 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
-1. **Choose a Region & Package a 64-bit Linux Container (Foundation):** Pick a Google Cloud **region** (`3+` zones, each a single failure domain; a single project can host many services across multiple regions) and compile your code (any language) into a **64-bit Linux binary** inside a container image—ensuring service code listens on a **TCP port** for HTTP requests.
-2. **Deploy via IAM-Authorized API Calls & Configure Runtime Settings (Foundation):** Deploy via Console, `gcloud run deploy` (`run.googleapis.com`), or YAML—authorized by resource-attached **IAM policies** (`member → single role` bindings). Inject non-sensitive key-value **environment variables** (Console, CLI, YAML, Terraform; read via `os.environ.get`, `process.env`, `System.getenv()`) and store sensitive downstream credentials (API keys, passwords) in **Secret Manager** (**Secret** metadata + **Secret Version** payload). First deploy creates Service + Revision 1 with a **permanent `*.run.app` HTTPS URL**.
-3. **Handle Requests Across the 5-State Container Lifecycle (Intermediate):** Incoming requests pass through an **Internal Application Load Balancer** to container instances, driving the 5-state lifecycle: **Starting** (materializing image & starting app) → **Serving requests** ↔ **Idle** → **Shutting down** (graceful stop via **shutdown hook**) → **Stopped**.
+1. **Validate App Fit & Choose Dev/Testing Workflow (Foundation):** Verify all 5 Cloud Run fit criteria (HTTP/HTTP2/WebSockets/gRPC or Job; no local persistent disk; multi-instance ready; **`≤ 8` CPU & `32 GiB` memory** per instance; containerized or Go/Java/Node.js/Python/.NET). Develop and test locally with **Docker** or the **Cloud Code** IDE plugin (**Cloud Run emulator** with CPU/RAM, env vars, and Cloud SQL connections). Build a **64-bit Linux container image**—or skip manual image building with **source-based deployment (Buildpacks)** for Go, Node.js, Python, Java, .NET Core, or Ruby.
+2. **Deploy via IAM-Authorized API Calls & Configure Runtime Settings (Foundation):** Pick a Google Cloud **region** (`3+` zones, each a single failure domain) and deploy via Console, `gcloud run deploy` (`run.googleapis.com`), or YAML—authorized by resource-attached **IAM policies** (`member → single role` bindings). Inject non-sensitive key-value **environment variables** (`os.environ.get`, `process.env`, `System.getenv()`) and store sensitive credentials in **Secret Manager** (**Secret** metadata + **Secret Version** payload). First deploy creates Service + Revision 1 with a **permanent `*.run.app` HTTPS URL**.
+3. **Handle Requests Across the 5-State Container Lifecycle & Filesystems (Intermediate):** Incoming requests pass through an **Internal Application Load Balancer** to container instances, driving the 5-state lifecycle: **Starting** → **Serving requests** ↔ **Idle** → **Shutting down** (graceful stop via **shutdown hook**) → **Stopped**. Local container writes hit a **writable in-memory ephemeral filesystem** (consuming container RAM, lost on stop); for persistent POSIX file storage, mount **Filestore** or another NFS using the **second generation execution environment**.
 4. **Tune Autoscaling, Concurrency & Cold Starts (Intermediate → Advanced):** Cloud Run scales instances across **multiple zones** based on request rate and a **`60%` CPU utilization target**. By default, services **scale to zero** (zero idle cost, but initial requests queue in a **cold start**) unless you set **minimum instances** (warm idle instances, incurs billing). Control instance sprawl and costs via **maximum concurrency** (default **`80`**, max **`1,000`** req/instance) and **maximum instances** (default **`100`**, default service quota **`1,000`** increasable) to cap spend and protect connection-limited downstream databases.
 5. **Control Inbound Access & Enforce Least-Privilege Runtime Identity (Intermediate → Advanced):** For *inbound* access, only **Owner/Editor** can manage/invoke by default, and only **Owner** or **`roles/run.admin`** can modify IAM policies to grant **`roles/run.invoker`** to **`allUsers`** (public) or `serviceAccount:<sa_email>` (private service-to-service). For *outbound* runtime identity, replace the default **Compute Engine service account** (`Editor` via policy binding inheritance) with a **dedicated user-managed service account** (Console/`gcloud` CLI/YAML/Terraform) bound to least-privilege predefined/custom roles. Combine with **Cloud Run jobs / Array jobs**, the **7 invocation triggers**, **Serverless VPC Access connector**, **Cloud SQL / GCS / Firestore**, **automatic Cloud Logging & Error Reporting**, and CI/CD.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
+- **Cloud Run Workload Fit, Source Deployment (Buildpacks), Filesystems & Local Testing (Foundation → Intermediate):**
+  - *Application Fit Criteria (All 5 Must Be Met):*
+    1. Serves requests, streams, or events over **HTTP, HTTP/2, WebSockets, or gRPC**, OR executes to completion (Jobs).
+    2. Does **not** require a local persistent file system (uses either a **local ephemeral file system** or a **network file system**).
+    3. Built to handle **multiple instances** running simultaneously.
+    4. Does **not** require more than **`8` CPU** and **`32 GiB` of memory** per instance.
+    5. Meets one of: already **containerized**, written in **Go, Java, Node.js, Python, or .NET**, or can otherwise be containerized.
+  - *Developer Workflow & Source-Based Deployment (Buildpacks):* Building container images manually is **optional**. For **Go, Node.js, Python, Java, .NET Core, or Ruby**, deploy source code directly—Cloud Run uses **Buildpacks** to build your source and package the application + dependencies into a container image automatically.
+  - *File System & Data Storage Access:*
+    - **Writable In-Memory Filesystem:** Every container has a writable in-memory filesystem; writing files consumes the container's **allocated memory**, and data **does not persist** when the container stops. Best used as a **cache**, for **disposable per-request data**, or temporary configuration.
+    - **Network File System (Filestore / Self-Managed NFS):** To persist data beyond a container instance's lifetime with standard file system semantics, use **Filestore** or another self-managed network file system—**requires specifying the second generation execution environment** when deploying your service to Cloud Run.
+  - *Cloud Code & Local Testing:*
+    - **Cloud Code:** IDE plugins for popular IDEs supporting the full development cycle of **Kubernetes and Cloud Run** apps (sample templates, configuration snippets, tailored debugging).
+    - **Local Testing:** Run and test containers locally prior to deploying using **Cloud Code** or locally installed **Docker**. The Cloud Code plugin provides a **Cloud Run emulator** inside your IDE where you can configure a representative Cloud Run environment—including **CPU and memory allocation**, **environment variables**, and **Cloud SQL database connections**.
 - **Regions, Zones & Cloud Run Resource Model (Foundation → Intermediate):**
   - *Regions & Zones:* A **region** (e.g., `us-central1` in Iowa, North America) is a geographical location composed of **three or more zones**. Regions and zones are logical abstractions of physical resources across one or more data centers. Each **zone** is a deployment area representing a **single failure domain**.
   - *Main Resource — Cloud Run Service:* The **service** is Cloud Run's primary resource, scoped to a specific **region** (and a single GCP project can run many services across different regions). Each service exposes a unique endpoint and scales automatically.
@@ -178,7 +204,7 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 ## 3. Decision Matrices & Trade-Offs (Basics → Advanced)
 
 > [!NOTE]
-> **Modular Sub-Topic Rule:** Additional Compute & Containers matrices (e.g., Cloud Run vs. GKE vs. Compute Engine) will be added as sequential `### 3I.` / `### 3J.` sections as those study notes are merged.
+> **Modular Sub-Topic Rule:** Additional Compute & Containers matrices (e.g., Cloud Run vs. GKE vs. Compute Engine) will be added as sequential `### 3J.` / `### 3K.` sections as those study notes are merged.
 
 ### 3A. Cloud Run Workload Model Selection (Services vs. Jobs)
 
@@ -205,7 +231,7 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 | **Endpoints & Security** | Permanent `*.run.app` HTTPS endpoint (custom domain optional), TLS termination, public (`allUsers`) or private (`IAM`), **dedicated user-managed SA**, **Secret Manager** | Zero manual cert management; **IAM** handles service identity, least privilege & service-to-service auth |
 | **Scaling & Rollouts** | Internal ALB, `60%` CPU target, multi-zone HA, **min/max instances**, **concurrency**, **immutable revisions** | **Pay-per-use pricing** with scale-to-zero, zonal-failure resilience, and safe gradual rollouts |
 | **Networking** | **Serverless VPC Access connector** | Securely reach private VPC resources (e.g., private DBs, internal services) |
-| **Ecosystem & Delivery** | **Console / CLI / YAML / Terraform**, **Cloud SQL / GCS / Firestore**, **Cloud Logging & Error Reporting**, **GitHub / Bitbucket / Cloud Source Repos** | Build full-featured apps with **automatic logging/error reporting** and built-in **CI/CD** |
+| **Ecosystem & Delivery** | **Console / CLI / YAML / Terraform**, **Buildpacks**, **Cloud Code**, **Cloud SQL / GCS / Firestore**, **Cloud Logging & Error Reporting**, **GitHub / Bitbucket / Cloud Source Repos** | Fast source-to-cloud workflow with local emulation, **automatic logging/error reporting**, and built-in **CI/CD** |
 
 ### 3D. Cloud Run Resource Hierarchy, Concurrency & Failure-Handling Reference
 
@@ -214,7 +240,7 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 | **Region & Zones** | `1` Region = **`3+` Zones** (e.g., `us-central1`) | Each zone = **1 single failure domain** | Cloud Run distributes containers across zones automatically for HA |
 | **Service** | **Regional** (many services per project across regions) | Long-lived; owns **permanent** `*.run.app` URL & traffic routing | Primary management resource (deploy, roll back, update env vars/scaling/SA) |
 | **Revision** | Belongs to a **Service** (1 created per deployment) | **Immutable** (image + env vars + memory + **concurrency**) | Traffic auto-routes ASAP to **latest healthy revision** (or splits/rolls back) |
-| **Container Instance** | Runs inside any zone in the Service's region | Ephemeral 5-state lifecycle; default max `100` (quota `1,000`) | Handles **multiple parallel requests** up to **concurrency** (default `80`, max `1,000`) |
+| **Container Instance** | Runs inside any zone in the Service's region | Ephemeral 5-state lifecycle; `≤ 8` CPU / `32 GiB` RAM; default max `100` (quota `1,000`) | Handles **multiple parallel requests** up to **concurrency** (default `80`, max `1,000`) |
 | **Job Execution & Tasks** | **Regional** (1 execution per Job run; **1 task = 1 container**) | Runs all independent tasks in parallel until exit | **All tasks must succeed**; mitigate failures with **task timeouts & retries** |
 
 ### 3E. Cloud Run 5-State Container Lifecycle
@@ -225,7 +251,7 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 | **2. Serving requests** | Container actively receives and processes forwarded web requests | Internal ALB distributes traffic; scales on request rate + **`60%` CPU target** |
 | **3. Idle** | Container is alive but not currently handling web requests | Shuts down automatically (**scale to zero**) unless held warm by **minimum instances** |
 | **4. Shutting down** | Cloud Run signals container termination before stopping | Implement the **shutdown hook** to stop your application **gracefully** (flush buffers, close DB connections) |
-| **5. Stopped** | Final state—container is completely terminated | Ephemeral compute ends cleanly; next request starts a fresh container |
+| **5. Stopped** | Final state—container is completely terminated | Ephemeral compute ends cleanly; in-memory FS is discarded |
 
 ### 3F. Cloud Run Autoscaling Knobs & Trade-Offs
 
@@ -254,18 +280,27 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 | **Secret Manager — Secret** | **Metadata object** (replication locations, labels, IAM permissions) + versions | Managed in Secret Manager | Container/wrapper for governance & access control—does **not** hold the raw payload directly |
 | **Secret Manager — Secret Version** | **Actual secret data** (API keys, passwords) as a **text string or binary blob** | Versioned payload inside a Secret | Recommended place for all sensitive downstream credentials in Cloud Run |
 
+### 3I. Cloud Run App Fit, Deployment Workflow, Filesystems & Local Testing
+
+| Dimension | Option / Rule | Scope / Requirement | Exam Pro Tip |
+| --- | --- | --- | --- |
+| **Workload Fit Ceiling** | **`≤ 8` CPU & `32 GiB` memory** per instance + multi-instance + no local persistent disk | Must meet **all 5** Cloud Run app fit criteria | Exceeding `8` CPU / `32 GiB` RAM or needing local persistent disk → choose GKE or Compute Engine |
+| **Container vs. Source Deploy** | **Container image** (any language → 64-bit Linux) OR **Source-based (Buildpacks)** | Buildpacks supports **Go, Node.js, Python, Java, .NET Core, Ruby** | Building a Dockerfile is **optional** for supported Buildpacks languages |
+| **Local Filesystem** | **Writable in-memory filesystem** (built-in default) | Consumes container's **allocated memory**; **ephemeral** on stop | Use only for cache, disposable per-request data, or temp config |
+| **Persistent Filesystem** | **Filestore** or self-managed **network file system (NFS)** | **Requires 2nd generation execution environment** | Standard POSIX file semantics beyond container lifetime |
+| **Local Testing & Dev** | **Cloud Code** IDE plugin (**Cloud Run emulator**) or **Docker** | Emulates CPU/RAM, env vars, and **Cloud SQL** connections locally | Cloud Code covers full dev cycle for both **Kubernetes & Cloud Run** |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
-> - **Plain Config vs. Sensitive Credentials:** Use **Environment Variables** (key-value pairs via Console, CLI, YAML, or Terraform; accessed via `os.environ.get`, `process.env`, `System.getenv()`) for non-sensitive runtime settings, and **Secret Manager** for sensitive credentials (API keys, passwords)—remembering that a **Secret** holds metadata/permissions while a **Secret Version** holds the actual text string or binary blob.
-> - **Default Service Account Trap:** Deploying Cloud Run without specifying a service account attaches the **Compute Engine default service account**, which inherits the broad **Project Editor** role (read/write across most project resources). Always apply the **principle of least privilege**: (1) create a dedicated user-managed SA, (2) set it as the service identity (Console, `gcloud` CLI, YAML, or Terraform), and (3) bind predefined or custom roles *only* on required resources.
-> - **IAM Policy Admin Trap (`Editor` vs. `roles/run.admin`):** By default, Project **Owner** and **Editor** can create, update, delete, or invoke Cloud Run services/jobs—but **modifying IAM policies** (including enabling public access via `allUsers` or `--allow-unauthenticated`) requires **Project Owner** or **Cloud Run Admin (`roles/run.admin`)**.
-> - **Public vs. Service-to-Service Auth:** Grant **`roles/run.invoker`** to **`allUsers`** (via Console, `gcloud`, YAML, or Terraform) for public endpoints, or bind **`roles/run.invoker`** to **`serviceAccount:<sa_email>`** via `gcloud run [services | jobs] add-iam-policy-binding` for authenticated service-to-service calls.
-> - **Autoscaling Math & Exact Numbers:** Requests pass through an **Internal Application Load Balancer** targeting **`60%` CPU utilization**; default **maximum concurrency** is **`80`** (up to **`1,000`**), default **maximum instances** is **`100`**, and the default **service quota** is **`1,000` instances** (increasable via quota request).
-> - **Cold Start vs. Cost Trade-Off:** Default **scale to zero** saves money when idle, but the first few requests queue during a **cold start**. Set **minimum instances** to eliminate cold-start latency—remembering that kept-warm idle instances **incur billing costs**.
-> - **Downstream Protection Rule:** Whenever an exam prompt mentions Cloud Run scaling so fast that it **exhausts a downstream database's concurrent open connections** (or blows a compute budget), tune **maximum instances**—while avoiding setting it so low that legitimate peak requests get dropped.
-> - **Permanent URL & Graceful Shutdown:** First deploy creates Service + Rev 1 with a **permanent `*.run.app` URL**; implement the **shutdown hook** during **Shutting down** so containers close connections cleanly before **Stopped**.
+> - **Hard App Fit Limits (`8` CPU / `32 GiB` RAM):** An app fits Cloud Run only if it needs **`≤ 8` CPU & `≤ 32 GiB` memory** per instance, handles multiple simultaneous instances, does not require a local persistent disk, and speaks HTTP/HTTP2/WebSockets/gRPC or runs as a Job.
+> - **No Dockerfile Needed (Buildpacks):** For **Go, Node.js, Python, Java, .NET Core, or Ruby**, **source-based deployment** uses **Buildpacks** to build and containerize your source automatically.
+> - **In-Memory FS vs. 2nd-Gen Filestore:** Cloud Run's local filesystem is **in-memory** (counts against your container's RAM allocation and vanishes on stop). For persistent POSIX file storage, mount **Filestore** or NFS—and remember it **requires the second generation execution environment**.
+> - **Local Cloud Run Emulation:** Use **Cloud Code** (IDE plugins for **Kubernetes & Cloud Run**) to run and debug containers in a local **Cloud Run emulator** with configurable CPU/memory, env vars, and **Cloud SQL** connections (or test containers directly with **Docker**).
+> - **Plain Config vs. Sensitive Credentials:** Use **Environment Variables** (`os.environ.get`, `process.env`, `System.getenv()`) for non-sensitive settings, and **Secret Manager** (**Secret** = metadata, **Secret Version** = actual text/binary payload) for API keys and passwords.
+> - **Default Service Account & IAM Admin Traps:** Never leave production Cloud Run on the default **Compute Engine SA** (`Editor` via inheritance)—assign a **dedicated user-managed SA** with least-privilege roles. Remember **Editor cannot** modify Cloud Run IAM policies (need **Owner** or **`roles/run.admin`** to bind **`roles/run.invoker`** to `allUsers` or `serviceAccount:<sa_email>`).
+> - **Autoscaling Math & Exact Numbers:** **Internal ALB** targets **`60%` CPU utilization**; default **max concurrency** = **`80`** (max **`1,000`**); default **max instances** = **`100`** (service quota **`1,000`**, increasable); **scale to zero** causes **cold starts** (fix with **minimum instances**, which incurs idle billing).
 > - **Regional Multi-Zone HA & Job Execution Rule:** Both services and jobs are **regional** (`3+` zones, single failure domains); in a **job execution**, **1 task = 1 container**, **all tasks must succeed**, and failures use **task timeouts & retries**.
 
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
@@ -288,12 +323,15 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 ![Cloud Run: Environment Variables vs. Secret Manager](./images/compute-and-gke/07-cloud-run-env-vars-and-secrets.png)
 *Visual Bridge: Separates runtime configuration into non-sensitive Environment Variables (key-value pairs read via Python/Node.js/Java standard libraries) versus sensitive credentials stored in Secret Manager (Secret metadata object wrapping versioned text/binary Secret Versions).*
 
+![Cloud Run: Workload Fit, Source Deploy (Buildpacks), Filesystems & Local Testing](./images/compute-and-gke/08-cloud-run-app-fit-storage-and-dev.png)
+*Visual Bridge: Completes the Cloud Run developer lifecycle—verifying the 5-point app fit checklist (`≤ 8` vCPU / `32 GiB` RAM), choosing Container vs. Buildpacks source deployment, pairing ephemeral in-memory FS with 2nd-gen Filestore/NFS persistence, and testing locally via Cloud Code or Docker.*
+
 ```mermaid
 flowchart LR
-    A["Container Image\n(Any Language -> 64-bit Linux Binary)"] --> B{"Workload Pattern?"}
+    A["Source Code (Buildpacks)\nor 64-bit Linux Container Image"] --> B{"Workload Pattern?\n(<=8 CPU, <=32 GiB RAM)"}
     B -->|"Continuous: HTTPS, HTTP/2,\ngRPC, WebSockets, or Events"| C["Cloud Run Service (Regional)\n(IAM Auth, Dedicated SA, Env Vars & Secrets,\nInternal ALB, 60% CPU Target, Min/Max Instances)"]
     B -->|"Bounded work &\nquits when done"| D["Cloud Run Job (Regional)\n(Job Execution -> Parallel Tasks,\n1 Task = 1 Container, Timeouts & Retries)"]
-    C --> E["Shared Cloud Run Environment\n(Serverless VPC Access, Secret Manager, Cloud SQL/GCS/Firestore,\nIAM, Auto Logging & Error Reporting)"]
+    C --> E["Shared Cloud Run Environment\n(In-Memory FS / 2nd-Gen Filestore, Serverless VPC Access,\nSecret Manager, Cloud SQL/GCS/Firestore, Auto Logging)"]
     D --> E
 ```
 
@@ -302,6 +340,10 @@ flowchart LR
 > [!CAUTION]
 > Classic PCA exam distractors to eliminate immediately:
 
+- **Do NOT deploy workloads requiring `> 8` CPU, `> 32 GiB` memory per instance, single-instance stateful locks, or a local persistent disk to Cloud Run**—Cloud Run requires `≤ 8` CPU / `≤ 32 GiB` RAM per instance, multi-instance readiness, and no local persistent filesystem (use GKE or Compute Engine instead).
+- **Do NOT store durable data on Cloud Run's local filesystem**—it is a **writable in-memory, ephemeral** filesystem that consumes your container's allocated memory and is lost when the container stops (use it only for cache, disposable per-request data, or temp config).
+- **Do NOT attempt to mount Filestore or a network file system on Cloud Run without specifying the second generation execution environment**—persistent NFS mounts require the **2nd generation** execution environment during deployment.
+- **Do NOT assume you must always write a Dockerfile and build a container image manually for Cloud Run**—for **Go, Node.js, Python, Java, .NET Core, or Ruby**, **source-based deployment** uses **Buildpacks** to build and containerize your source automatically.
 - **Do NOT store sensitive API keys, passwords, or downstream credentials in plain Cloud Run environment variables or hardcoded inside container images**—store sensitive configuration in **Secret Manager** and reserve environment variables for non-sensitive key-value configuration.
 - **Do NOT confuse a Secret Manager `Secret` with a `Secret Version`**—the **Secret** holds metadata (replication locations, labels, permissions) and pointers to versions, whereas the **Secret Version** stores the actual secret data as a **text string or binary blob**.
 - **Do NOT leave a Cloud Run service using the default Compute Engine service account in production**—via **policy binding inheritance**, it holds the broad **Project Editor** role (read/write permissions on most project resources, risking unintended creation, modification, or deletion); always create and assign a **dedicated user-managed service account** with least-privilege predefined or custom roles.
@@ -419,4 +461,16 @@ flowchart LR
 <summary><strong>Q15:</strong> A Python Cloud Run service needs a non-sensitive feature flag (`LOG_LEVEL=INFO`) and a third-party payment gateway API key. How should you pass each, and where is the actual API key string stored in Secret Manager?</summary>
 
 **Answer:** **Environment Variables for `LOG_LEVEL` (read via `os.environ.get`) and Secret Manager for the API key** — in Secret Manager, the **Secret** object stores metadata (replication locations, labels, permissions), while the **Secret Version** stores the actual API key payload as a text string or binary blob.
+</details>
+
+<details>
+<summary><strong>Q16:</strong> A Cloud Run service writes large temporary files locally and is hitting out-of-memory errors, while another service needs durable shared files with standard POSIX filesystem semantics across restarts. What explains the OOM error, and how do you solve the durable storage requirement?</summary>
+
+**Answer:** **Cloud Run's default local filesystem is writable in-memory (consuming allocated container RAM and disappearing when stopped)**—avoid writing large files there. For durable POSIX file semantics beyond container lifetime, mount **Filestore** (or another self-managed NFS) and specify the **second generation execution environment** when deploying.
+</details>
+
+<details>
+<summary><strong>Q17:</strong> A team wants to deploy a Python web app to Cloud Run without writing a Dockerfile, and locally debug it with realistic CPU/memory limits, environment variables, and Cloud SQL connections before deploying. Which two tools/features should they use, and what per-instance resource ceiling must the app stay within?</summary>
+
+**Answer:** **Source-based deployment (Buildpacks)** to automatically build/package the Python source into a container image, and the **Cloud Code** IDE plugin's **Cloud Run emulator** for local debugging with CPU/RAM, env vars, and Cloud SQL connections—ensuring the app stays within Cloud Run's **`8` CPU and `32 GiB` memory** per-instance limit.
 </details>
