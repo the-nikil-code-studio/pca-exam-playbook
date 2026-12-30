@@ -16,8 +16,6 @@ const state = {
   config: {
     title: 'GCP PCA Exam Review',
     subtitle: '15-Day Sprint Handbook',
-    githubRepo: '',
-    githubBranch: 'main',
     defaultNote: ''
   },
   manifest: null,
@@ -39,6 +37,9 @@ const els = {
   noteHeader: document.getElementById('note-header'),
   noteBreadcrumb: document.getElementById('note-breadcrumb'),
   noteBadges: document.getElementById('note-badges'),
+  noteTags: document.getElementById('note-tags'),
+  noteTagsCount: document.getElementById('note-tags-count'),
+  noteTagsList: document.getElementById('note-tags-list'),
   caseStudyTabs: document.getElementById('case-study-tabs'),
   quickJumpPills: document.getElementById('quick-jump-pills'),
   pdfViewerSection: document.getElementById('pdf-viewer-section'),
@@ -53,7 +54,6 @@ const els = {
   nextNoteLink: document.getElementById('next-note-link'),
   tocNav: document.getElementById('toc-nav'),
   copyRawBtn: document.getElementById('copy-raw-btn'),
-  githubLink: document.getElementById('github-link'),
   searchInput: document.getElementById('global-search'),
   searchResults: document.getElementById('search-results'),
   examModeToggle: document.getElementById('exam-mode-toggle'),
@@ -627,18 +627,6 @@ function renderTOC(headings) {
   }
 }
 
-function getGithubFileUrl(relPath) {
-  let repo = (state.config.githubRepo || '').trim();
-  if (!repo && window.location.hostname.endsWith('.github.io')) {
-    const owner = window.location.hostname.replace('.github.io', '');
-    const firstSeg = window.location.pathname.split('/').filter(Boolean)[0];
-    if (owner && firstSeg) repo = `${owner}/${firstSeg}`;
-  }
-  if (!repo) return '';
-  const branch = state.config.githubBranch || 'main';
-  return `https://github.com/${repo}/blob/${branch}/${relPath}`;
-}
-
 function loadPdfIntoViewer(pdfRelPath, title) {
   const encodedUrl = `./${pdfRelPath.split('/').map(encodeURIComponent).join('/')}`;
   const viewerUrl = `${encodedUrl}#view=FitH&toolbar=1`;
@@ -756,17 +744,19 @@ async function renderNote(notePath, sectionId = '') {
   if (isPdfEntry) badges.push('<span class="badge badge-accent">Official PDF</span>');
   if (entry.examWeight) badges.push(`<span class="badge">Exam Weight: ${escapeHtml(entry.examWeight)}</span>`);
   if (entry.type !== 'pdf') badges.push(`<span class="badge">${entry.readingMinutes} min read</span>`);
-  for (const tag of entry.tags || []) {
-    badges.push(`<span class="badge">#${escapeHtml(tag)}</span>`);
-  }
   els.noteBadges.innerHTML = badges.join('');
+  els.noteBadges.hidden = badges.length === 0;
 
-  const ghUrl = getGithubFileUrl(isPdfEntry && entry.type === 'pdf' ? entry.pdf : notePath);
-  if (ghUrl) {
-    els.githubLink.href = ghUrl;
-    els.githubLink.hidden = false;
+  const tags = entry.tags || [];
+  els.noteTags.open = false;
+  if (tags.length > 0) {
+    els.noteTagsCount.textContent = String(tags.length);
+    els.noteTagsList.innerHTML = tags.map((tag) => `<span class="badge">#${escapeHtml(tag)}</span>`).join('');
+    els.noteTags.hidden = false;
   } else {
-    els.githubLink.hidden = true;
+    els.noteTagsCount.textContent = '';
+    els.noteTagsList.innerHTML = '';
+    els.noteTags.hidden = true;
   }
 
   if (isPdfEntry) {

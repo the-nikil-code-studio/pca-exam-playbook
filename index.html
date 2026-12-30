@@ -142,17 +142,16 @@
               </svg>
               <span>Copy MD</span>
             </button>
-            <a id="github-link" class="action-btn" href="#" target="_blank" rel="noopener noreferrer" hidden>
-              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                <polyline points="15 3 21 3 21 9"></polyline>
-                <line x1="10" y1="14" x2="21" y2="3"></line>
-              </svg>
-              <span>GitHub</span>
-            </a>
           </div>
         </div>
         <div id="note-badges" class="note-badges"></div>
+        <details id="note-tags" class="note-tags" hidden>
+          <summary class="note-tags-summary">
+            <span class="note-tags-label">Tags</span>
+            <span id="note-tags-count" class="note-tags-count"></span>
+          </summary>
+          <div id="note-tags-list" class="note-tags-list"></div>
+        </details>
         <div id="case-study-tabs" class="view-switcher" role="tablist" aria-label="Case study view mode" hidden>
           <button type="button" class="view-tab" role="tab" data-view="pdf" aria-selected="true">Official PDF</button>
           <button type="button" class="view-tab" role="tab" data-view="notes" aria-selected="false">Study Notes</button>
