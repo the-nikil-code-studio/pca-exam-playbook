@@ -3,9 +3,9 @@ title: Data Engineering & Analytics
 domain: Data Engineering & Analytics
 order: 5
 examWeight: High
-tags: [dataflow, dataproc, cloud-composer, bigquery, bigtable, datastream, cdc, storage-transfer-service, transfer-appliance, gcloud-storage, dms, data-migration, pubsub, cloud-storage, object-tables, data-lake, data-warehouse, alloydb, knowledge-catalog, dataplex, metadata-management, analytics-hub, bigquery-sharing, el, elt, etl, pipelines]
+tags: [dataflow, dataproc, cloud-composer, bigquery, bigquery-dts, bq-load, bq-mk, external-tables, lakehouse, apache-iceberg, load-data, bigtable, datastream, cdc, storage-transfer-service, transfer-appliance, gcloud-storage, dms, data-migration, pubsub, cloud-storage, object-tables, data-lake, data-warehouse, alloydb, knowledge-catalog, dataplex, metadata-management, analytics-hub, bigquery-sharing, el, elt, etl, pipelines]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide to Data Engineering on Google Cloud—covering data engineer responsibilities, source-to-sink pipeline stages, data formats, Data Lake vs. Data Warehouse, BigQuery architecture & IAM, Knowledge Catalog (Dataplex) metadata governance & lake zones, Analytics Hub (BigQuery Sharing), replication & migration tools (gcloud storage, Storage Transfer Service, Transfer Appliance, Datastream CDC, DMS, Dataflow), pipeline patterns (EL, ELT, ETL), core services, and workflow automation.
+summary: Progressive PCA guide to Data Engineering on Google Cloud—covering data engineer responsibilities, source-to-sink pipeline stages, data formats, Data Lake vs. Data Warehouse, BigQuery architecture & IAM, BigQuery EL ingestion tooling (bq mk/load, DTS, External & Lakehouse Tables, LOAD DATA SQL, load/export formats), Knowledge Catalog (Dataplex) metadata governance & lake zones, Analytics Hub (BigQuery Sharing), replication & migration tools (gcloud storage, Storage Transfer Service, Transfer Appliance, Datastream CDC, DMS, Dataflow), pipeline patterns (EL, ELT, ETL), core services, and workflow automation.
 ---
 
 # Data Engineering & Analytics
@@ -13,13 +13,16 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Trace data from **Data Source → Data Sink** across the **4 Pipeline Stages** (*Replicate & Migrate → Ingest → Transform → Store*): land raw multi-format assets in a **Cloud Storage Data Lake** (or stream via **Pub/Sub**), govern distributed metadata & lake zones (**Raw → Curated**) with **Knowledge Catalog (formerly Dataplex)**, pick the transform pattern (**EL**, **ELT** in **BigQuery**, or **ETL** via **Dataflow** / **Dataproc**), serve curated analytics from **BigQuery** (`project.dataset.table`) or **Bigtable**, share datasets in place across orgs via **Analytics Hub**, and orchestrate with **Cloud Composer**.
+> **PCA Shortcut:** Trace data from **Data Source → Data Sink** across the **4 Pipeline Stages** (*Replicate & Migrate → Ingest → Transform → Store*): land raw multi-format assets in a **Cloud Storage Data Lake** (or stream via **Pub/Sub**), govern distributed metadata & lake zones (**Raw → Curated**) with **Knowledge Catalog (formerly Dataplex)**, pick the transform pattern (**EL** via `bq load` / **BigQuery DTS** / zero-copy **External & Lakehouse Tables**, **ELT** in **BigQuery**, or **ETL** via **Dataflow** / **Dataproc**), serve curated analytics from **BigQuery** (`project.dataset.table`) or **Bigtable**, share datasets in place across orgs via **Analytics Hub**, and orchestrate with **Cloud Composer**.
 
 - **Data lake ingestion for diverse/unstructured data sources (static websites, uploads, images, videos, docs, audio)** → **Cloud Storage** *(HTTP / ranged GETs, up to `5 TB/object`, 4 classes; + **BigQuery Object Tables** for read-only metadata access)*
 - **Asynchronous messaging ingestion delivering events/data from external systems** → **Pub/Sub**
 - **Centralized metadata discovery, unified governance/classification/lifecycle, breaking silos & Lake/Zone access control** → **Knowledge Catalog** *(formerly Dataplex / Dataplex Universal Catalog)*
 - **Zero-copy cross-organization dataset exchange, usage monitoring, self-service discovery & data monetization** → **Analytics Hub** *(BigQuery Sharing)*
 - **Structured operational databases feeding pipelines (no one-size-fits-all)** → **Cloud SQL** (managed relational), **AlloyDB** (high-perf PostgreSQL), **Spanner** (global horizontal relational), **Firestore** (serverless NoSQL docs) — see [Storage & Databases](./storage-and-databases.md)
+- **Direct load into BigQuery without upfront transformation (EL) via CLI or managed schedule** → **`bq` CLI** (`bq mk` to create datasets/tables; `bq load` with format, skip headers, GCS wildcards & optional schema file) or **BigQuery Data Transfer Service (DTS)** (managed, scheduled direct load)
+- **Query external data in BigQuery without copying data into BigQuery storage (zero-copy / non-extract EL)** → **External Tables** & **Lakehouse Tables** *(Lakehouse for Apache Iceberg, commonly called **Lakehouse**)*
+- **Quick ad-hoc file upload vs. automated repeatable append/overwrite loads into BigQuery** → **BigQuery UI (Console)** (`autodetect`) vs. **`LOAD DATA` SQL statement**
 - **Unified serverless batch + streaming ETL / Apache Beam** → **Dataflow**
 - **Managed Apache Spark / Hadoop lift-and-shift or existing Spark jobs** → **Dataproc** *(Managed service for Apache Spark)*
 - **Workflow orchestration, DAG scheduling, and pipeline automation (Apache Airflow)** → **Cloud Composer** *(Managed service for Apache Airflow)*
@@ -44,6 +47,9 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | **Cloud Storage Object Limit & Classes** | **Up to 5 TB/object** · **4 Classes:** `Standard` · `Nearline` · `Coldline` · `Archive` · HTTP ranged `GET`s | Object name is the only key; select storage class by expected access frequency |
 | **BigQuery Speed, Naming & Interfaces** | **TB in seconds · PB in minutes** · **`project.dataset.table`** · **3 Interfaces:** Console SQL, `bq` CLI, REST API (**7 languages**) | Confirms BigQuery for massive OLAP scans and exact resource referencing/IAM scoping |
 | **BigQuery IAM Granularity** | **Dataset · Table · View · Column** *(+ Row-Level Security)* · Min **read permission** on target table/view | Enforces least-privilege analytics governance without duplicating tables |
+| **`bq` CLI Core EL Commands** | **`bq mk`** (create datasets/tables) · **`bq load`** (format, skip headers, GCS wildcards, optional schema file) | Enables programmatic CLI automation and multi-file GCS loads in a single operation |
+| **BigQuery Supported Load Formats** | **6 Formats:** `Avro` · `Parquet` · `ORC` · `CSV` · `JSON` · `Firestore exports` | Confirms direct-load EL inputs into BigQuery (`ORC` and `Firestore exports` are load-only) |
+| **BigQuery Supported Export Formats** | **4 Formats:** `CSV` · `JSON` · `Avro` · `Parquet` | Exports BigQuery query results and table data for downstream tools and systems |
 | **Knowledge Catalog Lake Zones** | **Raw Zone** (Data Engineers & Data Scientists) → **Curated Zone** (All users including Analysts) | Governs progressive data refinement with centralized security and distributed ownership |
 | **Analytics Hub (BigQuery Sharing)** | **Zero-copy in-place sharing** · Solves **4 challenges:** Security/Permissions, Pipeline Destinations, Freshness/Accuracy, Usage Monitoring | Eliminates custom data-copy pipelines and custom monetization infrastructure for cross-org sharing |
 | **Core Pipeline Patterns** | **3 Patterns:** `EL` · `ELT` · `ETL` | Determines whether transformation happens never (staging), in-warehouse (BigQuery), or in-flight (Dataflow/Dataproc) |
@@ -71,16 +77,20 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | **Cloud Storage (Ingestion Data Lake)** | Object store built for availability, durability, scalability, and consistency—accessed via HTTP (including ranged `GET`s) with object name as the only key and 4 access-frequency classes. | Foundation |
 | **`gcloud storage` CLI (`gcloud storage cp`)** | Command-line tool for small-to-medium, one-off/ad-hoc online transfers directly into Cloud Storage from on-premises sources (file systems, object stores, HDFS). | Foundation |
 | **Pub/Sub** | Asynchronous messaging service at the **Ingest** stage that reliably delivers event/message streams from external systems into Google Cloud. | Foundation |
-| **Extract and Load (EL)** | Pipeline pattern that extracts data from sources and loads it directly into target storage (e.g., Cloud Storage or BigQuery) without upfront transformation. | Foundation |
+| **Extract and Load (EL)** | Pipeline pattern that extracts data from sources and loads it directly into target storage (e.g., Cloud Storage or BigQuery) without upfront transformation, offering built-in scheduling and eliminating unnecessary data copying. | Foundation |
 | **BigQuery** | Serverless, petabyte-scale OLAP data warehouse with built-in ML, geospatial analysis, and BI, scanning terabytes in seconds and petabytes in minutes. | Foundation |
+| **`bq` CLI (`bq mk` & `bq load`)** | Google Cloud SDK CLI for programmatic BigQuery automation: `bq mk` creates datasets/tables with Linux-like syntax, and `bq load` loads data with format/skip-header control, target dataset/table, GCS wildcards, and optional schema files. | Foundation |
+| **BigQuery UI vs. `LOAD DATA` SQL** | **BigQuery UI (Console)** simplifies quick ad-hoc file uploads with format selection and schema `autodetect`; **`LOAD DATA` SQL** offers finer append/overwrite control for automated, repeatable ingestion pipelines. | Foundation |
 | **BigQuery Hierarchy & Granular IAM** | Organizes tables inside datasets scoped to a project (`project.dataset.table`) with IAM applied at dataset, table, view, or column level (plus row-level security). | Intermediate |
 | **BigQuery Object Tables** | Read-only metadata tables in BigQuery that reference unstructured objects stored in Cloud Storage without copying the raw files. | Intermediate |
+| **BigQuery Data Transfer Service (DTS)** | Managed, scheduled direct-load EL service for bringing data from external sources directly into BigQuery. | Intermediate |
 | **Storage Transfer Service (STS)** | Managed online transfer service (up to tens of Gbps) for migrating large datasets and scheduled, recurring transfers from on-prem, Amazon S3, Azure Blob Storage, and HDFS into Cloud Storage. | Intermediate |
 | **Transfer Appliance** | Google-provided physical hardware appliance (multiple capacity sizes) for massive offline data migrations when network bandwidth is a bottleneck. | Intermediate |
 | **Database Migration Service (DMS)** | Managed service for seamless workload/database migration from Oracle, MySQL, PostgreSQL, and SQL Server into Cloud SQL or AlloyDB (and BigQuery for analytics targets). | Intermediate |
 | **Datastream** | Serverless Change Data Capture (CDC) service for continuous online replication of relational databases (Oracle, MySQL, PostgreSQL, SQL Server) into Cloud Storage or BigQuery, supporting both batch historical backfill and streaming changes. | Intermediate |
 | **Extract, Load, and Transform (ELT)** | Pipeline pattern that loads raw data into the analytical destination (typically BigQuery) first, then transforms it in place using SQL/warehouse compute. | Intermediate |
 | **Bigtable** | Fully managed wide-column NoSQL database serving as a low-latency (`<10ms`), high-throughput key-value **Store** data sink at terabyte-to-petabyte scale. | Intermediate |
+| **External Tables & Lakehouse Tables** *(Lakehouse for Apache Iceberg)* | Non-extract load (zero-copy) pattern that makes external data directly accessible in BigQuery without copying data into BigQuery storage (Lakehouse for Apache Iceberg is commonly referred to as **Lakehouse**). | Advanced |
 | **Extract, Transform, and Load (ETL)** | Pipeline pattern that extracts data, transforms/cleans/enriches it in flight (e.g., via Dataflow or Dataproc), and loads the processed output into the destination. | Advanced |
 | **Dataflow** | Fully managed, serverless execution service for unified batch and streaming data processing built on Apache Beam (also handles NoSQL/non-relational DBs, custom formats, and complex migrations via ETL & Templates). | Advanced |
 | **Dataproc** | Managed Google Cloud service for running Apache Spark and Apache Hadoop clusters/jobs for big data processing and ETL. | Advanced |
@@ -94,7 +104,7 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 1. **Data Engineer Role, Formats & Source-to-Sink Foundation (Module 1):** Data engineers convert raw, unactionable data from **Data Sources** (structured tabular or unstructured files) into production-ready **Data Sinks** powering dashboards, reports, and ML models—enforcing data currency, accuracy, and operational processes across **4 Pipeline Stages**: *Replicate & Migrate → Ingest → Transform → Store*.
 2. **Stage 1 — Data Replication & Migration (Module 2):** Bring data from external or internal systems (on-premises or multi-cloud file systems, object stores, HDFS, and relational databases) into Google Cloud based on dataset size, bandwidth, and transfer velocity: use **`gcloud storage cp`** for small-to-medium ad-hoc online copies, **Storage Transfer Service** for large/scheduled online transfers (up to tens of Gbps), **Transfer Appliance** for massive offline migrations over constrained networks, **Database Migration Service (DMS)** for seamless relational DB migrations into Cloud SQL/AlloyDB, **Dataflow** (ETL & Templates) for non-relational/NoSQL or custom-format migrations, and **Datastream** for continuous CDC replication (backfill + streaming) into Cloud Storage or BigQuery.
 3. **Stage 2 — Ingest into a Data Lake or Message Bus:** Land incoming multi-format raw data into a **Cloud Storage** data lake (unstructured, semi-structured, or structured objects up to 5 TB via HTTP) or stream events asynchronously from external systems via **Pub/Sub**.
-4. **Stage 3 — Transform via EL, ELT, or ETL (Modules 3–5):** Adjust, modify, join, or customize data to match downstream reporting or ML requirements—loading raw directly (**EL**), transforming in-warehouse with SQL (**ELT** in **BigQuery**), or transforming in flight with **Dataflow** (serverless Apache Beam) or **Dataproc** (managed Apache Spark) (**ETL**).
+4. **Stage 3 — Transform via EL, ELT, or ETL (Modules 3–5):** Adjust, modify, join, or customize data to match downstream reporting or ML requirements—loading raw directly into BigQuery without upfront transformation (**EL** via `bq load`, **BigQuery Data Transfer Service (DTS)**, **BigQuery UI** / **`LOAD DATA` SQL**, or zero-copy **External & Lakehouse Tables**), transforming in-warehouse with SQL (**ELT** in **BigQuery**), or transforming in flight with **Dataflow** (serverless Apache Beam) or **Dataproc** (managed Apache Spark) (**ETL**).
 5. **Stage 4 — Store, Govern & Share Externally:** Deposit processed, aggregated data into a **BigQuery** data warehouse (`project.dataset.table`, governed by dataset/table/view/column IAM and row-level security) or **Bigtable** (`<10ms` NoSQL key-value sink), query unstructured Cloud Storage assets via **BigQuery Object Tables**, govern distributed lakes/zones (**Raw → Curated**) with **Knowledge Catalog (formerly Dataplex)**, and share or monetize analytics-ready datasets in place across organizations via **Analytics Hub (BigQuery Sharing)**.
 6. **Workflow Automation & Production Operations (Module 6):** Automate, schedule, and coordinate dependencies across replication, ingestion, transformation, and storage tasks using **Cloud Composer** (managed Apache Airflow) to operationalize pipelines in production settings.
 
@@ -131,6 +141,20 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
   - *Role & Built-In Capabilities:* Fully managed, serverless enterprise data warehouse for OLAP workloads, big data exploration/processing, and BI reporting—with built-in **Machine Learning**, **Geospatial Analysis**, and **Business Intelligence**.
   - *Performance & Interfaces:* Scans **terabytes in seconds** and **petabytes in minutes**. Accessible via **3 interfaces**: (1) **Google Cloud console SQL editor**, (2) **`bq` CLI** (Google Cloud SDK), and (3) **REST API** (supporting **7 programming languages**).
   - *Hierarchy & Access Control (IAM):* Tables are organized into datasets scoped to a GCP project and referenced in SQL, CLI, or code as **`project.dataset.table`**. IAM is applied at the **dataset, table, view, or column level** *(plus **row-level security**)*; querying requires at least **read permissions** on the target table or view. Also bridges unstructured Cloud Storage files via read-only **Object Tables**.
+- **Extract and Load (EL) into BigQuery — Tooling, Loading Methods & Formats (Foundation → Intermediate):**
+  - *EL Pattern Benefits:* Brings data directly into BigQuery without upfront transformation, greatly simplifying ingestion; provides **built-in scheduling** and **eliminates unnecessary data copying** for efficient pipelines.
+  - *EL Tooling & Access Options:*
+    - **`bq` Command-Line Tool (`bq mk` & `bq load`):** Google Cloud SDK CLI providing a programmatic way to interact with and automate BigQuery operations:
+      - **`bq mk`:** Creates BigQuery objects (e.g., datasets, tables) using familiar Linux-like command syntax.
+      - **`bq load`:** Efficiently loads data into BigQuery tables from various sources with fine-grained control: **source format & formatting** (e.g., CSV, skip header rows), **target specification** (destination dataset and table), **Cloud Storage wildcards** (ingest multiple GCS files in a single load operation), and **schema definition** (optionally provide a schema file to explicitly define the target table structure).
+    - **BigQuery Data Transfer Service (DTS):** Managed, scheduled direct-load service for bringing data from external sources into BigQuery.
+    - **External Tables & Lakehouse Tables (Lakehouse for Apache Iceberg):** Non-extract load (**zero-copy**) pattern that makes external data directly accessible in BigQuery without copying data into BigQuery storage; *Lakehouse for Apache Iceberg* is commonly referred to as **Lakehouse**.
+  - *BigQuery Data Loading Methods (Manual vs. Automated):*
+    - **BigQuery UI (Console):** Simplified file upload workflow supporting file selection, format specification, and automatic schema detection (**`autodetect`**); best for **quick, ad-hoc loads**.
+    - **`LOAD DATA` SQL Statement:** Provides finer control with native support for **appending to or overwriting** existing tables; best for **automated, repeatable ingestion pipelines**.
+  - *Supported Load & Export Formats:*
+    - **Load Formats (6):** **Avro**, **Parquet**, **ORC**, **CSV**, **JSON**, and **Firestore exports**.
+    - **Export Formats (4):** Export BigQuery artifacts (query results and table data) to **CSV**, **JSON**, **Avro**, and **Parquet** for integration with downstream tools and systems.
 - **Datastream — Continuous CDC Replication (Intermediate):**
   - *Role & Velocities:* Serverless continuous online replication (**CDC**) of on-premises or multi-cloud relational databases (**Oracle, MySQL, PostgreSQL, SQL Server**) into Google Cloud (**Cloud Storage** or **BigQuery**), supporting both **batch (historical backfill)** and **streaming (ongoing changes)** velocities.
   - *Granularity & Connectivity:* Flexible connectivity options with selective replication at the **schema, table, or column level**.
@@ -203,7 +227,7 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 
 | Pattern | Processing Order | Primary GCP Services | Best When | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
-| **EL** *(Extract & Load)* | Source → Load Raw → Destination | Datastream, Storage Transfer / BigQuery Load | Data is already structured/clean, or you need a raw staging lake/archive first | Fastest ingestion path; no upfront compute transformation layer |
+| **EL** *(Extract & Load)* | Source → Load Raw → Destination | `bq load`, **BigQuery DTS**, **`LOAD DATA` SQL**, **External & Lakehouse Tables**, **Datastream**, **Storage Transfer Service** | Data is already structured/clean, you want built-in scheduling or zero-copy external access, or you need a raw staging lake/archive first | Fastest ingestion path; no upfront compute transformation layer; eliminates unnecessary data copying |
 | **ELT** *(Extract, Load & Transform)* | Source → Load Raw → Transform in Warehouse | BigQuery (SQL transformations) | Transformations can be expressed in SQL and you want serverless, low-ops analytics | Default modern pattern for BigQuery when no pre-load masking or complex streaming logic is needed |
 | **ETL** *(Extract, Transform & Load)* | Source → Transform in Flight → Load Curated | Dataflow (Beam) or Dataproc (Spark) → BigQuery / Bigtable | Streaming event enrichment, PII redaction before landing, or existing Spark/Hadoop logic | Choose **Dataflow** for greenfield/streaming serverless; **Dataproc** for existing Spark jobs |
 
@@ -238,10 +262,23 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 | **Database Migration Service (DMS)** | Operational DB workload migration | Seamless relational database migration from **Oracle, MySQL, PostgreSQL, SQL Server** | **Cloud SQL**, **AlloyDB** *(and **BigQuery** for analytics targets)* | Default for lifting operational relational DBs into managed Cloud SQL / AlloyDB |
 | **Dataflow (ETL & Templates)** | Complex / custom-format migrations | Managed Apache Beam ETL & pre-built migration templates for **non-relational/NoSQL DBs** & custom formats | **Cloud SQL**, **AlloyDB**, or **BigQuery** | Pick when migrating NoSQL/non-relational sources or needing custom in-flight transforms |
 
+### 3H. BigQuery Extract & Load (EL) Tooling & Loading Methods
+
+| Mechanism / Option | Pattern Type | Key Capabilities | Best For | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **BigQuery UI (Console)** | Direct Load (Manual) | File selection, format specification, automatic schema detection (`autodetect`) | Quick, ad-hoc file uploads | Simplest UI workflow—avoid for automated, repeatable production pipelines |
+| **`bq` CLI (`bq mk` & `bq load`)** | Direct Load (CLI) | `bq mk` creates datasets/tables (Linux-like syntax); `bq load` controls format, skip headers, target dataset/table, **GCS wildcards** (multi-file load), & optional schema file | Programmatic CLI automation & multi-file GCS loads | Supports all 6 load formats (`Avro`, `Parquet`, `ORC`, `CSV`, `JSON`, `Firestore exports`) in a single wildcard load |
+| **`LOAD DATA` SQL Statement** | Direct Load (SQL) | Finer control with native **append** or **overwrite** support on existing tables | Automated, repeatable SQL ingestion pipelines | Prefer over Console UI whenever repeatability and write-disposition control matter |
+| **BigQuery Data Transfer Service (DTS)** | Direct Load (Managed) | Managed, **scheduled** direct-load service from external sources into BigQuery | Recurring scheduled loads with minimal ops | Eliminates custom cron/ingestion scripts for supported external sources |
+| **External Tables & Lakehouse Tables** *(Apache Iceberg)* | Zero-Copy / Non-Extract Load | Queries external data directly in BigQuery **without copying data** into BigQuery storage | Federated analytics & open-table **Lakehouse** architectures | Pick when prompt asks to avoid duplicating data or query **Apache Iceberg** in place |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
+> - **BigQuery EL Tooling & Zero-Copy Split:** Use **`bq` CLI** (`bq mk` with Linux-like syntax to create datasets/tables; `bq load` for format/skip-header control, target dataset/table, **Cloud Storage wildcards** for multi-file loads, and optional explicit schema files), **BigQuery Data Transfer Service (DTS)** for managed scheduled loads from external sources, and **External Tables / Lakehouse Tables (Lakehouse for Apache Iceberg)** for **non-extract (zero-copy)** querying without copying data into BigQuery storage.
+> - **BigQuery UI vs. `LOAD DATA` SQL:** Pick **BigQuery UI (Console)** for quick, ad-hoc uploads (file selection, format specification, schema `autodetect`); pick **`LOAD DATA` SQL** for automated, repeatable ingestion pipelines needing finer **append or overwrite** control.
+> - **BigQuery Load vs. Export Formats:** **Load (6):** `Avro`, `Parquet`, `ORC`, `CSV`, `JSON`, `Firestore exports`. **Export (4):** `CSV`, `JSON`, `Avro`, `Parquet` (query results & table data for downstream tools; note `ORC` and `Firestore exports` are load-only).
 > - **Bandwidth vs. Data Size Rule:** Always check transfer time before picking online vs. offline—**1 TB over 100 Gbps ≈ ~2 minutes** (use `gcloud storage` or **Storage Transfer Service**), whereas **1 TB over 100 Mbps ≈ ~30 hours** (massive datasets over constrained links require **Transfer Appliance**).
 > - **Datastream CDC Mechanics:** Captures **`INSERT`**, **`UPDATE`**, and **`DELETE`** from **Oracle** (`LogMiner`), **MySQL** (`binlog`), **PostgreSQL** (WAL logical decoding), and **SQL Server** (transaction logs) with **schema/table/column** granularity; outputs **Avro/JSON** (GCS) or streams directly to **BigQuery** (or through **Dataflow** for custom transforms).
 > - **Datastream Event Structure & Unified Type Mapping:** Every CDC event has **3 parts** (*Generic metadata*, *Source-specific metadata* for lineage, and *Payload* key-value columns). Heterogeneous source types (Oracle `NUMBER`, MySQL/SQL Server `DECIMAL`, PostgreSQL `NUMERIC`) normalize to Datastream's unified **`DECIMAL`** before mapping to destination-native types (Avro `decimal`, JSON `number`, BigQuery `NUMERIC`).
@@ -260,7 +297,7 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
 
 > [!NOTE]
-> **Visual-First Rule:** Visual 01 above maps the 3 pipeline patterns and 6 core services. Visual 02 traces the 4 end-to-end pipeline stages from **Data Source** to **Data Sink**, Visual 03 contrasts **Data Lake vs. Data Warehouse** alongside **BigQuery's** interfaces, hierarchy, and IAM model, Visual 04 anchors **Knowledge Catalog (Dataplex)** metadata governance and **Raw vs. Curated** lake zones, Visual 05 maps **Analytics Hub (BigQuery Sharing)** for zero-copy cross-organization exchange, and Visual 06 anchors **Replication, Migration Tool Selection & Datastream CDC Architecture**. The complementary Mermaid flowchart routes exam prompts to the right transform pattern and orchestrator.
+> **Visual-First Rule:** Visual 01 above maps the 3 pipeline patterns and 6 core services. Visual 02 traces the 4 end-to-end pipeline stages from **Data Source** to **Data Sink**, Visual 03 contrasts **Data Lake vs. Data Warehouse** alongside **BigQuery's** interfaces, hierarchy, and IAM model, Visual 04 anchors **Knowledge Catalog (Dataplex)** metadata governance and **Raw vs. Curated** lake zones, Visual 05 maps **Analytics Hub (BigQuery Sharing)** for zero-copy cross-organization exchange, Visual 06 anchors **Replication, Migration Tool Selection & Datastream CDC Architecture**, and Visual 07 details **BigQuery Extract & Load (EL) Tooling, Loading Methods & Supported Load/Export Formats**. The complementary Mermaid flowchart routes exam prompts to the right transform pattern and orchestrator.
 
 ![Four Pipeline Stages: Data Source to Data Sink](./images/data-engineering-and-analytics/02-source-to-sink-pipeline-stages.png)
 *Visual Bridge: Connects raw Data Sources through the 4 pipeline stages (Replicate & Migrate → Ingest → Transform → Store) into production Data Sinks while separating Structured vs. Unstructured data handling.*
@@ -277,6 +314,9 @@ summary: Progressive PCA guide to Data Engineering on Google Cloud—covering da
 ![Data Replication, Migration & Datastream CDC Architecture](./images/data-engineering-and-analytics/06-replication-migration-and-datastream-cdc.png)
 *Visual Bridge: Pairs bulk migration tool selection (gcloud storage, Storage Transfer Service, Transfer Appliance, DMS vs. Dataflow) with Datastream's log-based CDC pipeline, unified type mapping, and 3-part event structure.*
 
+![BigQuery Extract & Load (EL) Tooling, Loading Methods & Formats](./images/data-engineering-and-analytics/07-bigquery-el-ingestion-and-formats.png)
+*Visual Bridge: Details BigQuery's Extract & Load (EL) tooling (`bq load`, BigQuery DTS, zero-copy External & Lakehouse Tables), ad-hoc UI vs. automated `LOAD DATA` SQL loading methods, and supported load/export formats.*
+
 ```mermaid
 flowchart LR
     A["Data Engineering Requirement"] --> B{"Need Complex Transform<br/>Before Loading?"}
@@ -285,7 +325,7 @@ flowchart LR
     C -->|"No (Greenfield / Stream)"| E["ETL: Dataflow<br/>(Serverless Apache Beam)"]
     B -->|"No (Load Raw First)"| F{"Transform with SQL<br/>After Loading?"}
     F -->|Yes| G["ELT: Load Raw -> Transform in BigQuery"]
-    F -->|"No (Raw Archive / CDC Sync)"| H["EL: Datastream / Load -> BigQuery or GCS"]
+    F -->|"No (Raw Archive / CDC / Zero-Copy)"| H["EL: bq load / DTS / LOAD DATA / External & Lakehouse / Datastream -> BigQuery or GCS"]
     D --> I["Sink: BigQuery (OLAP) or Bigtable (<10ms NoSQL)"]
     E --> I
     G --> J["Automate & Schedule Multi-Step DAGs:<br/>Cloud Composer (Managed Apache Airflow)"]
@@ -312,6 +352,10 @@ flowchart LR
 - **Do NOT use `gcloud storage cp` for large scheduled multi-cloud transfers or massive bandwidth-constrained migrations:** `gcloud storage cp` is for small-to-medium, ad-hoc online transfers; use **Storage Transfer Service** (up to tens of Gbps) for large/scheduled online transfers (on-prem, S3, Azure Blob, HDFS) and **Transfer Appliance** for massive offline migrations over slow links (`1 TB @ 100 Mbps ≈ ~30 hours`).
 - **Do NOT confuse Database Migration Service (DMS) vs. Datastream vs. Dataflow for database migrations:** Use **DMS** for seamless relational DB workload migrations (Oracle, MySQL, PostgreSQL, SQL Server) into **Cloud SQL / AlloyDB**; use **Datastream** for continuous CDC replication (backfill + streaming) into **Cloud Storage** (Avro/JSON) or **BigQuery**; use **Dataflow** (ETL & Templates) for **non-relational/NoSQL** databases or custom data formats.
 - **Do NOT write custom polling scripts to capture relational DB changes into BigQuery:** Use **Datastream** to read native source transaction logs (Oracle `LogMiner`, MySQL `binlog`, PostgreSQL `WAL` logical decoding, SQL Server transaction logs) with selective schema/table/column replication and unified type mapping.
+- **Do NOT copy external data into BigQuery storage when a zero-copy / non-extract access pattern is required:** Use **External Tables** or **Lakehouse Tables** *(Lakehouse for Apache Iceberg, commonly called **Lakehouse**)* to query external data directly from BigQuery without duplicating storage.
+- **Do NOT use the BigQuery UI (Console) for automated, repeatable ingestion pipelines requiring append/overwrite control:** The Console UI (`autodetect`) is for quick, ad-hoc file uploads—use **`LOAD DATA` SQL** for repeatable append/overwrite control, **`bq load`** for CLI loads, or **BigQuery Data Transfer Service (DTS)** for managed scheduled loads from external sources.
+- **Do NOT assume every BigQuery load format is also a supported export format:** BigQuery **Load** supports `Avro`, `Parquet`, `ORC`, `CSV`, `JSON`, and `Firestore exports`, whereas BigQuery **Export** supports `CSV`, `JSON`, `Avro`, and `Parquet` (query results and table data).
+- **Do NOT loop over individual Cloud Storage files with separate `bq load` commands:** Use **Cloud Storage wildcards** in a single `bq load` operation (alongside format, skip-header, and optional explicit schema file options) to ingest multiple files efficiently.
 
 ## 6. Case Study Links & 60-Second Scenario Drill
 
@@ -400,4 +444,22 @@ flowchart LR
 <summary><strong>Q13:</strong> An engineering team is migrating an operational PostgreSQL database to AlloyDB with minimal downtime, and also migrating a legacy NoSQL database with custom document formats into BigQuery. Which two migration services should they choose?</summary>
 
 **Answer:** **Database Migration Service (DMS)** for PostgreSQL → AlloyDB, and **Dataflow (ETL & Templates)** for the non-relational/NoSQL custom-format migration into BigQuery — DMS specializes in seamless relational database migrations into Cloud SQL/AlloyDB, whereas Dataflow handles non-relational/NoSQL sources and custom data formats.
+</details>
+
+<details>
+<summary><strong>Q14:</strong> An analytics team wants to query external Apache Iceberg datasets directly from BigQuery without copying the data into BigQuery storage, while another team wants managed, scheduled direct loads from external sources into BigQuery with zero upfront transformation. Which two EL mechanisms apply?</summary>
+
+**Answer:** **External Tables / Lakehouse Tables (Lakehouse for Apache Iceberg)** for zero-copy non-extract access, and **BigQuery Data Transfer Service (DTS)** for managed, scheduled direct loads — both fit the Extract & Load (EL) pattern without upfront transformation.
+</details>
+
+<details>
+<summary><strong>Q15:</strong> A data analyst needs to quickly upload a one-off CSV file into BigQuery using automatic schema detection, whereas a data engineer needs an automated, repeatable SQL-based ingestion job that reliably appends or overwrites an existing BigQuery table and exports query results as Parquet for a downstream tool. Which methods should each use?</summary>
+
+**Answer:** **BigQuery UI (Console)** with `autodetect` for the analyst's quick ad-hoc upload, and the **`LOAD DATA` SQL statement** for the engineer's automated append/overwrite pipeline — and **Parquet** is natively supported for both BigQuery **Load** (`Avro`, `Parquet`, `ORC`, `CSV`, `JSON`, `Firestore exports`) and **Export** (`CSV`, `JSON`, `Avro`, `Parquet`).
+</details>
+
+<details>
+<summary><strong>Q16:</strong> A data engineer wants to automate creating a new BigQuery dataset and table from a shell script, then load dozens of daily CSV files from a Cloud Storage bucket in a single operation while skipping header rows and enforcing an explicit table schema file. Which Google Cloud SDK CLI commands should they use?</summary>
+
+**Answer:** **`bq mk`** (to create the dataset/table using Linux-like syntax) and **`bq load`** (specifying CSV format, skipping header rows, target dataset/table, **Cloud Storage wildcards** to ingest multiple files in one operation, and an explicit **schema file**).
 </details>
