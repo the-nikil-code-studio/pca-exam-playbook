@@ -3,9 +3,9 @@ title: Compute, Containers & Serverless (Cloud Run)
 domain: Compute & Containers
 order: 3
 examWeight: High
-tags: [cloud-run, cloud-run-services, cloud-run-jobs, array-jobs, resource-model, concurrency, job-executions, regions-and-zones, high-availability, serverless, containers, https, tls, grpc, websockets, revisions, traffic-splitting, serverless-vpc-access, eventarc, cloud-scheduler, cloud-tasks, pubsub, compute]
+tags: [cloud-run, cloud-run-services, cloud-run-jobs, array-jobs, resource-model, concurrency, job-executions, regions-and-zones, high-availability, container-lifecycle, shutdown-hook, yaml-deployment, serverless, containers, https, tls, grpc, websockets, revisions, traffic-splitting, serverless-vpc-access, eventarc, cloud-scheduler, cloud-tasks, pubsub, compute]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering Cloud Run's regional multi-zone resource model, 64-bit Linux containers, managed HTTPS/TLS (*.run.app, HTTP/2, gRPC, WebSockets), immutable revisions & concurrency, Services vs. Jobs/Array Jobs (job executions, tasks, timeouts & retries), rapid scaling (up to 1,000 instances), Serverless VPC Access, GCP integrations, and all 7 invocation triggers.
+summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering Cloud Run's regional multi-zone resource model, 64-bit Linux containers, service creation (Console, CLI, YAML) & permanent *.run.app HTTPS/TLS endpoints (HTTP/2, gRPC, WebSockets), 5-state container lifecycle & graceful shutdown hooks, immutable revisions & concurrency, Services vs. Jobs/Array Jobs (job executions, tasks, timeouts & retries), rapid scaling (up to 1,000 instances), Serverless VPC Access, GCP integrations, and all 7 invocation triggers.
 ---
 
 # Compute, Containers & Serverless (Cloud Run)
@@ -13,11 +13,13 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Default to **Cloud Run** whenever a prompt asks to deploy **containerized 64-bit Linux application code in any language** with **pay-per-use pricing**, **regional multi-zone HA** (`3+` zones per region, surviving zonal failures automatically), and **minimal ops/scaling overhead**. Use **Cloud Run Services** for continuous **HTTPS (`*.run.app` / custom domain), HTTP/2, gRPC, WebSockets, or event/scheduled** workloads (scaling up to **1,000 instances**, each handling parallel requests via **concurrency**, with **immutable revisions** auto-routed to the **latest healthy revision**), and **Cloud Run Jobs** (including parallel **Array jobs**) for regional batch tasks where **1 task = 1 container instance**, **all tasks must succeed**, and failures are managed via **timeouts & retries**—connecting to private VPC resources via a **Serverless VPC Access connector**.
+> **PCA Shortcut:** Default to **Cloud Run** whenever a prompt asks to deploy **containerized 64-bit Linux application code in any language** (via **Console, `gcloud` CLI, or YAML**) with **pay-per-use pricing**, **regional multi-zone HA** (`3+` zones per region), and **minimal ops/scaling overhead**. First deployment creates a **Service** (with a **permanent `*.run.app` HTTPS URL** that never changes) + **Revision 1**; containers follow a 5-state lifecycle (**Starting → Serving requests ↔ Idle → Shutting down [graceful via shutdown hook] → Stopped**). Use **Cloud Run Services** for continuous **HTTPS, HTTP/2, gRPC, WebSockets, or event/scheduled** workloads (scaling up to **1,000 instances**, **concurrency**, **immutable revisions** auto-routed to the **latest healthy revision**), and **Cloud Run Jobs** (**Array jobs**) for regional batch tasks where **1 task = 1 container instance**, **all tasks must succeed**, and failures use **timeouts & retries**—reaching private VPC resources via a **Serverless VPC Access connector**.
 
 - **Deploy containerized code written in any language (compiled to a 64-bit Linux binary) with minimal ops, configuration, and scaling effort** → **Cloud Run** *(regional, fully managed serverless compute on Google's infrastructure; pay-per-use pricing)*
+- **Deploy a service interactively or declaratively with a URL that never changes across revisions** → **Google Cloud Console, `gcloud` CLI, or YAML Configuration File** *(first deployment creates the service + Revision 1 and a **unique, permanent `*.run.app` HTTPS URL**)*
 - **Built-in resilience against a single-zone failure without managing multi-zone clusters** → **Cloud Run Regional Multi-Zone Distribution** *(each region has `3+` zones; containers spread across multiple zones; a single GCP project can run many services across different regions)*
 - **Run continuous containerized code responding to HTTPS web requests, HTTP/2, gRPC, WebSockets, or events** → **Cloud Run Services** *(managed TLS cert on `*.run.app` + optional custom domain; decrypts & forwards to your app's TCP port)*
+- **Gracefully flush buffers or close DB connections before a container terminates** → **Container Lifecycle Shutdown Hook** *(5 states: **Starting → Serving requests ↔ Idle → Shutting down → Stopped**)*
 - **Control maximum parallel requests sent simultaneously to a single container instance** → **Concurrency Setting** *(configured per immutable revision alongside container image, environment variables, and memory limits)*
 - **Gradual canary rollouts, instant rollbacks, or automatic cutover to healthy deployments** → **Immutable Revisions & Traffic Splitting** *(every deployment creates an immutable revision; traffic auto-routes ASAP to the **latest healthy revision**)*
 - **Run containerized code that executes a discrete unit of work and quits when done (via `gcloud`, schedule, or workflow)** → **Cloud Run Jobs & Job Executions** *(regional resource; **Array jobs** run independent tasks in parallel where **1 task = 1 container instance**; **all tasks must succeed**; configure **task timeouts & retries**)*
@@ -30,6 +32,8 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 | Metric / Property | Exact Exam Value | Why It Matters on PCA |
 | --- | --- | --- |
 | **Platform Abstraction & Pricing** | **Fully managed serverless** on Google's infrastructure · **Pay-per-use pricing** for services | Eliminates VM/cluster management and idle-server cost distractors |
+| **Deployment Methods & URL Permanence** | **3 methods:** **Console**, **`gcloud` CLI**, **YAML config** · Unique **`*.run.app` URL is permanent** | First deploy creates Service + Rev 1; endpoint URL never changes across deployments |
+| **Container Lifecycle States** | **5 states:** `Starting` → `Serving requests` ↔ `Idle` → `Shutting down` *(graceful via **shutdown hook**)* → `Stopped` | Implement the **shutdown hook** for graceful connection/state cleanup |
 | **Resource Scope & Zonal HA** | **Regional resource** (services & jobs) · Region = **`3+` zones** (e.g., `us-central1` in Iowa) · **1 zone = 1 failure domain** | Cloud Run spreads containers across multiple zones automatically for zonal-failure resilience |
 | **Language & Binary Requirement** | **Any language** compiled to a **64-bit Linux binary** and packaged in a **container image** | Rules out Windows-only / non-64-bit-Linux binaries and language-lock-in distractors |
 | **Managed HTTPS & Protocols** | Unique **`*.run.app`** subdomain (or **custom domain**) + valid **TLS cert** · supports **`HTTP/2`**, **`gRPC`**, **`WebSockets`** | Cloud Run handles TLS termination and forwards traffic to your app's **TCP port** |
@@ -53,8 +57,9 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 | **Region & Zones (Single Failure Domains)** | A **region** (e.g., `us-central1` in Iowa) is a geographical location containing **`3+` zones**; each **zone** is a deployment area representing a **single failure domain** abstracted over physical data centers. | Foundation |
 | **Container Image (64-bit Linux Binary)** | Standardized package containing application code in any programming language compiled to a **64-bit Linux binary**, required for deploying a service or job to Cloud Run. | Foundation |
 | **Cloud Run** | Regional, fully managed serverless compute platform that deploys and runs containers directly on top of Google's infrastructure with pay-per-use pricing and multi-zone HA. | Foundation |
-| **Managed HTTPS Endpoint (`*.run.app`) & TLS Termination** | Built-in HTTPS infrastructure providing a valid TLS certificate on a unique `*.run.app` subdomain (or custom domain), decrypting incoming requests, and forwarding them to your container's TCP port. | Foundation |
-| **Cloud Run Service (Main Resource)** | Regional main resource of Cloud Run exposing a unique endpoint, scaling container instances across multiple zones in the region, and running continuous code for **web requests** (`HTTPS`, `HTTP/2`, `gRPC`, `WebSockets`) or **events**. | Intermediate |
+| **Managed HTTPS Endpoint (`*.run.app`) & TLS Termination** | Built-in HTTPS infrastructure providing a valid TLS certificate on a **unique, permanent `*.run.app` URL** (does not change over time; custom domain optional), decrypting incoming requests and forwarding them to your container's TCP port. | Foundation |
+| **Cloud Run Service (Main Resource)** | Regional main resource of Cloud Run (deployed via **Console**, **`gcloud` CLI**, or **YAML**); first deploy creates the service + Revision 1, and you interact with it to deploy images, roll back, or update env vars/scaling. | Intermediate |
+| **5-State Container Lifecycle & Shutdown Hook** | Runtime state machine (**Starting → Serving requests ↔ Idle → Shutting down → Stopped**); handling the **shutdown hook** allows Cloud Run to stop your application **gracefully**. | Intermediate |
 | **Immutable Revision & Concurrency** | Snapshot created on every deployment containing a **container image + environment settings** (env vars, memory limits, **concurrency**—max parallel requests per container instance); requests auto-route ASAP to the **latest healthy revision** or split across revisions. | Intermediate |
 | **Cloud Run Jobs, Job Executions & Array Jobs** | Regional run-to-completion resource where each **job execution** starts one or more independent parallel **tasks** (**1 task = 1 container instance**; **Array jobs** run identical parallel instances); **all tasks must succeed**, with **task timeouts & retries** for failure handling. | Intermediate |
 | **Cloud Run Invocation Triggers** | The 7 native ways to invoke a Cloud Run service: **HTTPS**, **gRPC**, **WebSockets**, **Pub/Sub push**, **Cloud Scheduler**, **Cloud Tasks**, and **Eventarc**. | Intermediate |
@@ -64,10 +69,10 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
 1. **Choose a Region & Package a 64-bit Linux Container (Foundation):** Pick a Google Cloud **region** (`3+` zones, each a single failure domain; a single project can host many services across multiple regions) and compile your code (any language) into a **64-bit Linux binary** inside a container image—ensuring service code listens on a **TCP port** for HTTP requests.
-2. **Deploy with Managed HTTPS, TLS & Immutable Revisions (Foundation → Intermediate):** Deploying creates a **service** (Cloud Run's main resource) with a unique **`*.run.app`** HTTPS endpoint, valid **TLS certificate**, and an **immutable revision** bundling the container image, env vars, memory limits, and **concurrency** setting. Updating code/config creates a new revision, and Cloud Run routes traffic as soon as possible to the **latest healthy revision** (or splits traffic / rolls back).
-3. **Scale Across Zones with Concurrency & Autoscaling (Intermediate):** Each container instance handles multiple parallel requests up to its **concurrency** limit, while Cloud Run rapidly scales out up to **1,000 container instances** (removing idle instances when demand drops) and spreads instances across **multiple zones** in the region so a single-zone failure does not take down your service.
-4. **Run Parallel Batch Work via Job Executions & Array Jobs (Intermediate):** For finite tasks that exit when done, create a regional **Cloud Run job** (triggered via `gcloud` CLI, schedule, or workflow). Each run creates a **job execution** launching independent parallel **tasks** (`1 task = 1 container instance`, e.g., **Array jobs** processing multiple Cloud Storage images concurrently), requiring **all tasks to succeed** and recovering from failures using **task timeouts and retries**.
-5. **Integrate Privately & Operate End-to-End (Advanced):** Invoke services via any of the **7 triggers** (`HTTPS`, `gRPC`, `WebSockets`, `Pub/Sub push`, `Cloud Scheduler`, `Cloud Tasks`, `Eventarc`), restrict access with **IAM**, reach private VPC resources via a **Serverless VPC Access connector**, connect to **Cloud SQL / Cloud Storage / Firestore**, rely on **automatic Cloud Logging & Error Reporting**, and automate CI/CD from **GitHub, Bitbucket, or Cloud Source Repositories**.
+2. **Create the Service & Permanent Endpoint (Foundation):** Deploy your container image via the **Google Cloud console**, **`gcloud` CLI**, or a **YAML configuration file**. First-time deployment creates both the **service** (your primary management resource for deploying images, rolling back, or changing env vars/scaling) and **Revision 1**, exposing a **unique, permanent `*.run.app` HTTPS URL** with managed TLS termination.
+3. **Handle Requests Across the 5-State Container Lifecycle (Intermediate):** When requests hit the `*.run.app` endpoint, Cloud Run **starts** a container (materializing the image and starting the app), forwards requests (**Serving requests**), transitions to **Idle** when traffic stops, triggers **Shutting down** (letting apps handle the **shutdown hook** for a graceful stop), and finally reaches **Stopped**.
+4. **Scale Across Zones with Concurrency & Immutable Revisions (Intermediate):** Every new deployment creates an **immutable revision** (container image + env vars + memory limits + **concurrency**), with traffic auto-routed ASAP to the **latest healthy revision** (or split/rolled back). Each container handles multiple parallel requests up to its **concurrency** limit while Cloud Run scales up to **1,000 instances** across **multiple zones** for zonal-failure HA.
+5. **Run Parallel Batch Work & Integrate Privately (Intermediate → Advanced):** For finite tasks, use regional **Cloud Run jobs** (`1 task = 1 container instance`, parallel **Array jobs**, **all tasks must succeed**, **task timeouts & retries**). Connect services and jobs to the **7 invocation triggers**, **IAM**, private VPC resources (**Serverless VPC Access connector**), **Cloud SQL / Cloud Storage / Firestore**, **automatic Cloud Logging & Error Reporting**, and CI/CD (**GitHub, Bitbucket, Cloud Source Repositories**).
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
@@ -75,6 +80,15 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
   - *Regions & Zones:* A **region** (e.g., `us-central1` in Iowa, North America) is a geographical location composed of **three or more zones**. Regions and zones are logical abstractions of physical resources across one or more data centers. Each **zone** is a deployment area representing a **single failure domain**.
   - *Main Resource — Cloud Run Service:* The **service** is Cloud Run's primary resource, scoped to a specific **region** (and a single GCP project can run many services across different regions). Each service exposes a unique endpoint and scales automatically.
   - *Automatic Multi-Zone Redundancy:* Container instances of a service can start in **any zone** within the chosen region. Services with high traffic and many instances are **spread out across multiple zones**, keeping the application resilient if one zone experiences an outage.
+- **Creating a Cloud Run Service & 5-State Container Lifecycle (Foundation → Intermediate):**
+  - *First Deployment & Management:* Deploying a container image for the first time creates both the **service** and its **first revision**. You can deploy via the **Google Cloud console**, the **`gcloud` CLI**, or a **YAML configuration file**. You interact primarily with the **service resource** to deploy a new container image, roll back to a previous revision, or update configuration settings (such as environment variables and scaling).
+  - *Permanent Endpoint & Request Forwarding:* Each service receives a **unique and permanent HTTPS endpoint URL** on a subdomain of `run.app` (`*.run.app`) that **does not change over time**. When requests arrive at the URL, Cloud Run starts a container and forwards the requests to it.
+  - *5-State Container Lifecycle:*
+    1. **Starting:** Cloud Run materializes the container image and starts your application.
+    2. **Serving requests:** The container is actively handling incoming web requests.
+    3. **Idle:** The container is not currently handling web requests.
+    4. **Shutting down:** If your application handles the **shutdown hook**, Cloud Run lets it stop **gracefully**.
+    5. **Stopped:** The final state when the container is stopped.
 - **Running Containers on Cloud Run (Foundation):**
   - *Mandatory Packaging:* Every Cloud Run service or job must be packaged as a **container image**.
   - *Language Freedom & Binary Constraint:* Develop in **any programming language**, provided the code compiles to a **64-bit Linux binary** inside the container image.
@@ -108,20 +122,20 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 ## 3. Decision Matrices & Trade-Offs (Basics → Advanced)
 
 > [!NOTE]
-> **Modular Sub-Topic Rule:** Additional Compute & Containers matrices (e.g., Cloud Run vs. GKE vs. Compute Engine) will be added as sequential `### 3E.` / `### 3F.` sections as those study notes are merged.
+> **Modular Sub-Topic Rule:** Additional Compute & Containers matrices (e.g., Cloud Run vs. GKE vs. Compute Engine) will be added as sequential `### 3F.` / `### 3G.` sections as those study notes are merged.
 
 ### 3A. Cloud Run Workload Model Selection (Services vs. Jobs)
 
 | Option | Execution Lifecycle | Trigger / Invocation Pattern | Parallelism & Scaling | Exam Pro Tips |
 | --- | --- | --- | --- | --- |
-| **Cloud Run Services** | Regional; runs continuously (on-demand serving) | **HTTPS**, **HTTP/2**, **gRPC**, **WebSockets**, **Pub/Sub push**, **Cloud Scheduler**, **Cloud Tasks**, **Eventarc** | Multi-zone autoscaling up to **`1,000` instances**; **concurrency** sets parallel requests per instance | Main Cloud Run resource; uses **immutable revisions**, auto-routes to **latest healthy revision**, supports traffic splitting |
+| **Cloud Run Services** | Regional; runs continuously (on-demand serving) | **HTTPS**, **HTTP/2**, **gRPC**, **WebSockets**, **Pub/Sub push**, **Cloud Scheduler**, **Cloud Tasks**, **Eventarc** | Multi-zone autoscaling up to **`1,000` instances**; **concurrency** sets parallel requests per instance | Main Cloud Run resource; permanent `*.run.app` URL; **immutable revisions**, auto-routes to **latest healthy revision** |
 | **Cloud Run Jobs** | Regional; runs to completion & **quits when work is done** | **`gcloud` CLI**, **scheduled recurring job**, or **workflow** | **Job execution** launches 1 or multiple parallel tasks (**1 task = 1 container instance**; **Array jobs**) | **All tasks must succeed** for execution success; handle failures with **task timeouts & retries** |
 
 ### 3B. Cloud Run Invocation & Trigger Selection Matrix
 
 | Invocation Trigger | Communication Style | Best-Fit Workload / Signal | Key Cloud Run Capability |
 | --- | --- | --- | --- |
-| **HTTPS / HTTP/2** | Synchronous request-response | Web apps, REST APIs, webhooks | Managed TLS cert on `*.run.app` (or custom domain) |
+| **HTTPS / HTTP/2** | Synchronous request-response | Web apps, REST APIs, webhooks | Permanent `*.run.app` URL (or custom domain) + managed TLS |
 | **gRPC** | Synchronous high-perf RPC | Low-latency microservice-to-microservice calls | Native `gRPC` & `HTTP/2` support |
 | **WebSockets** | Bidirectional persistent connection | Real-time chat, live dashboards, streaming updates | Native `WebSockets` support over managed TLS |
 | **Pub/Sub Push** | Asynchronous decoupled messaging | Event fan-out, buffered ingestion pipelines | Pushes messages directly to Cloud Run HTTP endpoint |
@@ -132,25 +146,37 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 
 | Capability Area | Platform Feature | Architectural / Operational Benefit |
 | --- | --- | --- |
-| **Endpoints & Security** | Unique `*.run.app` HTTPS endpoint (custom domain optional), TLS termination, public or private access | Zero manual cert management; **IAM** handles service identity & auth |
+| **Endpoints & Security** | Permanent `*.run.app` HTTPS endpoint (custom domain optional), TLS termination, public or private access | Zero manual cert management; **IAM** handles service identity & auth |
 | **Scaling & Rollouts** | Multi-zone HA, **concurrency**, autoscaling up to **`1,000` instances**, **immutable revisions** (traffic splitting & rollback) | **Pay-per-use pricing** with zero idle waste, zonal-failure resilience, and safe gradual rollouts |
 | **Networking** | **Serverless VPC Access connector** | Securely reach private VPC resources (e.g., private DBs, internal services) |
-| **Ecosystem & Delivery** | **Cloud SQL / GCS / Firestore**, **Cloud Logging & Error Reporting**, **GitHub / Bitbucket / Cloud Source Repos** | Build full-featured apps with **automatic logging/error reporting** and built-in **CI/CD** |
+| **Ecosystem & Delivery** | **Console / CLI / YAML** deploy, **Cloud SQL / GCS / Firestore**, **Cloud Logging & Error Reporting**, **GitHub / Bitbucket / Cloud Source Repos** | Build full-featured apps with **automatic logging/error reporting** and built-in **CI/CD** |
 
 ### 3D. Cloud Run Resource Hierarchy, Concurrency & Failure-Handling Reference
 
 | Resource / Concept | Scope & Cardinality | Mutability / Lifecycle | Key Exam Behavior |
 | --- | --- | --- | --- |
 | **Region & Zones** | `1` Region = **`3+` Zones** (e.g., `us-central1`) | Each zone = **1 single failure domain** | Cloud Run distributes containers across zones automatically for HA |
-| **Service** | **Regional** (many services per project across regions) | Long-lived; owns unique endpoint & traffic routing | Main Cloud Run resource; spreads high-traffic instances across zones |
+| **Service** | **Regional** (many services per project across regions) | Long-lived; owns **permanent** `*.run.app` URL & traffic routing | Primary management resource (deploy, roll back, update env vars/scaling) |
 | **Revision** | Belongs to a **Service** (1 created per deployment) | **Immutable** (image + env vars + memory + **concurrency**) | Traffic auto-routes ASAP to **latest healthy revision** (or splits/rolls back) |
-| **Container Instance** | Runs inside any zone in the Service's region | Ephemeral; scales up to `1,000` and down to zero | Handles **multiple parallel requests** up to the revision's **concurrency** setting |
+| **Container Instance** | Runs inside any zone in the Service's region | Ephemeral 5-state lifecycle; scales up to `1,000` and down to zero | Handles **multiple parallel requests** up to the revision's **concurrency** setting |
 | **Job Execution & Tasks** | **Regional** (1 execution per Job run; **1 task = 1 container**) | Runs all independent tasks in parallel until exit | **All tasks must succeed**; mitigate failures with **task timeouts & retries** |
+
+### 3E. Cloud Run 5-State Container Lifecycle
+
+| State | What Happens | Exam / Architecture Signal |
+| --- | --- | --- |
+| **1. Starting** | Cloud Run materializes the container image and starts your application | Keep container images lean & startup fast to minimize cold-start latency |
+| **2. Serving requests** | Container actively receives and processes forwarded web requests | Scales up to `1,000` instances; each instance handles parallel requests up to **concurrency** |
+| **3. Idle** | Container is alive but not currently handling web requests | Cloud Run removes idle containers when demand drops (pay-per-use efficiency) |
+| **4. Shutting down** | Cloud Run signals container termination before stopping | Implement the **shutdown hook** to stop your application **gracefully** (flush buffers, close DB connections) |
+| **5. Stopped** | Final state—container is completely terminated | Ephemeral compute ends cleanly; next request starts a fresh container |
 
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
+> - **Permanent URL & Deployment Flexibility:** Deploy Cloud Run services via **Console**, **`gcloud` CLI**, or **YAML configuration files**; first deployment creates the service + Revision 1, and its **`*.run.app` HTTPS URL is permanent** and never changes across new deployments.
+> - **Graceful Termination via Shutdown Hook:** Know the 5 container lifecycle states (**Starting → Serving requests ↔ Idle → Shutting down → Stopped**)—always handle the **shutdown hook** so Cloud Run lets your app close connections and flush state gracefully before stopping.
 > - **Regional Multi-Zone HA Built-In:** Both Cloud Run **services** and **jobs** are **regional** resources (`3+` zones per region, where each zone is a single failure domain). Cloud Run spreads container instances across multiple zones automatically—making services resilient to a **zonal failure** with zero extra setup.
 > - **Container Contract & Binary Rule:** Any language works on Cloud Run **as long as it compiles to a 64-bit Linux binary** in a container image—and for services, your app simply **listens on a TCP port** while Cloud Run handles TLS termination.
 > - **Immutable Revisions & Concurrency:** A revision locks together the **container image + env vars + memory limits + concurrency**. Requests auto-route ASAP to the **latest healthy revision**, and **concurrency** lets a single container instance serve multiple parallel requests (maximizing efficiency alongside 1,000-instance autoscaling).
@@ -165,10 +191,13 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 ![Cloud Run: Resource Model, Concurrency, Job Executions & Multi-Zone HA](./images/compute-and-gke/03-cloud-run-resource-model-and-ha.png)
 *Visual Bridge: Zooms inside a single Google Cloud Region (`3+` zones) to show Cloud Run's exact resource hierarchy—how immutable Service revisions with concurrency spread across zones for zonal-failure HA, alongside regional Job Executions running parallel 1-container tasks with timeouts and retries.*
 
+![Cloud Run: Service Creation & 5-State Container Lifecycle](./images/compute-and-gke/04-cloud-run-container-lifecycle.png)
+*Visual Bridge: Connects service creation (Console, CLI, or YAML → permanent `*.run.app` URL + Revision 1) directly into the 5-state runtime container lifecycle from Starting through Serving, Idle, graceful Shutting down (shutdown hook), and Stopped.*
+
 ```mermaid
 flowchart LR
     A["Container Image\n(Any Language -> 64-bit Linux Binary)"] --> B{"Workload Pattern?"}
-    B -->|"Continuous: HTTPS, HTTP/2,\ngRPC, WebSockets, or Events"| C["Cloud Run Service (Regional)\n(Immutable Revisions + Concurrency,\nMulti-Zone HA, Scale up to 1,000)"]
+    B -->|"Continuous: HTTPS, HTTP/2,\ngRPC, WebSockets, or Events"| C["Cloud Run Service (Regional)\n(Permanent *.run.app URL, Revisions + Concurrency,\n5-State Lifecycle, Multi-Zone HA, Scale up to 1,000)"]
     B -->|"Bounded work &\nquits when done"| D["Cloud Run Job (Regional)\n(Job Execution -> Parallel Tasks,\n1 Task = 1 Container, Timeouts & Retries)"]
     C --> E["Shared Cloud Run Environment\n(Serverless VPC Access, Cloud SQL/GCS/Firestore,\nIAM, Auto Logging & Error Reporting)"]
     D --> E
@@ -181,6 +210,8 @@ flowchart LR
 
 - **Do NOT use Cloud Run Services for run-to-completion batch scripts** that don't serve HTTP requests or events—use **Cloud Run Jobs** (and **Array jobs** for parallel item processing), which perform work and exit cleanly when done.
 - **Do NOT use Cloud Run Jobs for live web APIs or synchronous HTTP endpoints**—jobs quit when finished and are not designed to continuously serve incoming web requests; use **Cloud Run Services** instead.
+- **Do NOT assume deploying a new revision changes the service's `*.run.app` URL**—each Cloud Run service receives a **unique and permanent HTTPS endpoint URL** that does not change over time.
+- **Do NOT ignore the shutdown hook when your app holds open connections or in-memory buffers**—handling the **shutdown hook** during the **Shutting down** state lets Cloud Run terminate your application **gracefully** before reaching **Stopped**.
 - **Do NOT treat Cloud Run as a zonal resource or assume a single zone outage breaks it**—Cloud Run is a **regional** service (`3+` zones per region) that spreads container instances across multiple zones automatically for zonal-failure resilience.
 - **Do NOT assume one Cloud Run container instance can only handle one request at a time**—a single instance can process **multiple parallel requests** simultaneously up to the revision's **concurrency** setting.
 - **Do NOT assume a Cloud Run Job execution succeeds if only most tasks pass**—**all tasks** in a job execution must complete successfully for the execution to succeed; configure **task timeouts** and **retries** to handle transient failures.
@@ -243,4 +274,10 @@ flowchart LR
 <summary><strong>Q8:</strong> A regional Cloud Run job execution launches 20 parallel tasks (1 container instance per task). 19 tasks finish cleanly, but 1 task fails due to a transient downstream blip. What is the status of the job execution, and how should you harden it?</summary>
 
 **Answer:** **The job execution fails** — **all tasks** in a Cloud Run job execution must complete successfully for the execution to succeed; configure **task timeouts** and **number of retries** so transient task failures recover automatically.
+</details>
+
+<details>
+<summary><strong>Q9:</strong> Your team deploys a Cloud Run service via a YAML configuration file and later rolls out a new revision. Will clients need a new `*.run.app` URL, and how should the app cleanly flush logs and close database pools when an idle container scales down?</summary>
+
+**Answer:** **No—the `*.run.app` URL is unique and permanent** (it never changes across revisions). To close connections cleanly when an idle container enters the **Shutting down** state before **Stopped**, implement the **shutdown hook** so Cloud Run stops your application gracefully.
 </details>
