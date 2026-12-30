@@ -3,9 +3,9 @@ title: Compute, Containers & Serverless (Cloud Run)
 domain: Compute & Containers
 order: 3
 examWeight: High
-tags: [cloud-run, cloud-run-services, cloud-run-jobs, array-jobs, resource-model, autoscaling, scale-to-zero, cold-start, min-instances, max-instances, max-concurrency, concurrency, job-executions, regions-and-zones, high-availability, container-lifecycle, shutdown-hook, yaml-deployment, serverless, containers, https, tls, grpc, websockets, revisions, traffic-splitting, serverless-vpc-access, eventarc, cloud-scheduler, cloud-tasks, pubsub, compute]
+tags: [cloud-run, cloud-run-services, cloud-run-jobs, array-jobs, resource-model, autoscaling, scale-to-zero, cold-start, min-instances, max-instances, max-concurrency, concurrency, job-executions, regions-and-zones, high-availability, container-lifecycle, shutdown-hook, yaml-deployment, iam, iam-policies, roles-run-invoker, roles-run-admin, allUsers, service-to-service-auth, terraform, serverless, containers, https, tls, grpc, websockets, revisions, traffic-splitting, serverless-vpc-access, eventarc, cloud-scheduler, cloud-tasks, pubsub, compute]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering Cloud Run's regional multi-zone resource model, 64-bit Linux containers, service creation (Console, CLI, YAML) & permanent *.run.app HTTPS/TLS endpoints (HTTP/2, gRPC, WebSockets), 5-state container lifecycle & graceful shutdown hooks, autoscaling mechanics (Internal ALB, 60% CPU target, scale to zero, cold starts, min/max instances, max concurrency 80->1,000), immutable revisions, Services vs. Jobs/Array Jobs (job executions, tasks, timeouts & retries), Serverless VPC Access, GCP integrations, and all 7 invocation triggers.
+summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering Cloud Run's regional multi-zone resource model, 64-bit Linux containers, service creation (Console, CLI, YAML) & permanent *.run.app HTTPS/TLS endpoints (HTTP/2, gRPC, WebSockets), 5-state container lifecycle & graceful shutdown hooks, autoscaling mechanics (Internal ALB, 60% CPU target, scale to zero, cold starts, min/max instances, max concurrency 80->1,000), IAM authorization & access control (policies/bindings, roles/run.admin, roles/run.invoker, allUsers vs. serviceAccount), immutable revisions, Services vs. Jobs/Array Jobs, Serverless VPC Access, GCP integrations, and all 7 invocation triggers.
 ---
 
 # Compute, Containers & Serverless (Cloud Run)
@@ -13,10 +13,13 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 ## 1. TL;DR, Exam Signals & Hard Numbers
 
 > [!TIP]
-> **PCA Shortcut:** Default to **Cloud Run** whenever a prompt asks to deploy **containerized 64-bit Linux application code in any language** (via **Console, `gcloud` CLI, or YAML**) with **pay-per-use pricing**, **regional multi-zone HA** (`3+` zones per region), and **minimal ops/scaling overhead**. An **Internal Application Load Balancer** routes traffic to **immutable revisions** (auto-routed to the **latest healthy revision**) and autoscales using request rate + **`60%` CPU utilization target**: use **scale to zero** for zero idle cost, **minimum instances** to eliminate **cold-start** request queuing (incurs idle billing), **maximum concurrency** (default **`80`**, max **`1,000`** req/instance) to cut CPU/memory cost, and **maximum instances** (default **`100`**, default service quota **`1,000`** increasable) to cap spend and protect downstream DB connection limits. Use **Cloud Run Jobs** (**Array jobs**) for regional batch tasks (**1 task = 1 container**, **all tasks must succeed**, **timeouts & retries**) and a **Serverless VPC Access connector** for private VPC access.
+> **PCA Shortcut:** Default to **Cloud Run** whenever a prompt asks to deploy **containerized 64-bit Linux application code in any language** (via **Console, `gcloud` CLI, or YAML**) with **pay-per-use pricing**, **regional multi-zone HA** (`3+` zones per region), and **minimal ops/scaling overhead**. An **Internal Application Load Balancer** routes traffic to **immutable revisions** (auto-routed to the **latest healthy revision**) and autoscales using request rate + **`60%` CPU utilization target** (**scale to zero** vs. **minimum instances** for cold starts; **maximum concurrency** `80`→`1,000`; **maximum instances** `100` default / `1,000` quota). Every deploy (`run.googleapis.com`) and GCP API call is authorized by resource-attached **IAM policies** (`member → single role`): by default only **Owner/Editor** can manage or invoke; **Owner** or **`roles/run.admin`** can modify IAM policies to grant **`roles/run.invoker`** to **`allUsers`** (`--allow-unauthenticated`, public) or to **`serviceAccount:<sa_email>`** (private service-to-service). Use **Cloud Run Jobs** (**Array jobs**) for regional batch tasks (**1 task = 1 container**, **all tasks must succeed**, **timeouts & retries**) and a **Serverless VPC Access connector** for private VPC access.
 
 - **Deploy containerized code written in any language (compiled to a 64-bit Linux binary) with minimal ops, configuration, and scaling effort** → **Cloud Run** *(regional, fully managed serverless compute on Google's infrastructure; pay-per-use pricing)*
-- **Deploy a service interactively or declaratively with a URL that never changes across revisions** → **Google Cloud Console, `gcloud` CLI, or YAML Configuration File** *(first deployment creates the service + Revision 1 and a **unique, permanent `*.run.app` HTTPS URL**)*
+- **Deploy a service interactively or declaratively with a URL that never changes across revisions** → **Google Cloud Console, `gcloud` CLI, or YAML Configuration File** *(first deployment creates the service + Revision 1 and a **unique, permanent `*.run.app` HTTPS URL**; `gcloud run deploy` calls `run.googleapis.com`)*
+- **Make a Cloud Run service publicly accessible (allow unauthenticated invocations)** → **Grant `roles/run.invoker` to `allUsers`** *(or pass `--allow-unauthenticated` on `gcloud run deploy`; configure via **Console, `gcloud` CLI, YAML, or Terraform**; requires **Project Owner** or **`roles/run.admin`**)*
+- **Authorize a specific user or service account to invoke a private Cloud Run service or job (service-to-service auth)** → **`gcloud run [services | jobs] add-iam-policy-binding <name> --member=serviceAccount:<sa_email> --role=roles/run.invoker`** *(or via Google Cloud console)*
+- **Modify IAM policies on a project or an individual Cloud Run service/job** → **Project Owner** or **Cloud Run Admin (`roles/run.admin`)** *(by default only **Owner** or **Editor** can create, update, delete, or invoke)*
 - **Built-in resilience against a single-zone failure without managing multi-zone clusters** → **Cloud Run Regional Multi-Zone Distribution** *(each region has `3+` zones; containers spread across multiple zones; a single GCP project can run many services across different regions)*
 - **Run continuous containerized code responding to HTTPS web requests, HTTP/2, gRPC, WebSockets, or events** → **Cloud Run Services** *(managed TLS cert on `*.run.app` + optional custom domain; decrypts & forwards to your app's TCP port)*
 - **Eliminate cold-start request queuing latency after idle periods (trading off idle billing cost)** → **Minimum Instances** *(overrides default **scale to zero** by keeping warm idle instances ready)*
@@ -34,7 +37,10 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 | Metric / Property | Exact Exam Value | Why It Matters on PCA |
 | --- | --- | --- |
 | **Platform Abstraction & Pricing** | **Fully managed serverless** on Google's infrastructure · **Pay-per-use pricing** for services | Eliminates VM/cluster management and idle-server cost distractors |
-| **Deployment Methods & URL Permanence** | **3 methods:** **Console**, **`gcloud` CLI**, **YAML config** · Unique **`*.run.app` URL is permanent** | First deploy creates Service + Rev 1; endpoint URL never changes across deployments |
+| **Deployment Methods & URL Permanence** | **3 methods:** **Console**, **`gcloud` CLI** (`run.googleapis.com`), **YAML config** · Unique **`*.run.app` URL is permanent** | First deploy creates Service + Rev 1; endpoint URL never changes across deployments |
+| **IAM Policy Structure** | Always **attached to a resource** · List of **policy bindings** (`1 binding = member + single role`; a member can hold multiple bindings) | Controls every GCP API call identically (deploying Cloud Run, publishing to Pub/Sub, invoking services) |
+| **Default Access vs. Policy Admin** | Default create/update/delete/invoke = **Project Owner or Editor** · Modify IAM policies = **Project Owner or `roles/run.admin`** | Editor cannot change IAM policies or make a service public—need Owner or Cloud Run Admin |
+| **Public vs. Private Invocation** | Public = **`roles/run.invoker` → `allUsers`** (or `--allow-unauthenticated`; Console/CLI/YAML/Terraform) · Private = **`roles/run.invoker` → `serviceAccount:<sa_email>`** | Decisive least-privilege pattern for public APIs vs. private service-to-service calls |
 | **Autoscaling LB & CPU Target** | **Internal Application Load Balancer** · Target **`60%` CPU utilization** (plus incoming request rate) | Explains why Cloud Run adds instances before containers saturate at 100% CPU |
 | **Scale to Zero & Minimum Instances** | Default **`0`** (**scale to zero** → zero idle cost; first requests queue = **cold start**) · **`min instances > 0`** keeps warm idle instances (incurs billing cost) | Decisive latency vs. cost knob on PCA |
 | **Maximum Instances & Service Quota** | Default max instances = **`100`** · Default service quota = **`1,000` instances** (quota increase available) | Controls cost & protects downstream DB connection limits; setting too low starves spikes |
@@ -63,6 +69,7 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 | **Container Image (64-bit Linux Binary)** | Standardized package containing application code in any programming language compiled to a **64-bit Linux binary**, required for deploying a service or job to Cloud Run. | Foundation |
 | **Cloud Run** | Regional, fully managed serverless compute platform that deploys and runs containers directly on top of Google's infrastructure with pay-per-use pricing and multi-zone HA. | Foundation |
 | **Managed HTTPS Endpoint (`*.run.app`) & TLS Termination** | Built-in HTTPS infrastructure providing a valid TLS certificate on a **unique, permanent `*.run.app` URL** (does not change over time; custom domain optional), decrypting incoming requests and forwarding them to your container's TCP port. | Foundation |
+| **IAM Policy & Policy Bindings** | Resource-attached authorization document consisting of a **list of policy bindings** (each binding maps a **member/identity** to a **single role**; a member can hold multiple bindings) verified by IAM on every GCP API call (e.g., `run.googleapis.com` or Pub/Sub). | Foundation |
 | **Cloud Run Service (Main Resource)** | Regional main resource of Cloud Run (deployed via **Console**, **`gcloud` CLI**, or **YAML**); first deploy creates the service + Revision 1, and you interact with it to deploy images, roll back, or update env vars/scaling. | Intermediate |
 | **5-State Container Lifecycle & Shutdown Hook** | Runtime state machine (**Starting → Serving requests ↔ Idle → Shutting down → Stopped**); handling the **shutdown hook** allows Cloud Run to stop your application **gracefully**. | Intermediate |
 | **Internal Application Load Balancer & Autoscaler** | Distributes incoming requests across a revision's container instances and scales instance count dynamically based on request rate, **`60%` CPU utilization target**, max concurrency, and min/max instance settings. | Intermediate |
@@ -70,6 +77,7 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 | **Minimum Instances** | Overrides scale-to-zero by keeping a specified floor of warm idle instances ready to serve requests immediately, eliminating cold-start latency while **incurring idle billing costs**. | Intermediate |
 | **Maximum Instances** | Caps the total number of container instances started by a service revision (default **`100`**; default service quota **`1,000`**, increasable) for **cost control** and **downstream resource protection** (e.g., DB connection limits). | Intermediate |
 | **Immutable Revision & Maximum Concurrency** | Deployment snapshot bundling **container image + env vars + memory limits + max concurrency** (default **`80`**, max **`1,000`** parallel requests/instance); requests auto-route ASAP to the **latest healthy revision** or split across revisions. | Intermediate |
+| **Cloud Run Admin (`roles/run.admin`) & Cloud Run Invoker (`roles/run.invoker`)** | Core Cloud Run IAM roles: **`roles/run.admin`** (alongside Project Owner) modifies IAM policies on projects/services/jobs; **`roles/run.invoker`** grants invocation rights to **`allUsers`** (public) or specific users / **`serviceAccount:<sa_email>`** (private). | Intermediate |
 | **Cloud Run Jobs, Job Executions & Array Jobs** | Regional run-to-completion resource where each **job execution** starts one or more independent parallel **tasks** (**1 task = 1 container instance**; **Array jobs** run identical parallel instances); **all tasks must succeed**, with **task timeouts & retries** for failure handling. | Intermediate |
 | **Cloud Run Invocation Triggers** | The 7 native ways to invoke a Cloud Run service: **HTTPS**, **gRPC**, **WebSockets**, **Pub/Sub push**, **Cloud Scheduler**, **Cloud Tasks**, and **Eventarc**. | Intermediate |
 | **Shared Cloud Run Environment & GCP Integrations** | Unified execution substrate connecting both Services and Jobs to **Cloud SQL**, **Cloud Storage**, **Firestore**, **IAM**, **Cloud Logging / Error Reporting**, and CI/CD repos (**GitHub**, **Bitbucket**, **Cloud Source Repositories**). | Intermediate |
@@ -78,10 +86,10 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 ### 2B. How the Pieces Fit Together (Basics → Advanced)
 
 1. **Choose a Region & Package a 64-bit Linux Container (Foundation):** Pick a Google Cloud **region** (`3+` zones, each a single failure domain; a single project can host many services across multiple regions) and compile your code (any language) into a **64-bit Linux binary** inside a container image—ensuring service code listens on a **TCP port** for HTTP requests.
-2. **Create the Service & Permanent Endpoint (Foundation):** Deploy your container image via the **Google Cloud console**, **`gcloud` CLI**, or a **YAML configuration file**. First-time deployment creates both the **service** (your primary management resource for deploying images, rolling back, or changing env vars/scaling) and **Revision 1**, exposing a **unique, permanent `*.run.app` HTTPS URL** with managed TLS termination.
+2. **Deploy via IAM-Authorized API Calls & Get a Permanent Endpoint (Foundation):** Running `gcloud run deploy` makes an API call to `run.googleapis.com` (also deployable via Console or YAML). **IAM** verifies caller identity against the resource's **IAM policy** (list of `member → single role` bindings)—the exact same authorization model used when your app calls GCP APIs like Pub/Sub. First deployment creates the **service** + **Revision 1** and assigns a **unique, permanent `*.run.app` HTTPS URL** with managed TLS termination.
 3. **Handle Requests Across the 5-State Container Lifecycle (Intermediate):** Incoming requests pass through an **Internal Application Load Balancer** to container instances, driving the 5-state lifecycle: **Starting** (materializing image & starting app) → **Serving requests** ↔ **Idle** → **Shutting down** (graceful stop via **shutdown hook**) → **Stopped**.
 4. **Tune Autoscaling, Concurrency & Cold Starts (Intermediate → Advanced):** Cloud Run scales instances across **multiple zones** based on request rate and a **`60%` CPU utilization target**. By default, services **scale to zero** (zero idle cost, but initial requests queue in a **cold start**) unless you set **minimum instances** (warm idle instances, incurs billing). Control instance sprawl and costs via **maximum concurrency** (default **`80`**, max **`1,000`** req/instance) and **maximum instances** (default **`100`**, default service quota **`1,000`** increasable) to cap spend and protect connection-limited downstream databases.
-5. **Run Parallel Batch Work & Integrate Privately (Intermediate → Advanced):** For finite tasks, use regional **Cloud Run jobs** (`1 task = 1 container instance`, parallel **Array jobs**, **all tasks must succeed**, **task timeouts & retries**). Connect services and jobs to the **7 invocation triggers**, **IAM**, private VPC resources (**Serverless VPC Access connector**), **Cloud SQL / Cloud Storage / Firestore**, **automatic Cloud Logging & Error Reporting**, and CI/CD (**GitHub, Bitbucket, Cloud Source Repositories**).
+5. **Control Public vs. Private Access & Integrate Privately (Intermediate → Advanced):** By default only Project **Owner** or **Editor** can create, update, delete, or invoke services/jobs, and only **Owner** or **`roles/run.admin`** can modify IAM policies. Grant **`roles/run.invoker`** to **`allUsers`** (or `--allow-unauthenticated` via Console, CLI, YAML, or Terraform) for public services, or bind `serviceAccount:<sa_email>` via `gcloud run [services | jobs] add-iam-policy-binding` for private service-to-service access. Combine with **Cloud Run jobs / Array jobs**, the **7 invocation triggers**, **Serverless VPC Access connector**, **Cloud SQL / GCS / Firestore**, **automatic Cloud Logging & Error Reporting**, and CI/CD.
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
@@ -90,7 +98,7 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
   - *Main Resource — Cloud Run Service:* The **service** is Cloud Run's primary resource, scoped to a specific **region** (and a single GCP project can run many services across different regions). Each service exposes a unique endpoint and scales automatically.
   - *Automatic Multi-Zone Redundancy:* Container instances of a service can start in **any zone** within the chosen region. Services with high traffic and many instances are **spread out across multiple zones**, keeping the application resilient if one zone experiences an outage.
 - **Creating a Cloud Run Service & 5-State Container Lifecycle (Foundation → Intermediate):**
-  - *First Deployment & Management:* Deploying a container image for the first time creates both the **service** and its **first revision**. You can deploy via the **Google Cloud console**, the **`gcloud` CLI**, or a **YAML configuration file**. You interact primarily with the **service resource** to deploy a new container image, roll back to a previous revision, or update configuration settings (such as environment variables and scaling).
+  - *First Deployment & Management:* Deploying a container image for the first time creates both the **service** and its **first revision**. You can deploy via the **Google Cloud console**, the **`gcloud` CLI** (making an API call to **`run.googleapis.com`**), or a **YAML configuration file**. You interact primarily with the **service resource** to deploy a new container image, roll back to a previous revision, or update configuration settings (such as environment variables and scaling).
   - *Permanent Endpoint & Request Forwarding:* Each service receives a **unique and permanent HTTPS endpoint URL** on a subdomain of `run.app` (`*.run.app`) that **does not change over time**. When requests arrive at the URL, Cloud Run starts a container and forwards the requests to it.
   - *5-State Container Lifecycle:*
     1. **Starting:** Cloud Run materializes the container image and starts your application.
@@ -116,11 +124,17 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
   - *Minimum Instances:* Overrides scale-to-zero by keeping a specified minimum number of container instances **warm/idle** and ready to handle requests immediately, reducing cold-start latency. As traffic arrives, active instances rise and idle instances decrease. **Trade-off:** Idle instances kept running via minimum instances **incur billing costs**.
   - *Maximum Instances:* Caps the total number of container instances a revision can start (default: **`100` instances** per service). Used for **cost control** and **protecting downstream systems** that cannot absorb sudden traffic spikes (for example, a database with a limited number of concurrent open connections). **Warning:** Setting maximum instances too low impairs Cloud Run's ability to scale up and serve all incoming requests.
   - *Maximum Concurrency:* Sets the maximum number of requests processed simultaneously by a single container instance (default: **`80` requests/instance**; configurable up to **`1,000`**). Cloud Run automatically adjusts concurrency up to the configured maximum—packing more parallel requests per instance reduces total container count, lowering CPU and memory costs.
+- **Cloud Run IAM Authorization, Public Access & Service-to-Service Control (Intermediate → Advanced):**
+  - *Every Action Is an IAM-Authorized API Call:* Deploying a container image via `gcloud run deploy` makes an API call to **`run.googleapis.com`**. **IAM** verifies the caller's identity and checks permissions—rejecting unauthorized calls. IAM works identically whether you deploy a Cloud Run revision or your application code publishes a message to a **Pub/Sub** topic.
+  - *IAM Policies & Policy Bindings:* An **IAM policy** is always **attached to a resource** (e.g., a Pub/Sub topic or Cloud Run service/job) and consists of a **list of policy bindings**. Each **policy binding** binds a **member (identity)** to a **single role** (e.g., `Pub/Sub Publisher`). A member can appear in **multiple policy bindings** in an IAM policy to hold multiple roles. Authorization succeeds when: (1) you are a member in a policy binding, (2) the binding grants the required role, and (3) the binding belongs to the IAM policy attached to the target resource.
+  - *Default Cloud Run Permissions & Policy Administration:* By default, only identities with project **Owner** or **Editor** roles can create, update, delete, or invoke Cloud Run services and jobs. Only **Project Owners** and identities with **Cloud Run Admin (`roles/run.admin`)** can modify IAM policies on the project or an individual Cloud Run service or job.
+  - *Making a Cloud Run Service Public (Unauthenticated):* Assign **Cloud Run Invoker (`roles/run.invoker`)** to the **`allUsers`** member type on the service (requires **Project Owner** or **`roles/run.admin`**), or pass **`--allow-unauthenticated`** with `gcloud run deploy`. Configurable via **Google Cloud console**, **`gcloud` CLI**, **YAML configuration file**, or **Terraform**.
+  - *Controlling Access to Services & Jobs (Private / Service-to-Service):* Add individual users or principals (such as service accounts) in the Google Cloud console or via:
+    `gcloud run [services | jobs] add-iam-policy-binding my-service --member=serviceAccount:sa_email --role=roles/run.invoker`
 - **Cloud Run Revisions & Traffic Routing (Intermediate):**
   - *Revision Composition:* Each deployment creates a **service revision** consisting of a **specific container image** plus **environment settings** (such as **environment variables**, **memory limits**, and the **concurrency value**).
   - *Immutability & Lifecycle:* Revisions are **immutable**—once created, they cannot be modified. Deploying updated code or a different container image creates a **new revision** (e.g., revision 1 → revision 2).
   - *Traffic Routing & Rollouts:* Incoming requests are **automatically routed as soon as possible to the latest healthy service revision**. You can also **roll back** to a previous revision or **split traffic** across multiple revisions simultaneously for gradual rollouts.
-  - *Public & Private Services:* Services can be reachable from the public internet or restricted via access controls (IAM/ingress).
 - **Cloud Run Jobs, Job Executions, Tasks & Array Jobs (Intermediate):**
   - *Regional Resource & Lifecycle:* Each **job** is located in a specific Google Cloud **region** and runs containerized code (e.g., a script) that performs bounded work and **stops/quits when done**.
   - *Execution Methods:* Trigger manually via the **`gcloud` CLI**, schedule as a **recurring job**, or execute as **part of a workflow**.
@@ -139,7 +153,7 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 ## 3. Decision Matrices & Trade-Offs (Basics → Advanced)
 
 > [!NOTE]
-> **Modular Sub-Topic Rule:** Additional Compute & Containers matrices (e.g., Cloud Run vs. GKE vs. Compute Engine) will be added as sequential `### 3G.` / `### 3H.` sections as those study notes are merged.
+> **Modular Sub-Topic Rule:** Additional Compute & Containers matrices (e.g., Cloud Run vs. GKE vs. Compute Engine) will be added as sequential `### 3H.` / `### 3I.` sections as those study notes are merged.
 
 ### 3A. Cloud Run Workload Model Selection (Services vs. Jobs)
 
@@ -163,10 +177,10 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 
 | Capability Area | Platform Feature | Architectural / Operational Benefit |
 | --- | --- | --- |
-| **Endpoints & Security** | Permanent `*.run.app` HTTPS endpoint (custom domain optional), TLS termination, public or private access | Zero manual cert management; **IAM** handles service identity & auth |
+| **Endpoints & Security** | Permanent `*.run.app` HTTPS endpoint (custom domain optional), TLS termination, public (`allUsers`) or private (`IAM`) | Zero manual cert management; **IAM** handles service identity, auth & service-to-service access |
 | **Scaling & Rollouts** | Internal ALB, `60%` CPU target, multi-zone HA, **min/max instances**, **concurrency**, **immutable revisions** | **Pay-per-use pricing** with scale-to-zero, zonal-failure resilience, and safe gradual rollouts |
 | **Networking** | **Serverless VPC Access connector** | Securely reach private VPC resources (e.g., private DBs, internal services) |
-| **Ecosystem & Delivery** | **Console / CLI / YAML** deploy, **Cloud SQL / GCS / Firestore**, **Cloud Logging & Error Reporting**, **GitHub / Bitbucket / Cloud Source Repos** | Build full-featured apps with **automatic logging/error reporting** and built-in **CI/CD** |
+| **Ecosystem & Delivery** | **Console / CLI / YAML / Terraform**, **Cloud SQL / GCS / Firestore**, **Cloud Logging & Error Reporting**, **GitHub / Bitbucket / Cloud Source Repos** | Build full-featured apps with **automatic logging/error reporting** and built-in **CI/CD** |
 
 ### 3D. Cloud Run Resource Hierarchy, Concurrency & Failure-Handling Reference
 
@@ -197,18 +211,27 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 | **Maximum Instances** | Default **`100`** · Service quota **`1,000`** *(increasable)* | **Cost control** & **protecting downstream systems** (e.g., DB open-connection limits) | Setting too low prevents Cloud Run from scaling up to handle peak traffic |
 | **Maximum Concurrency** | Default **`80`** req/instance · Max **`1,000`** | Reduce instance count & lower CPU/memory costs by handling parallel requests per instance | Cloud Run auto-adjusts up to max; ensure app code is thread-safe/concurrent |
 
+### 3G. Cloud Run IAM Roles & Access Control Patterns
+
+| Access Scenario | Required Role / Member | How to Configure | Exam Pro Tip |
+| --- | --- | --- | --- |
+| **Default Access (Out of the Box)** | Project **Owner** or **Editor** | Inherited at project level | Only Owner/Editor can create, update, delete, or invoke by default |
+| **Modify Cloud Run IAM Policies** | Project **Owner** or **Cloud Run Admin (`roles/run.admin`)** | Project or per-service/job IAM | **Editor cannot** modify IAM policies or make a service public |
+| **Public (Unauthenticated) Service** | **`roles/run.invoker`** → member **`allUsers`** | Console, `gcloud run deploy --allow-unauthenticated`, YAML, or Terraform | Requires Owner or `roles/run.admin` to configure |
+| **Private / Service-to-Service Invocation** | **`roles/run.invoker`** → user or **`serviceAccount:<sa_email>`** | Console or `gcloud run [services \| jobs] add-iam-policy-binding` | Least-privilege pattern for internal microservices & jobs |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
 > **Exam Pro Tips (Slide-Style Rapid Recall):**
+> - **IAM Policy Admin Trap (`Editor` vs. `roles/run.admin`):** By default, Project **Owner** and **Editor** can create, update, delete, or invoke Cloud Run services/jobs—but **modifying IAM policies** (including enabling public access via `allUsers` or `--allow-unauthenticated`) requires **Project Owner** or **Cloud Run Admin (`roles/run.admin`)**.
+> - **Public vs. Service-to-Service Auth:** Grant **`roles/run.invoker`** to **`allUsers`** (via Console, `gcloud`, YAML, or Terraform) for public endpoints, or bind **`roles/run.invoker`** to **`serviceAccount:<sa_email>`** via `gcloud run [services | jobs] add-iam-policy-binding` for authenticated service-to-service calls.
+> - **Uniform IAM API Authorization:** Every GCP action—whether deploying to `run.googleapis.com` or publishing to a Pub/Sub topic—checks a resource-attached **IAM policy** made of `member → single role` policy bindings.
 > - **Autoscaling Math & Exact Numbers:** Requests pass through an **Internal Application Load Balancer** targeting **`60%` CPU utilization**; default **maximum concurrency** is **`80`** (up to **`1,000`**), default **maximum instances** is **`100`**, and the default **service quota** is **`1,000` instances** (increasable via quota request).
 > - **Cold Start vs. Cost Trade-Off:** Default **scale to zero** saves money when idle, but the first few requests queue during a **cold start**. Set **minimum instances** to eliminate cold-start latency—remembering that kept-warm idle instances **incur billing costs**.
 > - **Downstream Protection Rule:** Whenever an exam prompt mentions Cloud Run scaling so fast that it **exhausts a downstream database's concurrent open connections** (or blows a compute budget), tune **maximum instances**—while avoiding setting it so low that legitimate peak requests get dropped.
-> - **Permanent URL & Deployment Flexibility:** Deploy Cloud Run services via **Console**, **`gcloud` CLI**, or **YAML configuration files**; first deployment creates the service + Revision 1, and its **`*.run.app` HTTPS URL is permanent** and never changes across new deployments.
-> - **Graceful Termination via Shutdown Hook:** Know the 5 container lifecycle states (**Starting → Serving requests ↔ Idle → Shutting down → Stopped**)—always handle the **shutdown hook** so Cloud Run lets your app close connections and flush state gracefully before stopping.
-> - **Regional Multi-Zone HA Built-In:** Both Cloud Run **services** and **jobs** are **regional** resources (`3+` zones per region, where each zone is a single failure domain). Cloud Run spreads container instances across multiple zones automatically—making services resilient to a **zonal failure** with zero extra setup.
-> - **Container Contract & Binary Rule:** Any language works on Cloud Run **as long as it compiles to a 64-bit Linux binary** in a container image—and for services, your app simply **listens on a TCP port** while Cloud Run handles TLS termination.
-> - **Job Execution All-or-Nothing Rule:** In a Cloud Run **job execution**, **1 task = 1 container instance**, tasks run in parallel (**Array jobs**), and **all tasks must succeed** for the execution to succeed—always configure **task timeouts** and **retries** for resilient batch processing.
+> - **Permanent URL & Graceful Shutdown:** First deploy creates Service + Rev 1 with a **permanent `*.run.app` URL**; implement the **shutdown hook** during **Shutting down** so containers close connections cleanly before **Stopped**.
+> - **Regional Multi-Zone HA & Job Execution Rule:** Both services and jobs are **regional** (`3+` zones, single failure domains); in a **job execution**, **1 task = 1 container**, **all tasks must succeed**, and failures use **task timeouts & retries**.
 
 ## 4. Architecture & Flow Diagrams (Connected Visual Storyline)
 
@@ -224,10 +247,13 @@ summary: Progressive PCA guide to Compute & Containers on Google Cloud, covering
 ![Cloud Run: Autoscaling Mechanics, Cold Starts & Tuning Knobs](./images/compute-and-gke/05-cloud-run-autoscaling-and-tuning.png)
 *Visual Bridge: Details the exact autoscaling engine behind Visual 04's Serving ↔ Idle transitions—Internal ALB, `60%` CPU target, scale-to-zero cold starts vs. minimum instances, maximum concurrency (`80` → `1,000`), and maximum instances (`100` default / `1,000` quota) for cost and downstream DB protection.*
 
+![Cloud Run: IAM Authorization, Public Access & Service-to-Service Control](./images/compute-and-gke/06-cloud-run-iam-and-access-control.png)
+*Visual Bridge: Layers IAM authorization over Cloud Run deployments (`run.googleapis.com`), downstream GCP API calls, and service invocations—contrasting default Owner/Editor access, `roles/run.admin` policy management, public `allUsers` access, and private `serviceAccount` bindings.*
+
 ```mermaid
 flowchart LR
     A["Container Image\n(Any Language -> 64-bit Linux Binary)"] --> B{"Workload Pattern?"}
-    B -->|"Continuous: HTTPS, HTTP/2,\ngRPC, WebSockets, or Events"| C["Cloud Run Service (Regional)\n(Internal ALB, 60% CPU Target, Min/Max Instances,\nConcurrency 80->1000, Multi-Zone HA)"]
+    B -->|"Continuous: HTTPS, HTTP/2,\ngRPC, WebSockets, or Events"| C["Cloud Run Service (Regional)\n(IAM Auth, Internal ALB, 60% CPU Target,\nMin/Max Instances, Concurrency 80->1000)"]
     B -->|"Bounded work &\nquits when done"| D["Cloud Run Job (Regional)\n(Job Execution -> Parallel Tasks,\n1 Task = 1 Container, Timeouts & Retries)"]
     C --> E["Shared Cloud Run Environment\n(Serverless VPC Access, Cloud SQL/GCS/Firestore,\nIAM, Auto Logging & Error Reporting)"]
     D --> E
@@ -238,6 +264,9 @@ flowchart LR
 > [!CAUTION]
 > Classic PCA exam distractors to eliminate immediately:
 
+- **Do NOT assume a Project Editor can make a Cloud Run service public or modify its IAM policy**—while **Owner** and **Editor** can create/update/delete/invoke by default, modifying IAM policies (such as granting `roles/run.invoker` to `allUsers` or using `--allow-unauthenticated`) requires **Project Owner** or **Cloud Run Admin (`roles/run.admin`)**.
+- **Do NOT grant `roles/run.invoker` to `allUsers` (or use `--allow-unauthenticated`) for internal service-to-service APIs**—instead bind `roles/run.invoker` to the specific calling **`serviceAccount:<sa_email>`** via `gcloud run [services | jobs] add-iam-policy-binding`.
+- **Do NOT confuse a single IAM policy binding with a multi-role object**—each **policy binding** binds a member (identity) to a **single role**; a member holds multiple roles by appearing in **multiple policy bindings** within a resource-attached IAM policy.
 - **Do NOT use Cloud Run Services for run-to-completion batch scripts** that don't serve HTTP requests or events—use **Cloud Run Jobs** (and **Array jobs** for parallel item processing), which perform work and exit cleanly when done.
 - **Do NOT use Cloud Run Jobs for live web APIs or synchronous HTTP endpoints**—jobs quit when finished and are not designed to continuously serve incoming web requests; use **Cloud Run Services** instead.
 - **Do NOT assume `minimum instances` is free**—idle container instances kept warm via **minimum instances** to eliminate cold-start request queuing **incur billing costs** even when not serving requests.
@@ -325,4 +354,16 @@ flowchart LR
 <summary><strong>Q11:</strong> During a flash sale, a Cloud Run service rapidly scales out and exhausts the maximum concurrent open connections on its downstream SQL database, while also driving up CPU/memory bills. Which two Cloud Run settings should you tune?</summary>
 
 **Answer:** **Maximum Instances** (default `100`, service quota `1,000`) to cap total container count so downstream database connection limits aren't overwhelmed (without setting it so low that peak traffic fails), and **Maximum Concurrency** (default `80`, up to `1,000` req/instance) so each container handles more parallel requests, reducing total instances and CPU/memory costs.
+</details>
+
+<details>
+<summary><strong>Q12:</strong> Service A on Cloud Run needs to call internal Service B on Cloud Run securely without exposing Service B to the public internet. How should you grant access following least privilege?</summary>
+
+**Answer:** **Bind `roles/run.invoker` to Service A's service account** — run `gcloud run services add-iam-policy-binding <service-b> --member=serviceAccount:<sa_email> --role=roles/run.invoker` (never use `allUsers` or `--allow-unauthenticated` for internal service-to-service APIs).
+</details>
+
+<details>
+<summary><strong>Q13:</strong> A developer with the Project Editor role successfully deploys a new Cloud Run service, but gets a permission error when trying to make the service publicly accessible via `--allow-unauthenticated` (`allUsers`). Why, and which least-privilege role fixes this?</summary>
+
+**Answer:** **Assign Cloud Run Admin (`roles/run.admin`)** — while Project **Editor** can create, update, delete, or invoke Cloud Run services by default, modifying IAM policies on a Cloud Run service (to bind `roles/run.invoker` to `allUsers`) requires **Project Owner** or **Cloud Run Admin (`roles/run.admin`)**.
 </details>
