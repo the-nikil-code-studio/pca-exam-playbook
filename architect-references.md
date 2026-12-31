@@ -1,7 +1,7 @@
 ---
 title: Architect Reference Links
 order: 1
-tags: [references, locations, zones, regions, networking, architecture, topologies, well-architected-framework, ai-ml, genai, ai-agents, adk, cloud-tpu, bigquery-ml]
+tags: [references, locations, zones, regions, networking, architecture, topologies, well-architected-framework, cloud-architecture-center, organization, resource-hierarchy, iam, service-accounts, ai-ml, genai, ai-agents, adk, cloud-tpu, bigquery-ml]
 summary: Curated Google Cloud documentation, global infrastructure maps, and official training PDFs for Cloud Architects.
 ---
 
@@ -28,7 +28,20 @@ Curated official Google Cloud references, global infrastructure locations, and a
 
 ## Google Cloud Well-Architected Framework
 
+- [Cloud Architecture Center (`docs.cloud.google.com/architecture`)](https://docs.cloud.google.com/architecture?hl=en) — Official Google Cloud hub for reference architectures, design guides, blueprints, and best practices across cloud workloads.
 - [Google Cloud Well-Architected Framework (`docs.cloud.google.com/architecture/framework`)](https://docs.cloud.google.com/architecture/framework) — Official Google Cloud architectural blueprint covering the 6 pillars (Operational Excellence, Security/Privacy/Compliance, Reliability, Cost Optimization, Performance Optimization, Sustainability) and design principles.
+
+## Setting Up Google Cloud for an Organization
+
+- [Overview Videos for GCP Services (YouTube Playlist)](https://www.youtube.com/playlist?list=PLIivdWyY5sqK5zce0-fd1Vam7oPY-s_8X) — Official playlist of concise overview videos introducing core Google Cloud services.
+- [How to Start with GCP as an Organization](https://www.youtube.com/watch?v=04xtKFwvYMc) — Walkthrough of initial enterprise onboarding and foundational setup steps for organizations adopting Google Cloud.
+- [Organizations and Resource Hierarchy (Design Resource Hierarchy)](https://www.youtube.com/watch?v=jJOZUQTwdLk) — Guidance on structuring Google Cloud organizations, folders, and projects to match company governance and billing boundaries.
+- [IAM — Creating IAM Policies](https://www.youtube.com/watch?v=jdJ0nS44gYY) — Overview of Identity and Access Management (IAM) roles, principals, and policy design across the resource hierarchy.
+- [What Are Service Accounts?](https://www.youtube.com/watch?v=xXk1YlkKW_k&list=PLIivdWyY5sqIlPnZ7cvkg2Ck-8ZZ8TA5t&index=3) — Introduction to Google Cloud service accounts for non-human workload authentication and authorization.
+- [Creating, Managing, and Retiring Service Accounts](https://www.youtube.com/watch?v=2TdLmI3G5Rc&list=PLIivdWyY5sqIlPnZ7cvkg2Ck-8ZZ8TA5t&index=3) — Best practices for the full lifecycle of service accounts, including creation, key management, and safe retirement.
+- [Deep Dive: GCP Resource Organization and Access Management](https://www.youtube.com/watch?v=tNG4RUpBUso) — In-depth session on enterprise resource hierarchy design, IAM inheritance, and access governance.
+- [Cloud Networking 101](https://www.youtube.com/watch?v=0hN-dyOV10c) — Foundational overview of Google Cloud networking concepts, VPCs, and connectivity.
+- [Networking Between GCP Data Centers](https://www.youtube.com/watch?v=2R-UVdw6thI) — Explanation of how Google's global private fiber network routes traffic between Google Cloud data centers.
 
 ## AI Foundations in Google Cloud
 
