@@ -3,9 +3,9 @@ title: Architecture & Cloud Design Foundations
 domain: Architecture & Design
 order: 1
 examWeight: High
-tags: [cloud-fundamentals, iaas, paas, serverless, saas, polyglot-architecture, service-models, well-architected-framework, well-architected-review, design-principles, decoupling, stateless, sustainability, anti-patterns, operational-excellence, cloud-monitoring, cloud-error-reporting, secops, cloud-build, artifact-registry, cloud-deploy, sre, sli-slo, sla, error-budget, toil-reduction, incident-management, shared-responsibility, defense-in-depth, zero-trust, beyondcorp, vpc-service-controls, cloud-armor, shielded-vms, binary-authorization, cloud-kms, cmek, confidential-computing, assured-workloads, scc, cloud-audit-logs, threat-intelligence, reliability, high-availability, load-balancing, autoscaling, disaster-recovery, rto, rpo, cold-warm-hot-standby, cost-optimization, finops, finops-hub, bigquery-billing-export, billing-budgets, labels, network-tags, pubsub-billing-automation, looker-studio, spot-vms, object-lifecycle-management, cuds, suds, performance-optimization, latency, throughput, gke, hpa, memorystore, redis-cluster, cache-invalidation, cloud-cdn, http3, quic, premium-tier, opentelemetry, cloud-trace, cloud-profiler, greenops, carbon-footprint, ghg-protocol, sci, wsg, cfe, region-picker, org-policy, gke-autopilot, active-assist, dark-data, 4ms-framework, tpu, pue, resource-management, resource-manager, organization-hierarchy, projects, iam-inheritance, billing-accumulation, quotas, reservations]
+tags: [cloud-fundamentals, iaas, paas, serverless, saas, polyglot-architecture, service-models, well-architected-framework, well-architected-review, design-principles, decoupling, stateless, sustainability, anti-patterns, operational-excellence, cloud-monitoring, cloud-error-reporting, secops, cloud-build, artifact-registry, cloud-deploy, sre, sli-slo, sla, error-budget, toil-reduction, incident-management, shared-responsibility, defense-in-depth, zero-trust, beyondcorp, vpc-service-controls, cloud-armor, shielded-vms, binary-authorization, cloud-kms, cmek, confidential-computing, assured-workloads, scc, cloud-audit-logs, threat-intelligence, reliability, availability, scalability, vertical-scaling, horizontal-scaling, resiliency, managed-instance-groups, high-availability, load-balancing, autoscaling, disaster-recovery, rto, rpo, cold-warm-hot-standby, cost-optimization, finops, finops-hub, bigquery-billing-export, billing-budgets, labels, network-tags, pubsub-billing-automation, looker-studio, spot-vms, object-lifecycle-management, cuds, suds, performance-optimization, latency, throughput, gke, hpa, memorystore, redis-cluster, cache-invalidation, cloud-cdn, http3, quic, premium-tier, opentelemetry, cloud-trace, cloud-profiler, greenops, carbon-footprint, ghg-protocol, sci, wsg, cfe, region-picker, org-policy, gke-autopilot, active-assist, dark-data, 4ms-framework, tpu, pue, resource-management, resource-manager, organization-hierarchy, projects, iam-inheritance, billing-accumulation, quotas, reservations]
 groundedIn: [NotebookLM, Official GCP Docs]
-summary: PCA-level decision framework covering cloud service abstraction models (IaaS, PaaS, Serverless, SaaS), polyglot system design, Resource Management, Labels, Billing & Quotas (Resource Manager hierarchy, top-down IAM Allow/Deny inheritance, bottom-up billing accumulation, 64-label patterns vs. Network Tags, Budgets + Pub/Sub/Cloud Run function automation, BigQuery/Looker Studio billing analytics, and Quotas vs. Compute Engine Reservations), and the Google Cloud Well-Architected Framework (all 6 pillars, 5 design principles, anti-patterns, and 4-step Review).
+summary: PCA-level decision framework covering cloud service abstraction models (IaaS, PaaS, Serverless, SaaS), polyglot system design, core architectural attributes (Availability "9s" downtime targets, Vertical vs. Horizontal Scalability, and Resiliency via MIG auto-healing & multi-zone/region design), Resource Management, Labels, Billing & Quotas (Resource Manager hierarchy, top-down IAM Allow/Deny inheritance, bottom-up billing accumulation, 64-label patterns vs. Network Tags, Budgets + Pub/Sub/Cloud Run function automation, BigQuery/Looker Studio billing analytics, and Quotas vs. Compute Engine Reservations), and the Google Cloud Well-Architected Framework (all 6 pillars, 5 design principles, anti-patterns, and 4-step Review).
 ---
 
 # Architecture & Cloud Design Foundations
@@ -38,6 +38,9 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 - **Automate HIPAA / FedRAMP folder-level compliance guardrails in minutes** → **`Assured Workloads`** (data residency, cleared support personnel, automatic service restriction)
 - **Org-wide misconfiguration scanning + immutable audit trail + global exfiltration detection** → **`Security Command Center (SCC)` + `Cloud Audit Logs` + `Google Threat Intelligence`**
 - **Legally binding customer uptime commitment with financial/credit penalties** → **`SLA` (Service Level Agreement)** (owned by business & legal teams—distinct from engineering `SLO`)
+- **Measure uptime & protect user trust (`99.95%` / `99.99%` / `99.999%` monthly downtime budgets)** → **Availability** *(Four 9s = `4.5 min/mo` common online app target; Five 9s = `26 sec/mo`, very hard to achieve)*
+- **Handle 10x demand growth proportionally without performance drops (cloud-native microservices)** → **Horizontal Scaling** *(multiple small instances + Load Balancer / service mesh / distributed data; removes vertical limits & improves availability)* vs. **Vertical Scaling** *(bigger CPU/RAM/disk; fast & simple, but hard machine-size ceiling & exponentially costly)*
+- **Keep apps stable & provide acceptable behavior during VM crashes or zone failures** → **Resiliency** *(Managed Instance Groups + health checks for auto-healing, plus multi-zone / multi-region deployment to eliminate single points of failure)*
 - **Survive sudden traffic spikes & route around unresponsive servers automatically** → **`Cloud Load Balancing` (health checks + capacity routing) + `Autoscaler` (horizontal scale-out)**
 - **Recover from regional outage or catastrophic DB deletion within strict downtime/data-loss limits** → **Disaster Recovery (`RTO` + `RPO`) via `Cold` / `Warm` / `Hot` Standby**
 - **Granular cost attribution, unit economics (`$/GB`, `$/tx`), FinOps score & proactive budget alerts** → **Org-Wide `Labels` + `BigQuery` Billing Export + `FinOps Hub` + `Cloud Billing Budget API`**
@@ -78,6 +81,8 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 | **Shared Responsibility Shift** | **IaaS** (OS, VPC, app, data) → **PaaS** (app logic, access, data) → **SaaS** (user identities & data classification) | Clarifies customer vs. Google security ownership—you never outsource identity or data |
 | **Data Lifecycle Encryption (3 States)** | **At Rest** (Default + `Cloud KMS` `CMEK`) · **In Transit** (Automatic `TLS`) · **In Use** (`Confidential Computing` enclaves) | Instantly maps "encrypted in RAM during active processing" to `Confidential Computing` |
 | **Assured Workloads Scope** | Applied at **Folder level** → **3 guardrails:** Data residency, Cleared support staff, Auto service restriction | Replaces slow manual project-by-project HIPAA / FedRAMP compliance audits |
+| **Availability "9s" Monthly Downtime** | **`99.95%`** = `22 min/mo` · **`99.99%` (Four 9s)** = `4.5 min/mo` *(online app target)* · **`99.999%` (Five 9s)** = `26 sec/mo` *(very hard)* | Grounds SLA/SLO math and user-trust trade-offs—eliminates unnecessary Five 9s overengineering |
+| **Scalability Benchmark (`1,000` TPS → `10x`)** | **Vertical** (bigger CPU/RAM/disk; fast, max size limit, exponentially costly) vs. **Horizontal** (more instances + LB; linear, cost-effective small nodes) | Distinguishes quick scale-up from cloud-native microservices scale-out without performance drops |
 | **RTO vs. RPO & DR Standby Speed** | **RPO** = max data loss in time (`1 hr` → backup every `60 min`) · **RTO** = max downtime · **Cold** (`hrs–days`) / **Warm** (`mins–hrs`) / **Hot** (`instant`) | Directly maps business downtime & data-loss budgets to the lowest-cost valid DR tier |
 | **Regional Egress Elimination** | Co-locate `Compute Engine` + `Cloud Storage` in the **exact same region** → **`$0` cross-region transit** | Immediately eliminates unnecessary multi-region/inter-region network egress line items |
 | **Performance Telemetry (4 Metrics)** | **`Latency`** (ms) · **`Throughput`** (req/s, MB/s) · **`Utilization`** (vCPU/RAM/I/O) · **`Error Rates`** | Error rates directly hurt performance—dropped connections/failed queries trigger retry loops that inflate latency |
@@ -131,10 +136,15 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 | **Assured Workloads (Folder-Level Compliance)** | Automated folder-level compliance boundary enforcing data residency, cleared Google support personnel, and automatic blocking of non-compliant services (e.g., HIPAA, FedRAMP). | Advanced |
 | **Google Threat Intelligence** | Proactive threat monitoring analyzing billions of global signals to flag complex anomalies (e.g., compromised service account exfiltrating data to an unknown overseas IP). | Advanced |
 | **Service Level Agreement (`SLA`)** | Explicit, legally binding customer contract owned by business & legal teams specifying consequences (e.g., service credits) if reliability drops below a promised threshold. | Foundation |
+| **Availability (Uptime %)** | Defines uptime percentage—how often a service is available when users need it (`99.95%` = `22m/mo`, `99.99%` = `4.5m/mo`, `99.999%` = `26s/mo`); directly impacts user trust. | Foundation |
+| **Scalability** | Ability of a system to adapt to changes in demand (users, traffic, data, e.g., `1,000` TPS → `10x`) without performance drops and scaling proportionally with resources. | Foundation |
+| **Vertical Scaling (Scale Up)** | Increasing instance size by upgrading machine resources (CPU, RAM, disk); fast and simple without load balancers, but bounded by max machine size and exponentially costly. | Foundation |
+| **Horizontal Scaling (Scale Out)** | Adding more instances (multiple copies of app or DB) behind load balancers/service mesh; preferred for cloud microservices, scales linearly, improves availability, and uses cost-effective small nodes. | Intermediate |
+| **Resiliency** | Ability of a system to provide acceptable behavior when components fail (VM crashes, zone failures) via Managed Instance Group auto-healing with health checks and multi-zone/multi-region deployment. | Intermediate |
 | **Load Balancing + Autoscaler** | Automated traffic distribution with continuous health checks (`Load Balancing`) paired with horizontal scale-out (`Autoscaler`) to absorb surges and eliminate single points of failure. | Intermediate |
 | **RTO & RPO (Disaster Recovery Metrics)** | Executive DR thresholds: `RTO` = maximum acceptable offline duration; `RPO` = maximum acceptable data loss measured in time (dictating backup frequency). | Intermediate |
 | **DR Standby Strategies (`Cold`, `Warm`, `Hot`)** | Progressive multi-region recovery patterns trading standby infrastructure spend against failover speed—from `Cloud Storage` backups (`Cold`) to scaled-down standby (`Warm`) to live active duplicate (`Hot`). | Advanced |
-| **FinOps & CapEx → OpEx Model** | Cross-functional financial governance shifting from upfront hardware CapEx to variable OpEx aligned with business unit economics (cost per GB, transaction, or active user). | Foundation |
+| **FinOps & CapEx → OpEx Model** | Cross-functional financial governance shifting from upfront hardware CapEx to variable OpEx aligned with active business unit economics (cost per GB, transaction, or active user). | Foundation |
 | **Labels, `FinOps Hub` & `Billing Budgets API`** | Cost visibility & control stack: key-value resource attribution (`env`, `team`, `owner`), native console FinOps score & savings targets, and programmatic progressive threshold alerts. | Intermediate |
 | **`BigQuery` Billing Export & `Object Lifecycle Mgmt`** | Automated daily billing telemetry export for TCO/unit-cost SQL analysis, paired with automated storage tiering down a cooling ladder and same-region compute/storage co-location. | Intermediate |
 | **`Spot VMs`, Resource `CUDs` & `SUDs`** | Strategic compute discount ladder: `Spot VMs` (up to 91% off for fault-tolerant batch), Resource-based `CUDs` (1/3-yr, up to 57% off for 24/7 steady), and `SUDs` (auto up to 30% off >25% of month on select families). | Advanced |
@@ -175,6 +185,7 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 12. **Sustaining Long-Term System Health (The 4-Step Well-Architected Review):** Designing a resilient system is only step one—conduct regular, collaborative, blameless reviews by gathering cross-functional stakeholders, evaluating running systems with real-world telemetry/metrics/logs against all 6 pillars, negotiating deliberate trade-offs, and converting `High`/`Medium`/`Low` severity risks into a prioritized sprint backlog.
 13. **Enforcing Resource Hierarchy, Consumption Guardrails & Capacity Planning (Resource Manager + Quotas):** Anchor every estate under the **Organization Node** (`Organization Admin` delegating **`Project Creator`**) → **Folders** → **Projects** (supplying **Project ID** / **Project Number** on every API call) so **IAM policies inherit top-down** (**Allow** = additive union; **Deny** = restrictive) while **billing accumulates bottom-up** (`1 resource → 1 project → 1 billing account` across Global, Regional, and Zonal resources). Layer project-level **Quotas** (**Allocation**, **API Rate Limits**, **Regional**) to stop runaway provisioning and billing spikes, request quota increases proactively on the **Quotas page** ahead of planned scale (e.g., 96-core VM), and use **Compute Engine Reservations** whenever guaranteed physical capacity is required.
 14. **Tagging, Budgeting & Automating Cloud Spend (Labels + Budgets + BigQuery/Looker Studio):** Attach up to **64 `key:value` Labels** per resource (`team`, `component`, `env`, `owner`, `state`)—never confusing them with VM-only **Network Tags**—so costs propagate into **Billing Budgets** (actual `50%`/`90%`/`100%` or **forecasted** thresholds emailing **Billing Admins** and firing **`Pub/Sub` → `Cloud Run function`** automation) and **BigQuery Billing Export → Looker Studio *(Data Studio)*** dashboards to slice spend by label and cut cross-continent egress via VM relocation or **Cloud CDN**.
+15. **Grounding Core Architecture Qualities (Availability → Scalability → Resiliency):** Quantify uptime targets in "9s" (**Availability**: `99.95%` = `22 min/mo`, `99.99%` = `4.5 min/mo`, `99.999%` = `26 sec/mo`) to protect user trust, handle demand spikes (`1,000` TPS → `10x`) by preferring **Horizontal Scaling** (multiple small instances + load balancer/service mesh/distributed data) over **Vertical Scaling** (fast but hardware-capped and exponentially costly), and guarantee **Resiliency** during VM crashes or zone failures via Managed Instance Groups with health checks and multi-zone/multi-region deployment (see [Compute & Containers](./compute-and-gke.md) for MIG/autoscaling mechanics).
 
 ### 2C. Detailed Service Breakdowns (Study Reference)
 
@@ -378,6 +389,33 @@ summary: PCA-level decision framework covering cloud service abstraction models 
   - *Billing Export & Analytics:*
     - **BigQuery:** Export billing data (with all resources labeled) to **BigQuery** (scalable, fully managed enterprise data warehouse with SQL and fast response times) to query and analyze spend.
     - **Looker Studio *(formerly Data Studio)*:** Connect to exported billing data to visualize spend over time, build customizable/shareable dashboards and reports, and **slice and dice costs by labels**.
+- **Availability — Measuring Uptime & Protecting User Trust (Foundation):**
+  - *What Is Availability?* Defines **uptime percentage**—measuring how often a service is available when users need it. Expressed as percentages (e.g., `99.99%`, "four 9s" availability).
+  - *Direct Impact on User Trust:* More downtime leads directly to lower customer satisfaction and user churn.
+  - *Monthly Downtime Benchmarks ("The 9s"):*
+    - **`99.95%`:** **`22 minutes`** downtime per month.
+    - **`99.99%` (Four 9s):** **`4.5 minutes`** downtime per month — common target for online applications.
+    - **`99.999%` (Five 9s):** **`26 seconds`** downtime per month — very hard (and expensive) to achieve.
+- **Scalability — Adapting to Demand Without Performance Drops (Foundation):**
+  - *What Is Scalability?* The ability of a system to adapt to changes in demand (users, traffic, data).
+  - *Core Capacity Scenario (`1,000` TPS → `10x`):* Consider a system handling `1,000` transactions per second (`TPS`) with load expected to grow `10` times:
+    - **Key Question 1:** Can we handle growth in users, traffic, or data size without any drop in performance?
+    - **Key Question 2:** Does the ability to serve more growth increase **proportionally** with added resources?
+  - *Primary Scaling Options:* Upgrade to a bigger instance with larger CPU and more memory (**Vertical Scaling**), increase the number of app instances behind a load balancer (**Horizontal Scaling**), and related cloud-native scaling patterns.
+- **Vertical Scaling vs. Horizontal Scaling (Foundation → Intermediate):**
+  - *Vertical Scaling (Scale Up):* Increases instance size by upgrading machine resources (**more CPU, RAM, disk**, etc.) to handle more load.
+    - **Pros:** Fast to implement—no need for load balancers or distributed systems.
+    - **Cons:** Simple but limited (there is always a **maximum machine size**), and **can be costly** because larger instances are **exponentially more expensive**.
+  - *Horizontal Scaling (Scale Out):* Adds **more instances** (multiple copies of the application or database).
+    - **Pros:** **Improves availability** (if one instance fails, others continue serving), **preferred for cloud apps** (especially microservices), **removes vertical limits** (scales linearly instead of relying on bigger hardware), and is **more cost-effective** (uses many small nodes rather than one large node).
+    - **Trade-off / Extra Components:** Requires additional architectural components such as **load balancers, service mesh, and distributed data management**.
+- **Resiliency — Surviving Component & Infrastructure Failures (Intermediate):**
+  - *What Is Resiliency?* The ability of a system to provide **acceptable behavior when components fail**.
+  - *Goal & Focus Areas:* Keep applications stable during outages—specifically surviving **zone failures, VM crashes**, and similar component disruptions.
+  - *Outcome:* Reduced downtime and stronger service continuity.
+  - *GCP Implementation Examples:*
+    - Use **VM Groups (Managed Instance Groups / MIGs)** with **health checks** to automatically **auto-heal** failed VMs.
+    - Deploy across **multiple zones or regions** to eliminate single points of failure.
 
 ## 3. Decision Matrices & Trade-Offs (Basics → Advanced)
 
@@ -523,6 +561,15 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 | **Programmatic Budget Automation** | Budget updates → **`Pub/Sub`** → **`Cloud Run function`** | Automated cost management & guardrails on threshold breach | Event-driven programmatic response when budget notifications fire | Pick whenever the prompt asks to *automatically* react to budget overruns |
 | **BigQuery Export + Looker Studio *(Data Studio)*** | Labeled billing data → **BigQuery** (SQL warehouse) → **Looker Studio** | Fast SQL cost analytics, shareable dashboards, slice & dice by **labels** | Exposes high **cross-continent egress** → relocate VMs closer to users or add **Cloud CDN** | Always label all resources first so exported billing rows can be grouped by team/env/region |
 
+### 3P. Availability, Scalability (Vertical vs. Horizontal) & Resiliency Matrix
+
+| Architecture Quality / Pattern | Core Mechanism & Benchmark | Key Advantages | Trade-Offs & Limits | Exam Pro Tips |
+| --- | --- | --- | --- | --- |
+| **Availability ("The 9s")** | Uptime % (`99.95%` = `22m/mo` · `99.99%` = `4.5m/mo` · `99.999%` = `26s/mo`) | Directly protects user trust & customer satisfaction | Each extra "9" sharply increases complexity and cost (`99.999%` is very hard) | **Four 9s (`99.99%`)** is the common online app target—don't overengineer Five 9s unnecessarily |
+| **Vertical Scaling (Scale Up)** | Upgrade single instance with bigger CPU, RAM, or disk | Fast & simple to implement—no load balancers or distributed systems | Hard **maximum machine size** limit; larger instances are **exponentially more expensive** | Quick tactical fix only; fails linear `10x` growth and leaves a single point of failure |
+| **Horizontal Scaling (Scale Out)** | Add multiple instances (copies of app/DB) behind a load balancer | **Preferred for cloud/microservices**; removes vertical limits (scales linearly), improves availability & uses cost-effective small nodes | Requires extra components: **load balancers, service mesh, distributed data management** | Default PCA winner for `1,000` TPS → `10x` proportional growth without performance drops |
+| **Resiliency (Surviving Failures)** | **Managed Instance Groups (MIGs)** + **health checks** + **multi-zone / multi-region** | Provides acceptable behavior during VM crashes & zone failures; auto-heals VMs for stronger service continuity | Multi-zone/region redundancy adds design & cross-zone/region overhead | Pair MIG health-check auto-healing with multi-zone/multi-region placement to eliminate single points of failure |
+
 ### Key Sub-Concepts & Exam Pro Tips
 
 > [!IMPORTANT]
@@ -538,6 +585,8 @@ summary: PCA-level decision framework covering cloud service abstraction models 
 > - **Data-in-Use Encryption Trigger:** Default encryption + `Cloud KMS` (`CMEK`) cover data **at rest**, and `TLS` covers data **in transit**; keeping regulated data encrypted **in RAM during active computation** specifically requires `Confidential Computing`.
 > - **Folder-Level Compliance Automation:** Use `Assured Workloads` at the **folder level** to enforce HIPAA/FedRAMP data residency, cleared support personnel, and automatic non-compliant service blocking without manual project-by-project audits.
 > - **SLO vs. SLA Ownership:** SREs manage internal `SLOs` (tighter target with an error budget); **business & legal teams** own external `SLAs` (legally binding contract with customer credits/penalties).
+> - **Availability "9s" & Scalability Trade-Offs:** Memorize monthly downtime budgets (`99.95%` = `22 min/mo`, `99.99%` Four 9s = `4.5 min/mo` common online app target, `99.999%` Five 9s = `26 sec/mo` very hard). For `10x` demand growth (`1,000` TPS → `10x`), prefer **Horizontal Scaling** (linear, cost-effective small nodes, improves availability, needs LB/service mesh/distributed data) over **Vertical Scaling** (fast/simple, but hits max machine size and exponential cost).
+> - **Resiliency Quick Formula:** Keep apps delivering acceptable behavior during VM crashes and zone failures by combining **Managed Instance Groups (MIGs) + health checks** (auto-healing failed VMs) with **multi-zone / multi-region** deployment (no single point of failure).
 > - **RPO Drives Backup Cadence; RTO Drives Standby Tier:** `RPO` ("how much data can we lose in time?") sets backup/replication frequency (e.g., `1-hr RPO` → backup every `60 min`); `RTO` ("how long can we be offline?") decides `Cold` vs. `Warm` vs. `Hot` Standby.
 > - **Optimize Before Committing (FinOps Sequence):** First establish visibility (`Labels`, `BigQuery` billing export, `FinOps Hub`, `Billing Budgets API`), then eliminate waste (right-sizing, `MIG` autoscaling, `Spot VMs`, `Object Lifecycle Management`, same-region co-location), and **only then** lock in `Resource-Based CUDs` for steady 24/7 baselines.
 > - **Error Rates Are a Performance Metric:** Dropped connections and failed DB queries trigger costly software retry loops that inflate end-to-end latency—always track `Error Rates` alongside `Latency`, `Throughput`, and `Resource Utilization`.
@@ -599,6 +648,9 @@ flowchart LR
 ![Google Cloud Labels, Billing Budgets & Cost Analytics](./images/architecture-and-design/12-labels-and-billing-automation.png)
 *Visual Bridge: Completes the Resource Management & FinOps toolkit—contrasting billing-propagating Labels (up to 64/resource) against VM-only Network Tags, wiring Billing Budgets into Pub/Sub → Cloud Run functions for automated cost control, and exporting labeled spend to BigQuery → Looker Studio to optimize cross-continent egress.*
 
+![Availability, Scalability (Vertical vs. Horizontal) & Resiliency](./images/architecture-and-design/13-availability-scalability-and-resiliency.png)
+*Visual Bridge: Anchors the core architectural qualities behind Reliability—mapping Availability "9s" monthly downtime budgets (`99.95%` / `99.99%` / `99.999%`), contrasting Vertical vs. Horizontal Scaling for `1,000` TPS → `10x` growth, and illustrating Resiliency via MIG health-check auto-healing and multi-zone/multi-region design.*
+
 ## 5. When NOT to Use (Anti-Patterns & Distractor Traps)
 
 > [!CAUTION]
@@ -649,6 +701,9 @@ flowchart LR
 - **Do NOT confuse Labels with Network Tags:** **Labels** (`key:value`, up to **64/resource**, VMs/disks/snapshots/images) **propagate through billing** for cost attribution and bulk scripts; **Network Tags** (single strings, **VM instances only**) are strictly for **firewall rules and custom static routes** and never appear in billing exports.
 - **Do NOT assume setting a Billing Budget automatically stops spend at `100%`:** Budgets send **email alerts to Billing Admins** (on actual `50%`/`90%`/`100%` or **forecasted** thresholds)—for automated cost control, route budget notifications to **Pub/Sub** and trigger a **`Cloud Run function`**.
 - **Do NOT leave resources unlabeled before exporting billing data to BigQuery:** Without consistent `key:value` labels (`team`, `component`, `env`, `owner`, `state`, region), **BigQuery** and **Looker Studio *(Data Studio)*** cannot slice costs by team or isolate high **cross-continent egress** (mitigated by relocating VMs closer to users or caching with **Cloud CDN**).
+- **Do NOT default to Vertical Scaling for cloud-native microservices or `10x` traffic growth:** Upgrading a single instance's CPU/RAM/disk is fast initially, but hits a hard **maximum machine size**, becomes **exponentially more expensive**, and leaves a single point of failure—choose **Horizontal Scaling** (multiple small instances behind a load balancer / service mesh / distributed data layer) instead.
+- **Do NOT promise Five 9s (`99.999%` = `26 sec/mo`) unnecessarily when Four 9s (`99.99%` = `4.5 min/mo`) meets online application requirements:** Five 9s is very hard and costly to achieve—align availability targets directly to realistic user-trust needs.
+- **Do NOT confuse Availability vs. Scalability vs. Resiliency:** **Availability** measures uptime percentage (`99.95%` / `99.99%` / `99.999%`), **Scalability** measures adapting proportionally to demand growth (`1,000` TPS → `10x`) without performance drops, and **Resiliency** measures delivering acceptable behavior when components fail (VM crashes, zone outages) via Managed Instance Group health-check auto-healing and multi-zone/multi-region designs.
 
 ## 6. Case Study Links & 60-Second Scenario Drill
 
@@ -658,7 +713,7 @@ flowchart LR
 - **[Cymbal Retail](../case-studies/pdfs/cymbal_retail_case_study.pdf):** *Handle unpredictable seasonal e-commerce traffic spikes without paying for idle peak capacity* → Elastic Serverless/Managed compute (`Cloud Run` / `GKE`) with externalized state (`Memorystore`/`Cloud SQL`), eliminating idle-resource waste and human middleware.
 - **[EHR Healthcare](../case-studies/pdfs/ehr_healthcare_case_study.pdf):** *Enforce strict healthcare privacy/compliance while automating legacy manual operations* → Security/Privacy/Compliance + Operational Excellence pillars using IaC (`Terraform`), automated CI/CD, deep observability, and managed HA services.
 - **[KnightMotives Automotive](../case-studies/pdfs/knightmotives_automotive_case_study.pdf):** *Unify fragmented on-prem manufacturing & dealer IT silos* → Cohesive Well-Architected blueprint pairing decoupled microservices (`Pub/Sub` + `GKE`/`Cloud Run`) with managed analytics and low-carbon/cost-optimized regions.
-- **Cross-Domain Links:** Pair this architectural foundation with [Networking & Hybrid](./networking-and-hybrid.md) for edge/hybrid connectivity and [Storage & Databases](./storage-and-databases.md) for polyglot data-tier selection.
+- **Cross-Domain Links:** Pair this architectural foundation with [Compute & Containers](./compute-and-gke.md) for MIG auto-healing & autoscaling mechanics, [Networking & Hybrid](./networking-and-hybrid.md) for load balancing & edge/hybrid connectivity, and [Storage & Databases](./storage-and-databases.md) for polyglot data-tier selection.
 
 ### 60-Second Scenario Drill (Active Recall)
 
@@ -804,4 +859,22 @@ flowchart LR
 <summary><strong>Q24:</strong> Finance wants automated cost-containment actions whenever a project's actual spend hits `90%` or its forecasted spend is projected to exceed `100%` of last month's budget, plus executive dashboards slicing costs by team and region to diagnose high cross-continent egress. What architecture should you build?</summary>
 
 **Answer:** **Billing Budget (matched to previous month, actual + forecasted thresholds) → `Pub/Sub` → `Cloud Run function` + `BigQuery` Billing Export → `Looker Studio` *(Data Studio)*** — Email alerts notify **Billing Admins**, while wiring budget updates to **Pub/Sub** triggers a **`Cloud Run function`** for programmatic cost automation; exporting labeled billing data to **BigQuery** and visualizing in **Looker Studio** exposes cross-continent egress so you can relocate VMs closer to users or cache with **Cloud CDN**.
+</details>
+
+<details>
+<summary><strong>Q25:</strong> Product leadership asks for an online application uptime target allowing no more than ~5 minutes of monthly downtime, while an engineer proposes designing for Five 9s (`99.999%`). Which availability target fits, and what are the exact monthly downtime budgets for `99.95%`, `99.99%`, and `99.999%`?</summary>
+
+**Answer:** **Target Four 9s (`99.99%` = `4.5 minutes/month`)**, the common target for online applications — `99.95%` allows `22 minutes/month` (exceeds the ~5-minute budget), whereas Five 9s (`99.999%` = `26 seconds/month`) is very hard and expensive to achieve without an explicit business mandate.
+</details>
+
+<details>
+<summary><strong>Q26:</strong> A microservices application currently handles `1,000` transactions per second and must grow `10x` proportionally without performance drops or exponential hardware costs. Should you use Vertical Scaling or Horizontal Scaling, and what extra components are required?</summary>
+
+**Answer:** **Horizontal Scaling (Scale Out)** — Adding multiple small instances behind a **load balancer** (plus **service mesh** and **distributed data management** as needed) removes vertical machine-size limits, scales linearly, is more cost-effective than one massive node, and improves availability when a single instance fails; **Vertical Scaling** is fast initially but hits a maximum machine size and becomes exponentially expensive.
+</details>
+
+<details>
+<summary><strong>Q27:</strong> An architect must ensure a Compute Engine-based application maintains acceptable behavior and service continuity during both individual VM crashes and an entire zone failure. Which two GCP Resiliency mechanisms directly solve this?</summary>
+
+**Answer:** **Managed Instance Groups (MIGs) with health checks (to auto-heal failed VMs) + Multi-Zone / Multi-Region deployment (to eliminate single points of failure)** — Together they reduce downtime and keep applications stable during component crashes and zonal outages.
 </details>
