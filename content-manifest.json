@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T20:31:00.590Z",
+  "generatedAt": "2026-12-31T10:18:45.462Z",
   "collections": [
     {
       "id": "topics",
@@ -140,7 +140,7 @@
       ],
       "order": 1,
       "examWeight": "High",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 85,
       "headings": [
         {
@@ -336,7 +336,7 @@
       ],
       "order": 2,
       "examWeight": "High",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 70,
       "headings": [
         {
@@ -520,7 +520,7 @@
       ],
       "order": 3,
       "examWeight": "High",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 54,
       "headings": [
         {
@@ -681,7 +681,7 @@
       ],
       "order": 4,
       "examWeight": "High",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 60,
       "headings": [
         {
@@ -893,7 +893,7 @@
       ],
       "order": 5,
       "examWeight": "High",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 98,
       "headings": [
         {
@@ -1142,7 +1142,7 @@
       ],
       "order": 6,
       "examWeight": "High",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 98,
       "headings": [
         {
@@ -1321,7 +1321,7 @@
       ],
       "order": 9,
       "examWeight": "Medium",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 20,
       "headings": [
         {
@@ -1417,7 +1417,7 @@
       ],
       "order": 500,
       "examWeight": "",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 5,
       "headings": [],
       "searchText": "PCA Exam Guide official pdf certification exam guide sections objectives"
@@ -1442,7 +1442,7 @@
       ],
       "order": 1,
       "examWeight": "High",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 8,
       "headings": [
         {
@@ -1513,7 +1513,7 @@
       ],
       "order": 500,
       "examWeight": "High",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 5,
       "headings": [],
       "searchText": "Altostrat Media Case Study official pdf case study"
@@ -1533,7 +1533,7 @@
       ],
       "order": 500,
       "examWeight": "High",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 5,
       "headings": [],
       "searchText": "Cymbal Retail Case Study official pdf case study"
@@ -1553,7 +1553,7 @@
       ],
       "order": 500,
       "examWeight": "High",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 5,
       "headings": [],
       "searchText": "EHR Healthcare Case Study official pdf case study"
@@ -1573,7 +1573,7 @@
       ],
       "order": 500,
       "examWeight": "High",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 5,
       "headings": [],
       "searchText": "KnightMotives Automotive Case Study official pdf case study"
@@ -1595,7 +1595,7 @@
       ],
       "order": 1,
       "examWeight": "",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 3,
       "headings": [
         {
@@ -1638,7 +1638,7 @@
       ],
       "order": 1,
       "examWeight": "18-Day Sprint",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 5,
       "headings": [
         {
@@ -1671,7 +1671,7 @@
       ],
       "order": 2,
       "examWeight": "100%",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 21,
       "headings": [
         {
@@ -1720,7 +1720,7 @@
       "collectionLabel": "Architect References",
       "domain": "",
       "title": "Architect Reference Links",
-      "summary": "Curated Google Cloud documentation, global infrastructure maps, and official training PDFs for Cloud Architects.",
+      "summary": "Curated Google Cloud documentation, global infrastructure maps, official training PDFs, and video references for Cloud Architects.",
       "tags": [
         "references",
         "locations",
@@ -1730,6 +1730,11 @@
         "architecture",
         "topologies",
         "well-architected-framework",
+        "architecture-center",
+        "organization",
+        "resource-hierarchy",
+        "iam",
+        "service-accounts",
         "ai-ml",
         "genai",
         "ai-agents",
@@ -1739,7 +1744,7 @@
       ],
       "order": 1,
       "examWeight": "",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "readingMinutes": 3,
       "headings": [
         {
@@ -1786,9 +1791,14 @@
           "level": 3,
           "text": "Future Learning Prospects",
           "id": "future-learning-prospects"
+        },
+        {
+          "level": 2,
+          "text": "Setting Up Google Cloud for an Organization",
+          "id": "setting-up-google-cloud-for-an-organization"
         }
       ],
-      "searchText": "Architect Reference Links Curated official Google Cloud references, global infrastructure locations, and architecture/topology training decks for quick lookup during PCA study and real world design. Zones and Regions Google Cloud Global Locations — Regions & Zones (cloud.google.com/about/locations) — Interactive map and reference table of all Google Cloud regions, zones, multi regions, and service availability. Network Architecture & Topology Fundamentals Course Resources 01 — VPC Networking Fundamentals (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering VPC networks, subnets, IP addressing, routes, and firewall fundamentals. 02 — Sharing VPC Networks (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering Shared VPC, VPC Network Peering, and cross project network sharing patterns. 03 — Network Monitoring and Logging (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering VPC Flow Logs, Firewall Rules Logging, Packet Mirroring, and Network Intelligence Center. Architecture & Topology 06 — Introduction to Network Architecture (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering VPC design fundamentals and core network architecture patterns. 07 — Network Topologies (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering hub and spoke, multi VPC, hybrid connectivity, and enterprise network topologies. Google Cloud Well Architected Framework Google Cloud Well Architected Framework (docs.cloud.google.com/architecture/framework) — Official Google Cloud architectural blueprint covering the 6 pillars (Operational Excellence, Security/Privacy/Compliance, Reliability, Cost Optimization, Performance Optimization, Sustainability) and design principles. AI Foundations in Google Cloud Google Cloud Products: Overall, AI and Machine Learning — Official overview of Google Cloud's AI, ML, and Generative AI product portfolio. Google's AI Principles — Responsible AI principles guiding bold innovation, responsible development/deployment, and collaborative progress. Cloud TPUs — Google's domain specific Tensor Processing Units built for high speed, energy efficient ML matrix multiplication. AI and ML in BigQuery: Introduction — Official BigQuery ML guide covering in warehouse SQL model creation, evaluation, and prediction. BigQuery GoogleSQL Query Syntax — Official BigQuery SQL reference for data preparation, JOINs, and ML queries. Google Models — Official catalog and reference for Google's foundation models (Gemini, Imagen, Veo, and specialized models) on Google Cloud. Agents & Generative AI on Google Cloud Agents Whitepaper (Kaggle) — Google's companion guide on AI agent architectures, tools, and orchestration loops. Generative AI on Agent Platform (URL pending) — Overview of Generative AI capabilities on Gemini Enterprise Agent Platform. Google AI Models — Overview of Generative AI models on Google Cloud / Vertex AI. Gemini Enterprise — Enterprise Gen AI workspace and agent platform documentation. Introduction to Prompting — Official Google Cloud guide to prompt design, structure, and iteration best practices. AI and Machine Learning Solutions — Reference architectures and industry solutions for AI and ML on Google Cloud. Agent Development Kit (ADK): Quickstart and Tutorials — Pro code framework documentation, quickstarts, and multi agent tutorials. Google Research Papers Attention Is All You Need: The Transformer Paper — Foundational 2017 Google research paper introducing the Transformer architecture. Agents: Google Whitepaper (PDF) — Official Google whitepaper on AI agents, core components, and agentic systems. Future Learning Prospects Create Embeddings, Vector Search, and RAG with BigQuery — Google Skills course on building end to end RAG pipelines using embeddings, vector search, and Gemini directly in BigQuery. Vector Search and Embeddings — Google Skills course covering text embeddings, Vertex AI / Gemini Enterprise Agent Platform Vector Search, grounded agents, and hybrid search."
+      "searchText": "Architect Reference Links Curated official Google Cloud references, global infrastructure locations, and architecture/topology training decks for quick lookup during PCA study and real world design. Zones and Regions Google Cloud Global Locations — Regions & Zones (cloud.google.com/about/locations) — Interactive map and reference table of all Google Cloud regions, zones, multi regions, and service availability. Network Architecture & Topology Fundamentals Course Resources 01 — VPC Networking Fundamentals (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering VPC networks, subnets, IP addressing, routes, and firewall fundamentals. 02 — Sharing VPC Networks (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering Shared VPC, VPC Network Peering, and cross project network sharing patterns. 03 — Network Monitoring and Logging (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering VPC Flow Logs, Firewall Rules Logging, Packet Mirroring, and Network Intelligence Center. Architecture & Topology 06 — Introduction to Network Architecture (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering VPC design fundamentals and core network architecture patterns. 07 — Network Topologies (Google Cloud Training PDF) — Official Google Cloud Networking ILT deck covering hub and spoke, multi VPC, hybrid connectivity, and enterprise network topologies. Google Cloud Well Architected Framework Cloud Architecture Center (docs.cloud.google.com/architecture) — Official Google Cloud hub for reference architectures, design guides, best practices, and architecture diagrams. Google Cloud Well Architected Framework (docs.cloud.google.com/architecture/framework) — Official Google Cloud architectural blueprint covering the 6 pillars (Operational Excellence, Security/Privacy/Compliance, Reliability, Cost Optimization, Performance Optimization, Sustainability) and design principles. AI Foundations in Google Cloud Google Cloud Products: Overall, AI and Machine Learning — Official overview of Google Cloud's AI, ML, and Generative AI product portfolio. Google's AI Principles — Responsible AI principles guiding bold innovation, responsible development/deployment, and collaborative progress. Cloud TPUs — Google's domain specific Tensor Processing Units built for high speed, energy efficient ML matrix multiplication. AI and ML in BigQuery: Introduction — Official BigQuery ML guide covering in warehouse SQL model creation, evaluation, and prediction. BigQuery GoogleSQL Query Syntax — Official BigQuery SQL reference for data preparation, JOINs, and ML queries. Google Models — Official catalog and reference for Google's foundation models (Gemini, Imagen, Veo, and specialized models) on Google Cloud. Agents & Generative AI on Google Cloud Agents Whitepaper (Kaggle) — Google's companion guide on AI agent architectures, tools, and orchestration loops. Generative AI on Agent Platform (URL pending) — Overview of Generative AI capabilities on Gemini Enterprise Agent Platform. Google AI Models — Overview of Generative AI models on Google Cloud / Vertex AI. Gemini Enterprise — Enterprise Gen AI workspace and agent platform documentation. Introduction to Prompting — Official Google Cloud guide to prompt design, structure, and iteration best practices. AI and Machine Learning Solutions — Reference architectures and industry solutions for AI and ML on Google Cloud. Agent Development Kit (ADK): Quickstart and Tutorials — Pro code framework documentation, quickstarts, and multi agent tutorials. Google Research Papers Attention Is All You Need: The Transformer Paper — Foundational 2017 Google research paper introducing the Transformer architecture. Agents: Google Whitepaper (PDF) — Official Google whitepaper on AI agents, core components, and agentic systems. Future Learning Prospects Create Embeddings, Vector Search, and RAG with BigQuery — Google Skills course on building end to end RAG pipelines using embeddings, vector search, and Gemini directly in BigQuery. Vector Search and Embeddings — Google Skills course covering text embeddings, Vertex AI / Gemini Enterprise Agent Platform Vector Search, grounded agents, and hybrid search. Setting Up Google Cloud for an Organization Overview Videos for GCP Services (YouTube Playlist) — Official Google Cloud playlist of concise overview videos across core GCP services. How to Start with GCP as an Organization (YouTube) — Walkthrough on onboarding an organization to Google Cloud with foundational setup practices. Organizations & Resource Hierarchy — Design Resource Hierarchy (YouTube) — Best practices for structuring Organizations, Folders, Projects, and Resources in Google Cloud. IAM — Creating IAM Policies (YouTube) — Guide to designing and applying least privilege Identity and Access Management (IAM) policies. What are Service Accounts? (YouTube) — Introduction to Google Cloud Service Accounts and how workloads authenticate securely. Creating, Managing, and Retiring Service Accounts (YouTube) — Full lifecycle management and security hygiene for Google Cloud Service Accounts. Deep Dive: GCP Resource Organization and Access Management (YouTube) — In depth session on enterprise resource hierarchy design, policy inheritance, and access governance. Cloud Networking 101 (YouTube) — Foundational overview of Google Cloud networking concepts and VPC architecture. Networking Between GCP Data Centers (YouTube) — Deep dive into Google's global private backbone and how traffic routes between GCP data centers."
     }
   ]
 }
