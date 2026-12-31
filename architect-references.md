@@ -1,8 +1,8 @@
 ---
 title: Architect Reference Links
 order: 1
-tags: [references, locations, zones, regions, networking, architecture, topologies, well-architected-framework, ai-ml, genai, ai-agents, adk, cloud-tpu, bigquery-ml]
-summary: Curated Google Cloud documentation, global infrastructure maps, and official training PDFs for Cloud Architects.
+tags: [references, locations, zones, regions, networking, architecture, topologies, well-architected-framework, architecture-center, organization, resource-hierarchy, iam, service-accounts, ai-ml, genai, ai-agents, adk, cloud-tpu, bigquery-ml]
+summary: Curated Google Cloud documentation, global infrastructure maps, official training PDFs, and video references for Cloud Architects.
 ---
 
 # Architect Reference Links
@@ -28,6 +28,7 @@ Curated official Google Cloud references, global infrastructure locations, and a
 
 ## Google Cloud Well-Architected Framework
 
+- [Cloud Architecture Center (`docs.cloud.google.com/architecture`)](https://docs.cloud.google.com/architecture?hl=en) — Official Google Cloud hub for reference architectures, design guides, best practices, and architecture diagrams.
 - [Google Cloud Well-Architected Framework (`docs.cloud.google.com/architecture/framework`)](https://docs.cloud.google.com/architecture/framework) — Official Google Cloud architectural blueprint covering the 6 pillars (Operational Excellence, Security/Privacy/Compliance, Reliability, Cost Optimization, Performance Optimization, Sustainability) and design principles.
 
 ## AI Foundations in Google Cloud
@@ -58,3 +59,15 @@ Curated official Google Cloud references, global infrastructure locations, and a
 
 - [Create Embeddings, Vector Search, and RAG with BigQuery](https://www.skills.google/course_templates/1210) — Google Skills course on building end-to-end RAG pipelines using embeddings, vector search, and Gemini directly in BigQuery.
 - [Vector Search and Embeddings](https://www.skills.google/course_templates/939) — Google Skills course covering text embeddings, Vertex AI / Gemini Enterprise Agent Platform Vector Search, grounded agents, and hybrid search.
+
+## Setting Up Google Cloud for an Organization
+
+- [Overview Videos for GCP Services (YouTube Playlist)](https://www.youtube.com/playlist?list=PLIivdWyY5sqK5zce0-fd1Vam7oPY-s_8X) — Official Google Cloud playlist of concise overview videos across core GCP services.
+- [How to Start with GCP as an Organization (YouTube)](https://www.youtube.com/watch?v=04xtKFwvYMc) — Walkthrough on onboarding an organization to Google Cloud with foundational setup practices.
+- [Organizations & Resource Hierarchy — Design Resource Hierarchy (YouTube)](https://www.youtube.com/watch?v=jJOZUQTwdLk) — Best practices for structuring Organizations, Folders, Projects, and Resources in Google Cloud.
+- [IAM — Creating IAM Policies (YouTube)](https://www.youtube.com/watch?v=jdJ0nS44gYY) — Guide to designing and applying least-privilege Identity and Access Management (IAM) policies.
+- [What are Service Accounts? (YouTube)](https://www.youtube.com/watch?v=xXk1YlkKW_k&list=PLIivdWyY5sqIlPnZ7cvkg2Ck-8ZZ8TA5t&index=3) — Introduction to Google Cloud Service Accounts and how workloads authenticate securely.
+- [Creating, Managing, and Retiring Service Accounts (YouTube)](https://www.youtube.com/watch?v=2TdLmI3G5Rc&list=PLIivdWyY5sqIlPnZ7cvkg2Ck-8ZZ8TA5t&index=3) — Full lifecycle management and security hygiene for Google Cloud Service Accounts.
+- [Deep Dive: GCP Resource Organization and Access Management (YouTube)](https://www.youtube.com/watch?v=tNG4RUpBUso) — In-depth session on enterprise resource hierarchy design, policy inheritance, and access governance.
+- [Cloud Networking 101 (YouTube)](https://www.youtube.com/watch?v=0hN-dyOV10c) — Foundational overview of Google Cloud networking concepts and VPC architecture.
+- [Networking Between GCP Data Centers (YouTube)](https://www.youtube.com/watch?v=2R-UVdw6thI) — Deep dive into Google's global private backbone and how traffic routes between GCP data centers.
